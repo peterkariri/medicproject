@@ -4,6 +4,9 @@
 -- Run this once in the Supabase SQL editor (or `psql < supabase/schema.sql`),
 -- then load the demo data with `npm run db:seed`.
 --
+-- This script DROPS every table first, so it is for a clean rebuild only. For
+-- an existing database use supabase/migrations/ instead, which never drops.
+--
 -- Column names are quoted camelCase so rows map 1:1 onto the TypeScript types
 -- in src/lib/types.ts with no translation layer between the app and the table.
 --

@@ -70,6 +70,18 @@ challenges — skips the snapshot and queries Postgres directly, because a sessi
 created on one serverless instance has to be visible to the next request on
 another.
 
+### Schema files
+
+| File | Use |
+| --- | --- |
+| `supabase/schema.sql` | Clean rebuild. **Drops every table first** — dev only. |
+| `supabase/migrations/*.sql` | Forward-only. What the Supabase GitHub integration and `supabase db push` apply. |
+
+To let Supabase apply migrations from this repo: **Project → Integrations →
+GitHub**, connect the repository and point it at `supabase/`. It watches
+`supabase/migrations/` and applies new files on push. It does **not** deploy the
+app — see below.
+
 **Security model.** Every query runs server-side with the service-role key, and
 `src/lib/auth/policy.ts` decides what the caller may do *before* any query is
 issued. RLS is enabled with no policies, so the anon key can read nothing — the
@@ -77,6 +89,38 @@ Next.js server is the only client the database trusts.
 
 > The service-role key must never reach the browser. Keep it out of any
 > `NEXT_PUBLIC_*` variable and out of client components.
+
+---
+
+## Deployment
+
+Three separate things, often confused:
+
+```
+GitHub  ──push──▶  Vercel (builds and runs the Next.js app)
+                        │
+                        └──HTTPS──▶  Supabase (Postgres only)
+GitHub  ──push──▶  Supabase (applies supabase/migrations/*.sql — schema only)
+```
+
+Supabase never builds or serves the app. Vercel does, and the running app
+reaches Supabase over the network using its environment variables.
+
+Set these in the host (Vercel → Settings → Environment Variables):
+
+| Variable | Notes |
+| --- | --- |
+| `SESSION_SECRET` | Required. The app refuses to start without it in production. |
+| `SUPABASE_URL` | Project URL. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only. Never `NEXT_PUBLIC_*`. |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Optional; without them 2FA codes only reach the server log. |
+
+The API routes run on the Node runtime (scrypt and HMAC need `node:crypto`), and
+the middleware only checks for a cookie, so it is Edge-safe. Authenticated pages
+declare `force-dynamic` and are never prerendered.
+
+If 2FA emails prove flaky on a serverless host, SMTP is the usual culprit —
+swapping `src/lib/auth/mailer.ts` for an HTTP email API is a one-file change.
 
 ---
 

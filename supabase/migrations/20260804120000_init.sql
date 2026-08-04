@@ -1,0 +1,388 @@
+-- ---------------------------------------------------------------------------
+-- 0001 — initial schema
+--
+-- Applied by the Supabase GitHub integration (or `supabase db push`). Unlike
+-- supabase/schema.sql this never drops anything: migrations run against live
+-- data and must only move it forwards.
+-- ---------------------------------------------------------------------------
+
+begin;
+
+/* -------------------------------------------------------------------------- */
+/* Reference data                                                             */
+/* -------------------------------------------------------------------------- */
+
+create table institutions (
+  id            text primary key,
+  name          text not null,
+  "shortName"   text not null,
+  type          text not null check (type in ('hospital', 'medical-school')),
+  country       text not null,
+  metrics       jsonb not null
+);
+
+create table people (
+  id                  text primary key,
+  name                text not null,
+  role                text not null check (role in ('mentee','mentor','coordinator','institution','admin')),
+  title               text not null,
+  specialty           text not null,
+  stage               text not null,
+  "institutionId"     text not null references institutions(id) on delete restrict,
+  location            text not null,
+  languages           text[] not null default '{}',
+  interests           text[] not null default '{}',
+  email               text not null,
+  capacity            integer,
+  "impactScore"       integer,
+  "mentorshipHoursYtd" integer
+);
+
+create index people_role_idx on people(role);
+create index people_institution_idx on people("institutionId");
+
+/* -------------------------------------------------------------------------- */
+/* Mentorships and everything hanging off them                                */
+/* -------------------------------------------------------------------------- */
+
+create table mentorships (
+  id                 text primary key,
+  "mentorId"         text not null references people(id) on delete cascade,
+  "menteeId"         text not null references people(id) on delete cascade,
+  track              text not null,
+  "startedAt"        timestamptz not null,
+  status             text not null check (status in ('active','paused','completed')),
+  "sessionsCompleted" integer not null default 0,
+  "sessionsPlanned"   integer not null default 0,
+  "messagesLast30d"   integer not null default 0,
+  "lastActivityAt"    timestamptz not null,
+  "goalsCompleted"    integer not null default 0,
+  "goalsTotal"        integer not null default 0,
+  "missedMeetings"    integer not null default 0,
+  flags              text[] not null default '{}',
+  "clinicalHealth"    integer not null default 0,
+  "researchProgress"  integer not null default 0
+);
+
+create index mentorships_mentor_idx on mentorships("mentorId");
+create index mentorships_mentee_idx on mentorships("menteeId");
+create index mentorships_status_idx on mentorships(status);
+
+create table meetings (
+  id             text primary key,
+  "mentorshipId" text not null references mentorships(id) on delete cascade,
+  title          text not null,
+  "startsAt"     timestamptz not null,
+  "durationMin"  integer not null default 30,
+  status         text not null check (status in ('scheduled','completed','cancelled')),
+  modality       text not null check (modality in ('video','in-person'))
+);
+
+create index meetings_mentorship_idx on meetings("mentorshipId");
+create index meetings_starts_idx on meetings("startsAt");
+
+-- Agenda items, action items and files are small ordered lists that are always
+-- read with their workspace, so they live in jsonb rather than child tables.
+create table workspaces (
+  "mentorshipId"    text primary key references mentorships(id) on delete cascade,
+  synthesis         jsonb not null,
+  notes             text not null default '',
+  "notesUpdatedAt"  timestamptz not null,
+  agenda            jsonb not null default '[]',
+  "actionItems"     jsonb not null default '[]',
+  files             jsonb not null default '[]'
+);
+
+create table goals (
+  id             text primary key,
+  "mentorshipId" text not null references mentorships(id) on delete cascade,
+  "menteeId"     text not null references people(id) on delete cascade,
+  title          text not null,
+  detail         text not null,
+  "submittedAt"  timestamptz not null,
+  status         text not null check (status in ('pending','approved','rejected'))
+);
+
+create index goals_mentorship_idx on goals("mentorshipId");
+create index goals_status_idx on goals(status);
+
+create table messages (
+  id             text primary key,
+  "mentorshipId" text not null references mentorships(id) on delete cascade,
+  "authorId"     text not null references people(id) on delete cascade,
+  body           text not null,
+  "createdAt"    timestamptz not null,
+  "readBy"       text[] not null default '{}'
+);
+
+create index messages_mentorship_idx on messages("mentorshipId", "createdAt");
+
+create table calls (
+  id             text primary key,
+  "mentorshipId" text not null references mentorships(id) on delete cascade,
+  "startedBy"    text not null references people(id) on delete cascade,
+  "startedAt"    timestamptz not null,
+  "endedAt"      timestamptz,
+  "durationMin"  integer,
+  "meetingId"    text
+);
+
+create index calls_mentorship_idx on calls("mentorshipId");
+
+create table interventions (
+  id             text primary key,
+  "mentorshipId" text not null references mentorships(id) on delete cascade,
+  note           text not null,
+  "createdAt"    timestamptz not null
+);
+
+create table approved_matches (
+  id          text primary key,
+  "menteeId"  text not null references people(id) on delete cascade,
+  "mentorId"  text not null references people(id) on delete cascade,
+  score       integer not null default 0,
+  "createdAt" timestamptz not null
+);
+
+/* -------------------------------------------------------------------------- */
+/* Career progression                                                         */
+/* -------------------------------------------------------------------------- */
+
+create table milestones (
+  id          text primary key,
+  "userId"    text not null references people(id) on delete cascade,
+  title       text not null,
+  description text not null,
+  period      text not null,
+  status      text not null check (status in ('completed','current','upcoming')),
+  progress    integer not null default 0,
+  "dueLabel"  text not null
+);
+
+create index milestones_user_idx on milestones("userId");
+
+create table competencies (
+  id       text primary key,
+  "userId" text not null references people(id) on delete cascade,
+  label    text not null,
+  value    integer not null,
+  unit     text not null check (unit in ('%','h')),
+  note     text not null,
+  tone     text not null check (tone in ('primary','secondary','info'))
+);
+
+create index competencies_user_idx on competencies("userId");
+
+/* -------------------------------------------------------------------------- */
+/* Research portfolio                                                         */
+/* -------------------------------------------------------------------------- */
+
+create table research_projects (
+  id              text primary key,
+  "ownerId"       text not null references people(id) on delete cascade,
+  title           text not null,
+  stage           text not null,
+  "coAuthorIds"   text[] not null default '{}',
+  "extraAuthors"  integer not null default 0,
+  "deadlineLabel" text not null,
+  urgent          boolean not null default false
+);
+
+create index research_owner_idx on research_projects("ownerId");
+
+create table publications (
+  id             text primary key,
+  "ownerId"      text not null references people(id) on delete cascade,
+  title          text not null,
+  journal        text not null,
+  date           text not null,
+  "impactFactor" numeric not null default 0,
+  citations      integer not null default 0,
+  "coAuthorIds"  text[] not null default '{}',
+  status         text not null check (status in ('published','in-review')),
+  "fundingLabel" text
+);
+
+create index publications_owner_idx on publications("ownerId");
+
+create table grants (
+  id            text primary key,
+  title         text not null,
+  funder        text not null,
+  "amountLabel" text not null,
+  description   text not null,
+  "matchScore"  integer not null default 0,
+  "dueLabel"    text not null,
+  urgent        boolean not null default false
+);
+
+create table conferences (
+  id          text primary key,
+  name        text not null,
+  location    text not null,
+  "dateLabel" text not null,
+  status      text not null check (status in ('accepted','abstract-due','submitted')),
+  note        text not null
+);
+
+/* -------------------------------------------------------------------------- */
+/* Programme surfaces                                                         */
+/* -------------------------------------------------------------------------- */
+
+create table notifications (
+  id          text primary key,
+  audience    text[] not null default '{}',
+  title       text not null,
+  body        text not null,
+  "createdAt" timestamptz not null,
+  read        boolean not null default false,
+  tone        text not null check (tone in ('info','success','risk','error')),
+  href        text
+);
+
+create table insights (
+  id                text primary key,
+  audience          text[] not null default '{}',
+  eyebrow           text not null,
+  title             text not null,
+  body              text not null,
+  "primaryAction"   text not null,
+  "secondaryAction" text not null,
+  dismissed         boolean not null default false
+);
+
+create table network_connections (
+  id           text primary key,
+  "personId"   text not null references people(id) on delete cascade,
+  relationship text not null,
+  mutuals      integer not null default 0,
+  status       text not null check (status in ('connected','suggested','pending')),
+  reason       text not null
+);
+
+create table network_events (
+  id          text primary key,
+  name        text not null,
+  location    text not null,
+  "dateLabel" text not null,
+  attendees   integer not null default 0,
+  tag         text not null
+);
+
+create table archive_entries (
+  id         text primary key,
+  title      text not null,
+  kind       text not null check (kind in ('mentorship','session','project','report')),
+  "closedAt" timestamptz not null,
+  summary    text not null
+);
+
+create table support_articles (
+  id       text primary key,
+  category text not null,
+  question text not null,
+  answer   text not null
+);
+
+create table tickets (
+  id          text primary key,
+  "personId"  text not null references people(id) on delete cascade,
+  category    text not null,
+  subject     text not null,
+  body        text not null,
+  "createdAt" timestamptz not null,
+  status      text not null check (status in ('open','answered'))
+);
+
+create table campaigns (
+  id          text primary key,
+  title       text not null,
+  specialty   text not null,
+  target      integer not null default 0,
+  note        text not null default '',
+  "createdBy" text not null references people(id) on delete cascade,
+  "createdAt" timestamptz not null,
+  status      text not null check (status in ('running','closed'))
+);
+
+/* -------------------------------------------------------------------------- */
+/* Accounts — passwords and sessions stay under this app's control            */
+/* -------------------------------------------------------------------------- */
+
+create table users (
+  id                 text primary key,
+  email              text not null unique,
+  name               text not null,
+  role               text not null check (role in ('mentee','mentor','coordinator','institution','admin')),
+  "personId"         text not null references people(id) on delete cascade,
+  "passwordHash"     text not null,
+  status             text not null check (status in ('active','pending-verification','locked')),
+  "twoFactorEnabled" boolean not null default true,
+  "emailVerified"    boolean not null default false,
+  "createdAt"        timestamptz not null,
+  "lastLoginAt"      timestamptz,
+  "failedLogins"     integer not null default 0
+);
+
+create unique index users_email_idx on users(lower(email));
+
+create table sessions (
+  id          text primary key,
+  "userId"    text not null references users(id) on delete cascade,
+  "createdAt" timestamptz not null,
+  "expiresAt" bigint not null,
+  "userAgent" text,
+  "viewAs"    text
+);
+
+create index sessions_user_idx on sessions("userId");
+
+create table challenges (
+  id          text primary key,
+  "userId"    text not null references users(id) on delete cascade,
+  email       text not null,
+  purpose     text not null check (purpose in ('login','signup','reset')),
+  "codeHash"  text not null,
+  "expiresAt" bigint not null,
+  "sentAt"    bigint not null,
+  attempts    integer not null default 0,
+  consumed    boolean not null default false
+);
+
+create index challenges_user_idx on challenges("userId", purpose);
+
+/* -------------------------------------------------------------------------- */
+/* Lock the tables down                                                       */
+/* -------------------------------------------------------------------------- */
+
+-- No policies are created, so RLS denies everything to the anon and
+-- authenticated keys. The service-role key used by the server bypasses RLS.
+alter table institutions        enable row level security;
+alter table people              enable row level security;
+alter table mentorships         enable row level security;
+alter table meetings            enable row level security;
+alter table workspaces          enable row level security;
+alter table goals               enable row level security;
+alter table messages            enable row level security;
+alter table calls               enable row level security;
+alter table interventions       enable row level security;
+alter table approved_matches    enable row level security;
+alter table milestones          enable row level security;
+alter table competencies        enable row level security;
+alter table research_projects   enable row level security;
+alter table publications        enable row level security;
+alter table grants              enable row level security;
+alter table conferences         enable row level security;
+alter table notifications       enable row level security;
+alter table insights            enable row level security;
+alter table network_connections enable row level security;
+alter table network_events      enable row level security;
+alter table archive_entries     enable row level security;
+alter table support_articles    enable row level security;
+alter table tickets             enable row level security;
+alter table campaigns           enable row level security;
+alter table users               enable row level security;
+alter table sessions            enable row level security;
+alter table challenges          enable row level security;
+
+commit;
