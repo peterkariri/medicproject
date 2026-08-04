@@ -1,0 +1,52 @@
+# ---------------------------------------------------------------------------
+# Netlify build configuration
+#
+# The Next.js runtime turns the App Router into Netlify Functions (route
+# handlers, server components) and Edge Functions (middleware). Netlify installs
+# the plugin automatically when it is declared here — nothing to npm install.
+#
+# Environment variables are NOT set here. Add them in
+# Site configuration → Environment variables:
+#
+#   SESSION_SECRET              required — the app refuses to boot without it
+#   SUPABASE_URL                required
+#   SUPABASE_SERVICE_ROLE_KEY   required, server-only (never NEXT_PUBLIC_*)
+#   GMAIL_USER                  optional — 2FA email
+#   GMAIL_APP_PASSWORD          optional — 2FA email
+# ---------------------------------------------------------------------------
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  # Several transitive dependencies require Node 20+; Netlify's default is older.
+  NODE_VERSION = "20"
+  # Keep devDependencies available: the build runs `next build`, which needs
+  # typescript, tailwind and postcss.
+  NPM_FLAGS = "--include=dev"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+# Long-lived caching for the fingerprinted build output only. Everything else
+# is server-rendered per request and must never be cached at the edge — these
+# pages are per-account.
+[[headers]]
+  for = "/_next/static/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+# Baseline security headers. HSTS is left to Netlify's own HTTPS settings.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

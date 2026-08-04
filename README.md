@@ -97,16 +97,18 @@ Next.js server is the only client the database trusts.
 Three separate things, often confused:
 
 ```
-GitHub  ──push──▶  Vercel (builds and runs the Next.js app)
+GitHub  ──push──▶  Netlify (builds and runs the Next.js app)
                         │
                         └──HTTPS──▶  Supabase (Postgres only)
 GitHub  ──push──▶  Supabase (applies supabase/migrations/*.sql — schema only)
 ```
 
-Supabase never builds or serves the app. Vercel does, and the running app
+Supabase never builds or serves the app. Netlify does, and the running app
 reaches Supabase over the network using its environment variables.
 
-Set these in the host (Vercel → Settings → Environment Variables):
+`netlify.toml` pins Node 20 and declares the Next.js runtime, which maps route
+handlers and server components onto Netlify Functions and the middleware onto an
+Edge Function. Set these in **Site configuration → Environment variables**:
 
 | Variable | Notes |
 | --- | --- |
