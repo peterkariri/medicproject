@@ -16,11 +16,13 @@ async function main() {
   config({ path: '.env.local' });
 
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // `service_role` is the older name for what Supabase now calls the secret key.
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
 
   if (!url || !key) {
     console.error(
-      'Missing credentials. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to .env.local first.',
+      'Missing credentials. Add SUPABASE_URL and SUPABASE_SECRET_KEY (or ' +
+        'SUPABASE_SERVICE_ROLE_KEY) to .env.local first.',
     );
     process.exit(1);
   }

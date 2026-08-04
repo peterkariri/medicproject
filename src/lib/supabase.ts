@@ -14,7 +14,10 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
  */
 
 const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+// Supabase renamed its keys: `service_role` became the "secret" key
+// (`sb_secret_…`). Accept either so the app works on old and new projects.
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
 
 let client: SupabaseClient | null = null;
 
