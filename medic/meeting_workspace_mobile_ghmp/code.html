@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Meeting Workspace - GHMP Career Intelligence</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "tertiary-fixed": "#d8e2ff",
+                      "on-secondary-container": "#00714d",
+                      "on-error": "#ffffff",
+                      "on-primary": "#ffffff",
+                      "tertiary-container": "#001a42",
+                      "outline-variant": "#c6c6cd",
+                      "on-secondary": "#ffffff",
+                      "on-primary-container": "#7c839b",
+                      "on-tertiary": "#ffffff",
+                      "surface-container": "#f0edef",
+                      "on-tertiary-fixed-variant": "#004395",
+                      "on-surface": "#1b1b1d",
+                      "on-error-container": "#93000a",
+                      "outline": "#76777d",
+                      "on-surface-variant": "#45464d",
+                      "primary-fixed-dim": "#bec6e0",
+                      "inverse-surface": "#303032",
+                      "secondary-container": "#6cf8bb",
+                      "on-tertiary-fixed": "#001a42",
+                      "error": "#ba1a1a",
+                      "surface-container-highest": "#e4e2e4",
+                      "on-tertiary-container": "#3980f4",
+                      "surface-variant": "#e4e2e4",
+                      "on-secondary-fixed": "#002113",
+                      "primary": "#000000",
+                      "tertiary-fixed-dim": "#adc6ff",
+                      "surface-container-lowest": "#ffffff",
+                      "on-primary-fixed-variant": "#3f465c",
+                      "tertiary": "#000000",
+                      "primary-container": "#131b2e",
+                      "error-container": "#ffdad6",
+                      "inverse-on-surface": "#f3f0f2",
+                      "surface": "#fcf8fa",
+                      "surface-container-high": "#eae7e9",
+                      "on-secondary-fixed-variant": "#005236",
+                      "background": "#fcf8fa",
+                      "primary-fixed": "#dae2fd",
+                      "secondary": "#006c49",
+                      "surface-tint": "#565e74",
+                      "surface-dim": "#dcd9db",
+                      "surface-container-low": "#f6f3f5",
+                      "inverse-primary": "#bec6e0",
+                      "surface-bright": "#fcf8fa",
+                      "secondary-fixed": "#6ffbbe",
+                      "on-primary-fixed": "#131b2e",
+                      "secondary-fixed-dim": "#4edea3",
+                      "on-background": "#1b1b1d"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "section-gap": "48px",
+                      "base": "8px",
+                      "container-margin": "32px",
+                      "gutter": "24px"
+              },
+              "fontFamily": {
+                      "label-sm": ["Inter"],
+                      "label-md": ["Inter"],
+                      "headline-md": ["Inter"],
+                      "display-lg": ["Inter"],
+                      "body-lg": ["Inter"],
+                      "headline-lg-mobile": ["Inter"],
+                      "headline-lg": ["Inter"],
+                      "body-md": ["Inter"]
+              },
+              "fontSize": {
+                      "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                      "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                      "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                      "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                      "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                      "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                      "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+              }
+            }
+          }
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background h-full flex flex-col antialiased">
+<!-- Top Navigation Area (Mobile specific context) -->
+<header class="sticky top-0 w-full flex justify-between items-center px-gutter py-base z-50 bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-xl border-b border-outline-variant/30 shadow-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-2xl">arrow_back</span>
+<h1 class="text-headline-md font-headline-md font-bold text-primary dark:text-inverse-primary tracking-tight">Meeting Workspace</h1>
+</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary transition-colors duration-200">notifications</span>
+<img alt="User profile" class="w-8 h-8 rounded-full object-cover border border-outline-variant/30" data-alt="A small, circular profile picture of a female medical professional with a warm, confident expression. She has dark hair pulled back and is wearing subtle, modern silver earrings. The lighting is soft and natural, emphasizing a professional yet approachable demeanor. The background is a slightly blurred, bright, minimalist office setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAYFVasw3j2NWdRtaBIi7N3PT7kPq52t9a3pZOkRYjrxWNHDrLk_66wSnZpe7oaZCgZOILW5vSrSeI6MOcnRtHBOAsc_5Y05y1zaLd1KyVfq96TJGdN7cchEDcKBtFiaAqZLq35ew2Fys8Q08nLVftJkQmv46CLGq-8o4DWd8Edd2Dbc31XmjdBAvovv1TsnXZVs_3Q3W1xhwR1dsmmjiG2kS4OWPjDxQopuOilN4O3oImvK-RKtyoR"/>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 overflow-y-auto pb-[90px]"> <!-- Added pb to account for fixed bottom nav -->
+<div class="px-gutter py-base flex flex-col gap-base">
+<!-- Video Call Preview -->
+<section class="rounded-xl overflow-hidden shadow-sm relative group bg-surface-container-lowest">
+<img alt="Video Call Preview" class="w-full h-48 object-cover" data-alt="A modern, high-quality video call preview showing a male mentor in his 40s wearing a light blue dress shirt. He is sitting in a well-lit, contemporary home office with a bookshelf in the background. The lighting is balanced and flattering, creating a professional and focused atmosphere typical of a premium telemedicine or executive coaching session." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBFhuygDRzN2WBEnejehN19UruD0QuVSHppwCSn2y7um-v5hjvqPUc_nH_8RI9DbN8zNhxj2x2EVPHUGXASxOFoOLb5OrZ4EdBZj1BaIaXFpc-pIs4oirGCzJBGa_rtF7RkXGQU_vl5PKBC9KYsUIPld9NBL1FxWKh_v8QxlzZ7pSePoogQXnrbtg2AUPS6Mlpxvry96ehFKaPJg_BY_IKfKQm_muJVAp-iwv_43g8mQjjYkkwysoP7"/>
+<!-- Floating Call Controls -->
+<div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-surface/90 backdrop-blur-md px-4 py-2 rounded-full shadow-md border border-outline-variant/20 transition-opacity">
+<button class="p-2 rounded-full hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-on-surface-variant text-xl">mic</span>
+</button>
+<button class="p-2 rounded-full hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-on-surface-variant text-xl">videocam</span>
+</button>
+<button class="p-2 rounded-full bg-error text-on-error hover:bg-error/90 transition-colors">
+<span class="material-symbols-outlined text-xl">call_end</span>
+</button>
+</div>
+<!-- Self View Mini -->
+<div class="absolute top-3 right-3 w-20 h-28 rounded-lg overflow-hidden border-2 border-surface/50 shadow-sm">
+<img alt="Self View" class="w-full h-full object-cover" data-alt="A small, picture-in-picture video feed showing a young female medical professional looking attentively at the screen. She is in a bright, clinical environment with soft, indirect lighting. The focus is sharp on her face, conveying engagement and professionalism." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAFKMamIraPOYkt07vzm7SQ7mlEjwFN3yUCh16y34wD8wihTlt9wsSe6Yu4OlZ1kc6v2oiSftTBeifgckTBDI-vi3Wqm5uOvRPxVssE1Wx5BEhqRE0sX26_Ow5HgVKexatcGo8XjSkqyyBXS8fwcJeCt8nOAEyiOK00mQ49kVd7Xn56XB_ojH7b9FdQ36_B6lUXHqN4utPs9V6p5iSxU50r_TLvPvfb_ki-7CBh31Dje67_BZqI-Hyr"/>
+</div>
+<!-- Meeting Info Pill -->
+<div class="absolute top-3 left-3 bg-surface/80 backdrop-blur-sm px-3 py-1 rounded-full border border-outline-variant/20 flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-error animate-pulse"></div>
+<span class="text-label-sm font-label-sm text-on-surface">12:45</span>
+</div>
+</section>
+<!-- AI Meeting Synthesis -->
+<section class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/30 shadow-sm flex flex-col gap-3 mt-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2 text-primary">
+<span class="material-symbols-outlined text-xl">psychology</span>
+<h2 class="text-label-md font-label-md font-bold">AI Meeting Synthesis</h2>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-sm hover:text-primary transition-colors cursor-pointer">refresh</span>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant leading-relaxed">
+                    Dr. Aris discussed the recent shift in clinical rotation schedules. Key emphasis was placed on maintaining patient continuity during the transition phase. He suggested a review of the handoff protocols by EOD Friday.
+                </p>
+<div class="flex flex-wrap gap-2 mt-1">
+<span class="px-2 py-1 bg-tertiary-fixed text-on-tertiary-fixed rounded text-label-sm font-label-sm">Clinical Rotation</span>
+<span class="px-2 py-1 bg-surface-container-high text-on-surface rounded text-label-sm font-label-sm">Handoffs</span>
+</div>
+</section>
+<!-- Collapsible Shared Notes -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 shadow-sm overflow-hidden mt-2">
+<button class="w-full p-4 flex items-center justify-between bg-surface-container-low hover:bg-surface-container-high/50 transition-colors" onclick="toggleNotes()">
+<div class="flex items-center gap-2 text-on-surface">
+<span class="material-symbols-outlined text-xl">edit_note</span>
+<h3 class="text-label-md font-label-md font-bold">Shared Notes</h3>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-300" id="notes-icon">expand_more</span>
+</button>
+<div class="p-4 border-t border-outline-variant/20 hidden" id="notes-content">
+<textarea class="w-full h-32 bg-transparent border-none focus:ring-0 resize-none text-body-md font-body-md text-on-surface-variant placeholder-outline" placeholder="Start typing shared notes here..."></textarea>
+<div class="flex justify-end mt-2">
+<button class="px-4 py-2 bg-primary text-on-primary rounded-lg text-label-md font-label-md hover:bg-primary/90 transition-colors">Save Notes</button>
+</div>
+</div>
+</section>
+<script>
+                function toggleNotes() {
+                    const content = document.getElementById('notes-content');
+                    const icon = document.getElementById('notes-icon');
+                    content.classList.toggle('hidden');
+                    icon.style.transform = content.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+                }
+            </script>
+<!-- Action Items Checklist -->
+<section class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/30 shadow-sm flex flex-col gap-4 mt-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2 text-on-surface">
+<span class="material-symbols-outlined text-xl">check_box</span>
+<h3 class="text-label-md font-label-md font-bold">Action Items</h3>
+</div>
+<span class="px-2 py-1 bg-surface-container-high text-on-surface-variant rounded-full text-label-sm font-label-sm">2 Pending</span>
+</div>
+<div class="flex flex-col gap-3">
+<!-- Item 1 -->
+<label class="flex items-start gap-3 p-3 rounded-lg hover:bg-surface-container-low transition-colors cursor-pointer border border-transparent hover:border-outline-variant/20">
+<input class="mt-1 rounded text-primary focus:ring-primary border-outline-variant bg-transparent w-4 h-4 transition-colors" type="checkbox"/>
+<div class="flex flex-col">
+<span class="text-body-md font-body-md text-on-surface">Review new handoff protocols</span>
+<span class="text-label-sm font-label-sm text-error mt-1 flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">schedule</span> Due Friday</span>
+</div>
+</label>
+<!-- Item 2 -->
+<label class="flex items-start gap-3 p-3 rounded-lg hover:bg-surface-container-low transition-colors cursor-pointer border border-transparent hover:border-outline-variant/20">
+<input class="mt-1 rounded text-primary focus:ring-primary border-outline-variant bg-transparent w-4 h-4 transition-colors" type="checkbox"/>
+<div class="flex flex-col">
+<span class="text-body-md font-body-md text-on-surface">Schedule follow-up with Dr. Chen</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant mt-1 flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">person</span> Assignee: Me</span>
+</div>
+</label>
+</div>
+<button class="flex items-center gap-2 text-primary hover:text-primary/80 transition-colors mt-2 text-label-md font-label-md">
+<span class="material-symbols-outlined text-lg">add</span> Add New Item
+                </button>
+</section>
+</div>
+</main>
+<!-- Bottom Navigation Bar (Mobile only) -->
+<nav class="fixed bottom-0 w-full bg-surface/90 backdrop-blur-xl border-t border-outline-variant/20 pb-safe z-50 md:hidden">
+<div class="flex justify-around items-center px-2 py-3">
+<a class="flex flex-col items-center gap-1 text-on-surface-variant dark:text-surface-variant font-medium p-2 rounded-xl" href="#">
+<span class="material-symbols-outlined text-2xl">dashboard</span>
+<span class="text-[10px] font-medium leading-none">Dashboard</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-on-surface-variant dark:text-surface-variant font-medium p-2 rounded-xl" href="#">
+<span class="material-symbols-outlined text-2xl">map</span>
+<span class="text-[10px] font-medium leading-none">Roadmap</span>
+</a>
+<a class="flex flex-col items-center gap-1 bg-primary-container/10 dark:bg-primary-container text-primary dark:text-on-primary-container rounded-xl font-bold p-2" href="#">
+<span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">video_chat</span>
+<span class="text-[10px] font-medium leading-none">Workspace</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-on-surface-variant dark:text-surface-variant font-medium p-2 rounded-xl" href="#">
+<span class="material-symbols-outlined text-2xl">insights</span>
+<span class="text-[10px] font-medium leading-none">Hub</span>
+</a>
+</div>
+</nav>
+<style>
+        /* Safe area padding for mobile notches */
+        @supports (padding-bottom: env(safe-area-inset-bottom)) {
+            .pb-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
+        }
+    </style>
+</body></html>

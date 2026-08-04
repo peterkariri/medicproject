@@ -1,0 +1,412 @@
+import { TABLES, assertOk, supabase } from '../supabase';
+import { hashPassword, randomId } from './crypto';
+import { getIdentityFor } from '../db';
+import { ROLES, type Role } from '../types';
+
+/**
+ * Account store.
+ *
+ * Accounts are kept separate from the domain `Person` records: a `Person` is the
+ * clinician profile the product renders, a `User` is the credential that signs
+ * in and owns a session.
+ *
+ * Unlike the domain data — which is snapshotted per request by `hydrate()` —
+ * these reads go straight to Postgres. A session created on one serverless
+ * instance has to be visible to the very next request on another, so there is
+ * no snapshot to go stale. Without Supabase credentials everything falls back
+ * to the seeded in-memory arrays.
+ */
+
+export type AccountStatus = 'active' | 'pending-verification' | 'locked';
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  /** Domain profile this account signs in as. */
+  personId: string;
+  passwordHash: string;
+  status: AccountStatus;
+  twoFactorEnabled: boolean;
+  emailVerified: boolean;
+  createdAt: string;
+  lastLoginAt: string | null;
+  failedLogins: number;
+}
+
+export type ChallengePurpose = 'login' | 'signup' | 'reset';
+
+export interface Challenge {
+  id: string;
+  userId: string;
+  email: string;
+  purpose: ChallengePurpose;
+  codeHash: string;
+  expiresAt: number;
+  sentAt: number;
+  attempts: number;
+  consumed: boolean;
+}
+
+export interface SessionRecord {
+  id: string;
+  userId: string;
+  createdAt: string;
+  expiresAt: number;
+  userAgent: string | null;
+  /** Admins may view another console; the underlying account never changes. */
+  viewAs: Role | null;
+}
+
+interface AuthStore {
+  users: User[];
+  challenges: Challenge[];
+  sessions: SessionRecord[];
+}
+
+/** Demo credentials, documented in the README and on the sign-in screen. */
+export const DEMO_PASSWORD = 'GhmpDemo!2025';
+
+export const DEMO_EMAILS: Record<Role, string> = {
+  mentee: 'mentee@ghmp.health',
+  mentor: 'mentor@ghmp.health',
+  coordinator: 'coordinator@ghmp.health',
+  institution: 'institution@ghmp.health',
+  admin: 'admin@ghmp.health',
+};
+
+/** The five demo accounts, used by the in-memory fallback and the seed script. */
+export function demoUsers(): User[] {
+  const passwordHash = hashPassword(DEMO_PASSWORD);
+  return ROLES.map((role) => {
+    const person = getIdentityFor(role);
+    return {
+      id: `usr_${role}`,
+      email: DEMO_EMAILS[role],
+      name: person.name,
+      role,
+      personId: person.id,
+      passwordHash,
+      status: 'active' as AccountStatus,
+      // Demo accounts skip the emailed code so the product can be explored
+      // without configuring SMTP; real signups always get a code.
+      twoFactorEnabled: false,
+      emailVerified: true,
+      createdAt: new Date().toISOString(),
+      lastLoginAt: null,
+      failedLogins: 0,
+    };
+  });
+}
+
+const createAuthStore = (): AuthStore => ({
+  users: supabase ? [] : demoUsers(),
+  challenges: [],
+  sessions: [],
+});
+
+const globalAuth = globalThis as unknown as { __ghmpAuth?: AuthStore };
+const store: AuthStore = globalAuth.__ghmpAuth ?? (globalAuth.__ghmpAuth = createAuthStore());
+
+const normalise = (email: string) => email.trim().toLowerCase();
+
+/* -------------------------------------------------------------------------- */
+/* Users                                                                       */
+/* -------------------------------------------------------------------------- */
+
+export async function getUsers(): Promise<User[]> {
+  if (!supabase) return store.users;
+  const { data, error } = await supabase.from(TABLES.users).select('*');
+  assertOk('users', error);
+  return (data ?? []) as User[];
+}
+
+export async function getUser(id: string): Promise<User | null> {
+  if (!supabase) return store.users.find((u) => u.id === id) ?? null;
+  const { data, error } = await supabase.from(TABLES.users).select('*').eq('id', id).maybeSingle();
+  assertOk('users', error);
+  return (data as User) ?? null;
+}
+
+export async function getUserByEmail(email: string): Promise<User | null> {
+  const key = normalise(email);
+  if (!supabase) return store.users.find((u) => u.email === key) ?? null;
+  const { data, error } = await supabase
+    .from(TABLES.users)
+    .select('*')
+    .eq('email', key)
+    .maybeSingle();
+  assertOk('users', error);
+  return (data as User) ?? null;
+}
+
+export async function createUser(input: {
+  email: string;
+  name: string;
+  role: Role;
+  personId: string;
+  password: string;
+}): Promise<User> {
+  const user: User = {
+    id: randomId('usr'),
+    email: normalise(input.email),
+    name: input.name.trim(),
+    role: input.role,
+    personId: input.personId,
+    passwordHash: hashPassword(input.password),
+    status: 'pending-verification',
+    twoFactorEnabled: true,
+    emailVerified: false,
+    createdAt: new Date().toISOString(),
+    lastLoginAt: null,
+    failedLogins: 0,
+  };
+
+  if (supabase) {
+    const { error } = await supabase.from(TABLES.users).insert(user);
+    assertOk('users', error);
+  } else {
+    store.users.push(user);
+  }
+  return user;
+}
+
+async function patchUser(id: string, patch: Partial<User>): Promise<User | null> {
+  if (!supabase) {
+    const user = store.users.find((u) => u.id === id);
+    if (!user) return null;
+    Object.assign(user, patch);
+    return user;
+  }
+
+  const { data, error } = await supabase
+    .from(TABLES.users)
+    .update(patch)
+    .eq('id', id)
+    .select()
+    .maybeSingle();
+  assertOk('users', error);
+  return (data as User) ?? null;
+}
+
+export const activateUser = (userId: string) =>
+  patchUser(userId, { status: 'active', emailVerified: true, failedLogins: 0 });
+
+export const updatePassword = (userId: string, password: string) =>
+  patchUser(userId, { passwordHash: hashPassword(password), failedLogins: 0, status: 'active' });
+
+export const setTwoFactor = (userId: string, enabled: boolean) =>
+  patchUser(userId, { twoFactorEnabled: enabled });
+
+/** Five consecutive failures locks the account until a password reset. */
+export const MAX_FAILED_LOGINS = 5;
+
+export async function recordFailedLogin(userId: string): Promise<User | null> {
+  const user = await getUser(userId);
+  if (!user) return null;
+
+  const failedLogins = user.failedLogins + 1;
+  return patchUser(userId, {
+    failedLogins,
+    ...(failedLogins >= MAX_FAILED_LOGINS ? { status: 'locked' as AccountStatus } : {}),
+  });
+}
+
+export const recordSuccessfulLogin = (userId: string) =>
+  patchUser(userId, { failedLogins: 0, lastLoginAt: new Date().toISOString() });
+
+/* -------------------------------------------------------------------------- */
+/* Two-factor challenges                                                       */
+/* -------------------------------------------------------------------------- */
+
+export const CODE_TTL_MS = 10 * 60_000;
+export const RESEND_COOLDOWN_MS = 45_000;
+export const MAX_CODE_ATTEMPTS = 5;
+
+export async function createChallenge(input: {
+  userId: string;
+  email: string;
+  purpose: ChallengePurpose;
+  codeHash: string;
+}): Promise<Challenge> {
+  const challenge: Challenge = {
+    id: randomId('chl'),
+    userId: input.userId,
+    email: input.email,
+    purpose: input.purpose,
+    codeHash: input.codeHash,
+    expiresAt: Date.now() + CODE_TTL_MS,
+    sentAt: Date.now(),
+    attempts: 0,
+    consumed: false,
+  };
+
+  if (supabase) {
+    // Only one live challenge per user and purpose.
+    const cleared = await supabase
+      .from(TABLES.challenges)
+      .delete()
+      .match({ userId: input.userId, purpose: input.purpose });
+    assertOk('challenges', cleared.error);
+
+    const { error } = await supabase.from(TABLES.challenges).insert(challenge);
+    assertOk('challenges', error);
+  } else {
+    store.challenges = store.challenges.filter(
+      (c) => !(c.userId === input.userId && c.purpose === input.purpose),
+    );
+    store.challenges.push(challenge);
+  }
+  return challenge;
+}
+
+export async function getChallenge(id: string): Promise<Challenge | null> {
+  if (!supabase) return store.challenges.find((c) => c.id === id) ?? null;
+  const { data, error } = await supabase
+    .from(TABLES.challenges)
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+  assertOk('challenges', error);
+  return (data as Challenge) ?? null;
+}
+
+async function patchChallenge(id: string, patch: Partial<Challenge>): Promise<Challenge | null> {
+  if (!supabase) {
+    const challenge = store.challenges.find((c) => c.id === id);
+    if (!challenge) return null;
+    Object.assign(challenge, patch);
+    return challenge;
+  }
+
+  const { data, error } = await supabase
+    .from(TABLES.challenges)
+    .update(patch)
+    .eq('id', id)
+    .select()
+    .maybeSingle();
+  assertOk('challenges', error);
+  return (data as Challenge) ?? null;
+}
+
+export const refreshChallenge = (id: string, codeHash: string) =>
+  patchChallenge(id, {
+    codeHash,
+    expiresAt: Date.now() + CODE_TTL_MS,
+    sentAt: Date.now(),
+    attempts: 0,
+  });
+
+export const consumeChallenge = (id: string) => patchChallenge(id, { consumed: true });
+
+export async function recordChallengeAttempt(id: string): Promise<Challenge | null> {
+  const challenge = await getChallenge(id);
+  if (!challenge) return null;
+  return patchChallenge(id, { attempts: challenge.attempts + 1 });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sessions                                                                    */
+/* -------------------------------------------------------------------------- */
+
+export const SESSION_TTL_MS = 7 * 24 * 60 * 60_000;
+
+export async function createSession(
+  userId: string,
+  userAgent: string | null,
+): Promise<SessionRecord> {
+  const session: SessionRecord = {
+    id: randomId('ses'),
+    userId,
+    createdAt: new Date().toISOString(),
+    expiresAt: Date.now() + SESSION_TTL_MS,
+    userAgent,
+    viewAs: null,
+  };
+
+  if (supabase) {
+    const { error } = await supabase.from(TABLES.sessions).insert(session);
+    assertOk('sessions', error);
+  } else {
+    store.sessions.push(session);
+  }
+  return session;
+}
+
+export async function getSessionRecord(id: string): Promise<SessionRecord | null> {
+  let session: SessionRecord | null;
+
+  if (!supabase) {
+    session = store.sessions.find((s) => s.id === id) ?? null;
+  } else {
+    const { data, error } = await supabase
+      .from(TABLES.sessions)
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    assertOk('sessions', error);
+    session = (data as SessionRecord) ?? null;
+  }
+
+  if (!session) return null;
+  if (Number(session.expiresAt) < Date.now()) {
+    await revokeSession(session.id);
+    return null;
+  }
+  return session;
+}
+
+export async function revokeSession(id: string): Promise<void> {
+  if (!supabase) {
+    store.sessions = store.sessions.filter((s) => s.id !== id);
+    return;
+  }
+  const { error } = await supabase.from(TABLES.sessions).delete().eq('id', id);
+  assertOk('sessions', error);
+}
+
+export async function revokeSessionsForUser(userId: string): Promise<void> {
+  if (!supabase) {
+    store.sessions = store.sessions.filter((s) => s.userId !== userId);
+    return;
+  }
+  const { error } = await supabase.from(TABLES.sessions).delete().eq('userId', userId);
+  assertOk('sessions', error);
+}
+
+export async function setViewAs(sessionId: string, role: Role | null): Promise<SessionRecord | null> {
+  const session = await getSessionRecord(sessionId);
+  if (!session) return null;
+
+  if (!supabase) {
+    session.viewAs = role;
+    return session;
+  }
+
+  const { data, error } = await supabase
+    .from(TABLES.sessions)
+    .update({ viewAs: role })
+    .eq('id', sessionId)
+    .select()
+    .maybeSingle();
+  assertOk('sessions', error);
+  return (data as SessionRecord) ?? null;
+}
+
+export async function getSessionsForUser(userId: string): Promise<SessionRecord[]> {
+  if (!supabase) return store.sessions.filter((s) => s.userId === userId);
+  const { data, error } = await supabase
+    .from(TABLES.sessions)
+    .select('*')
+    .eq('userId', userId)
+    .order('createdAt', { ascending: false });
+  assertOk('sessions', error);
+  return (data ?? []) as SessionRecord[];
+}
+
+/** Test-only. */
+export function __resetAuthStore() {
+  globalAuth.__ghmpAuth = createAuthStore();
+  Object.assign(store, globalAuth.__ghmpAuth);
+}

@@ -1,0 +1,333 @@
+import { createPerson, getPerson } from '../db';
+import type { Role, Specialty } from '../types';
+import { codeMatches, generateCode, hashCode, verifyPassword } from './crypto';
+import { mailerConfigured, sendMail, verificationEmail, welcomeEmail } from './mailer';
+import { startSession } from './session';
+import {
+  MAX_CODE_ATTEMPTS,
+  RESEND_COOLDOWN_MS,
+  activateUser,
+  consumeChallenge,
+  createChallenge,
+  createUser,
+  getChallenge,
+  getUser,
+  getUserByEmail,
+  recordChallengeAttempt,
+  recordFailedLogin,
+  recordSuccessfulLogin,
+  refreshChallenge,
+  revokeSessionsForUser,
+  updatePassword,
+  type ChallengePurpose,
+} from './store';
+
+/**
+ * Authentication service.
+ *
+ * Every entry point returns a discriminated result rather than throwing, so the
+ * route handlers stay thin and the UI always gets a message it can render.
+ */
+
+export type AuthResult<T = object> =
+  | ({ ok: true } & T)
+  | { ok: false; error: string; code?: 'locked' | 'invalid' | 'expired' | 'cooldown' | 'exists' };
+
+export interface ChallengeIssued {
+  challengeId: string;
+  email: string;
+  purpose: ChallengePurpose;
+  /** True when the code actually left the building over SMTP. */
+  emailed: boolean;
+  /** Dev-only echo so the flow is usable before SMTP is configured. */
+  devCode?: string;
+  notice?: string;
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export const PASSWORD_MIN = 10;
+
+export function passwordProblem(password: string): string | null {
+  if (password.length < PASSWORD_MIN) {
+    return `Use at least ${PASSWORD_MIN} characters.`;
+  }
+  if (!/[a-z]/i.test(password) || !/\d/.test(password)) {
+    return 'Include at least one letter and one number.';
+  }
+  return null;
+}
+
+/** Codes are only echoed back when there is no mail transport *and* we are not in production. */
+const canEchoCode = () => !mailerConfigured() && process.env.NODE_ENV !== 'production';
+
+async function issueChallenge(input: {
+  userId: string;
+  email: string;
+  name: string;
+  purpose: ChallengePurpose;
+  existingChallengeId?: string;
+}): Promise<ChallengeIssued> {
+  const code = generateCode();
+  const challenge = input.existingChallengeId
+    ? await refreshChallenge(input.existingChallengeId, hashCode(code))
+    : await createChallenge({
+        userId: input.userId,
+        email: input.email,
+        purpose: input.purpose,
+        codeHash: hashCode(code),
+      });
+
+  const delivery = await sendMail(
+    verificationEmail({ to: input.email, name: input.name, code, purpose: input.purpose }),
+  );
+
+  return {
+    challengeId: challenge!.id,
+    email: input.email,
+    purpose: input.purpose,
+    emailed: delivery.delivered,
+    ...(canEchoCode() ? { devCode: code } : {}),
+    notice: delivery.delivered
+      ? undefined
+      : delivery.transport === 'log'
+        ? 'Email delivery is not configured on this server, so the code is shown here for development.'
+        : `We could not reach the mail server: ${delivery.error ?? 'unknown error'}`,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Registration                                                                */
+/* -------------------------------------------------------------------------- */
+
+export interface SignupInput {
+  name: string;
+  email: string;
+  password: string;
+  role: Role;
+  specialty?: Specialty;
+  stage?: string;
+  institutionId?: string;
+  location?: string;
+  title?: string;
+}
+
+export async function register(input: SignupInput): Promise<AuthResult<ChallengeIssued>> {
+  const email = input.email.trim().toLowerCase();
+
+  if (!input.name.trim()) return { ok: false, error: 'Tell us your name.' };
+  if (!EMAIL_RE.test(email)) return { ok: false, error: 'Enter a valid email address.' };
+  if (await getUserByEmail(email)) {
+    return { ok: false, error: 'An account already exists for that email.', code: 'exists' };
+  }
+
+  const problem = passwordProblem(input.password);
+  if (problem) return { ok: false, error: problem };
+
+  const person = await createPerson({
+    name: input.name.trim(),
+    role: input.role,
+    email,
+    specialty: input.specialty,
+    stage: input.stage,
+    institutionId: input.institutionId,
+    location: input.location,
+    title: input.title,
+  });
+
+  const user = await createUser({
+    email,
+    name: input.name,
+    role: input.role,
+    personId: person.id,
+    password: input.password,
+  });
+
+  const issued = await issueChallenge({
+    userId: user.id,
+    email,
+    name: user.name,
+    purpose: 'signup',
+  });
+
+  return { ok: true, ...issued };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sign-in                                                                     */
+/* -------------------------------------------------------------------------- */
+
+export type LoginOutcome =
+  | ({ ok: true; status: 'challenge' } & ChallengeIssued)
+  | { ok: true; status: 'signed-in'; role: Role }
+  | { ok: false; error: string; code?: 'locked' | 'invalid' };
+
+export async function login(email: string, password: string): Promise<LoginOutcome> {
+  const user = await getUserByEmail(email);
+
+  // Same message either way — never reveal whether an address is registered.
+  const invalid = { ok: false as const, error: 'Email or password is incorrect.', code: 'invalid' as const };
+  if (!user) return invalid;
+
+  if (user.status === 'locked') {
+    return {
+      ok: false,
+      error: 'Too many failed attempts. Reset your password to unlock this account.',
+      code: 'locked',
+    };
+  }
+
+  if (!verifyPassword(password, user.passwordHash)) {
+    await recordFailedLogin(user.id);
+    return invalid;
+  }
+
+  // Unverified signups always go back through the emailed code.
+  if (user.status === 'pending-verification' || !user.emailVerified) {
+    const issued = await issueChallenge({
+      userId: user.id,
+      email: user.email,
+      name: user.name,
+      purpose: 'signup',
+    });
+    return { ok: true, status: 'challenge', ...issued };
+  }
+
+  if (user.twoFactorEnabled) {
+    const issued = await issueChallenge({
+      userId: user.id,
+      email: user.email,
+      name: user.name,
+      purpose: 'login',
+    });
+    return { ok: true, status: 'challenge', ...issued };
+  }
+
+  await recordSuccessfulLogin(user.id);
+  await startSession(user.id);
+  return { ok: true, status: 'signed-in', role: user.role };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Code verification                                                           */
+/* -------------------------------------------------------------------------- */
+
+export async function verifyChallenge(
+  challengeId: string,
+  code: string,
+): Promise<AuthResult<{ role: Role; purpose: ChallengePurpose; resetToken?: string }>> {
+  const challenge = await getChallenge(challengeId);
+  if (!challenge || challenge.consumed) {
+    return { ok: false, error: 'That code is no longer valid. Request a new one.', code: 'expired' };
+  }
+  if (challenge.expiresAt < Date.now()) {
+    return { ok: false, error: 'That code has expired. Request a new one.', code: 'expired' };
+  }
+  if (challenge.attempts >= MAX_CODE_ATTEMPTS) {
+    return { ok: false, error: 'Too many incorrect codes. Request a new one.', code: 'expired' };
+  }
+
+  if (!codeMatches(code.trim(), challenge.codeHash)) {
+    await recordChallengeAttempt(challengeId);
+    const left = MAX_CODE_ATTEMPTS - ((await getChallenge(challengeId))?.attempts ?? 0);
+    return {
+      ok: false,
+      error: left > 0 ? `Incorrect code. ${left} attempt${left === 1 ? '' : 's'} left.` : 'Too many incorrect codes.',
+      code: 'invalid',
+    };
+  }
+
+  const user = await getUser(challenge.userId);
+  if (!user) return { ok: false, error: 'That account no longer exists.' };
+
+  // A password reset is finished by the reset endpoint, not by signing in.
+  if (challenge.purpose === 'reset') {
+    return { ok: true, role: user.role, purpose: 'reset', resetToken: challenge.id };
+  }
+
+  await consumeChallenge(challengeId);
+
+  if (challenge.purpose === 'signup') {
+    await activateUser(user.id);
+    await sendMail(welcomeEmail({ to: user.email, name: user.name, role: user.role }));
+  }
+
+  await recordSuccessfulLogin(user.id);
+  await startSession(user.id);
+  return { ok: true, role: user.role, purpose: challenge.purpose };
+}
+
+export async function resendChallenge(challengeId: string): Promise<AuthResult<ChallengeIssued>> {
+  const challenge = await getChallenge(challengeId);
+  if (!challenge || challenge.consumed) {
+    return { ok: false, error: 'Start again — that request has expired.', code: 'expired' };
+  }
+
+  const waited = Date.now() - challenge.sentAt;
+  if (waited < RESEND_COOLDOWN_MS) {
+    const seconds = Math.ceil((RESEND_COOLDOWN_MS - waited) / 1000);
+    return { ok: false, error: `Wait ${seconds}s before requesting another code.`, code: 'cooldown' };
+  }
+
+  const user = await getUser(challenge.userId);
+  if (!user) return { ok: false, error: 'That account no longer exists.' };
+
+  const issued = await issueChallenge({
+    userId: user.id,
+    email: user.email,
+    name: user.name,
+    purpose: challenge.purpose,
+    existingChallengeId: challenge.id,
+  });
+  return { ok: true, ...issued };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Password reset                                                              */
+/* -------------------------------------------------------------------------- */
+
+export async function requestPasswordReset(
+  email: string,
+): Promise<AuthResult<Partial<ChallengeIssued>>> {
+  const user = await getUserByEmail(email);
+
+  // Always report success so the endpoint cannot be used to enumerate accounts.
+  if (!user) return { ok: true };
+
+  const issued = await issueChallenge({
+    userId: user.id,
+    email: user.email,
+    name: user.name,
+    purpose: 'reset',
+  });
+  return { ok: true, ...issued };
+}
+
+export async function resetPassword(
+  challengeId: string,
+  code: string,
+  password: string,
+): Promise<AuthResult> {
+  const problem = passwordProblem(password);
+  if (problem) return { ok: false, error: problem };
+
+  const verified = await verifyChallenge(challengeId, code);
+  if (!verified.ok) return verified;
+
+  const challenge = await getChallenge(challengeId);
+  if (!challenge) return { ok: false, error: 'That reset request has expired.', code: 'expired' };
+
+  await updatePassword(challenge.userId, password);
+  await activateUser(challenge.userId);
+  await consumeChallenge(challengeId);
+  // A password change invalidates every existing session on other devices.
+  await revokeSessionsForUser(challenge.userId);
+
+  return { ok: true };
+}
+
+/** Profile behind an account, used by the settings screen. */
+export async function profileFor(userId: string) {
+  const user = await getUser(userId);
+  return user ? getPerson(user.personId) : undefined;
+}

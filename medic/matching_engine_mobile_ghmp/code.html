@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Matching Engine - AI Match Recommendation</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "tertiary-fixed": "#d8e2ff",
+                    "on-secondary-container": "#00714d",
+                    "on-error": "#ffffff",
+                    "on-primary": "#ffffff",
+                    "tertiary-container": "#001a42",
+                    "outline-variant": "#c6c6cd",
+                    "on-secondary": "#ffffff",
+                    "on-primary-container": "#7c839b",
+                    "on-tertiary": "#ffffff",
+                    "surface-container": "#f0edef",
+                    "on-tertiary-fixed-variant": "#004395",
+                    "on-surface": "#1b1b1d",
+                    "on-error-container": "#93000a",
+                    "outline": "#76777d",
+                    "on-surface-variant": "#45464d",
+                    "primary-fixed-dim": "#bec6e0",
+                    "inverse-surface": "#303032",
+                    "secondary-container": "#6cf8bb",
+                    "on-tertiary-fixed": "#001a42",
+                    "error": "#ba1a1a",
+                    "surface-container-highest": "#e4e2e4",
+                    "on-tertiary-container": "#3980f4",
+                    "surface-variant": "#e4e2e4",
+                    "on-secondary-fixed": "#002113",
+                    "primary": "#000000",
+                    "tertiary-fixed-dim": "#adc6ff",
+                    "surface-container-lowest": "#ffffff",
+                    "on-primary-fixed-variant": "#3f465c",
+                    "tertiary": "#000000",
+                    "primary-container": "#131b2e",
+                    "error-container": "#ffdad6",
+                    "inverse-on-surface": "#f3f0f2",
+                    "surface": "#fcf8fa",
+                    "surface-container-high": "#eae7e9",
+                    "on-secondary-fixed-variant": "#005236",
+                    "background": "#fcf8fa",
+                    "primary-fixed": "#dae2fd",
+                    "secondary": "#006c49",
+                    "surface-tint": "#565e74",
+                    "surface-dim": "#dcd9db",
+                    "surface-container-low": "#f6f3f5",
+                    "inverse-primary": "#bec6e0",
+                    "surface-bright": "#fcf8fa",
+                    "secondary-fixed": "#6ffbbe",
+                    "on-primary-fixed": "#131b2e",
+                    "secondary-fixed-dim": "#4edea3",
+                    "on-background": "#1b1b1d"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "section-gap": "48px",
+                    "base": "8px",
+                    "container-margin": "32px",
+                    "gutter": "24px"
+            },
+            "fontFamily": {
+                    "label-sm": ["Inter"],
+                    "label-md": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "display-lg": ["Inter"],
+                    "body-lg": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "body-md": ["Inter"]
+            },
+            "fontSize": {
+                    "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                    "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        body {
+            background-color: #fcf8fa; /* background */
+            color: #1b1b1d; /* on-background */
+        }
+        
+        /* Glassmorphism utility */
+        .glass {
+            background: rgba(252, 248, 250, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        
+        /* Surface 1 Soft Slate Card */
+        .surface-card {
+            background-color: #F8FAFC;
+            border: 1px solid #E2E8F0;
+        }
+
+        /* Ambient Shadow */
+        .ambient-shadow {
+            box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.1);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="antialiased flex flex-col min-h-screen">
+<!-- TopNavBar for Mobile -->
+<header class="sticky top-0 w-full flex justify-between items-center px-gutter py-base z-50 bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-xl border-b border-outline-variant/30 shadow-sm md:hidden">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary" data-icon="menu">menu</span>
+<span class="text-body-lg font-display-lg font-bold text-primary dark:text-inverse-primary tracking-tight">GHMP Career Intelligence</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary" data-icon="notifications">notifications</span>
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary" data-icon="psychology">psychology</span>
+<img alt="User profile" class="w-8 h-8 rounded-full object-cover" data-alt="A small, circular profile picture of a female medical professional with brown hair tied back, wearing a white coat, looking confident against a light blue, sterile clinical background. Clean, modern SaaS UI style, bright lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBN6Uk3ji0YQtzhF-haL4_7TMUCu9eaM9orqcczEeHuehC6BIyErAGPbP8jDXalVLlOU3j48KZz9hh71V8YPm3uEDk-7kmtfq0jDf4MiOq-_EHyLC2ev6om-uuuy0S288BcOIzMUay9jHqOegWQtupVaXxng_9xogimlD51uoEqW0C-ef5bmL3P6ju31DEiTTWVniG6p_29t-TcFiKN_-xeyNCEiehQoZQ7G23y7Udw7Ak-aaHhTZde"/>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-grow flex flex-col px-gutter py-section-gap pb-24 max-w-[600px] mx-auto w-full">
+<header class="mb-container-margin text-center">
+<h1 class="text-headline-lg-mobile font-headline-lg-mobile text-primary">AI Match Recommendation</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-2">Optimal pair identified based on clinical focus and career trajectory.</p>
+</header>
+<!-- Match Card -->
+<article class="surface-card rounded-xl p-gutter ambient-shadow flex flex-col gap-container-margin mb-container-margin">
+<!-- Mentee / Mentor Pair -->
+<div class="flex justify-between items-center relative">
+<!-- Mentee -->
+<div class="flex flex-col items-center gap-2 w-5/12 z-10">
+<div class="w-20 h-20 rounded-full border-2 border-outline-variant overflow-hidden">
+<img alt="Mentee photo" class="w-full h-full object-cover" data-alt="A portrait of a young male medical resident, looking focused and eager, wearing light blue scrubs. Soft, diffused lighting typical of a high-end medical software interface. Neutral background to match a clean minimalist UI." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBQxqXeUGDOswhMPs_3pa5LHwdqKdaUGxd4oB8abThW-bKhmCLMvlvn_ewTzcJ29cp6mcvdd1XMDO5oSkgSsBz7wuagP9p3sd1zEggdrL6qsS4lKC0P6sag3xyu-vBugn_E4n_RdZLPvrUmmx2wGRpK3yvngb0LwNMgl9XcU2GkfTvnll53FA8zAefFhMKhMV7NqNfHTIJ24DabqEuJiHnEhHrW7hOdlyPM1PCxuvFZG8RHoJ0Nze7O"/>
+</div>
+<div class="text-center">
+<h2 class="text-label-md font-label-md text-primary font-bold">Dr. James Chen</h2>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Mentee · PGY-2</span>
+</div>
+</div>
+<!-- Match Score Indicator -->
+<div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center z-20 w-16 h-16 bg-surface rounded-full shadow-sm border border-outline-variant/50">
+<span class="text-headline-md font-headline-md text-secondary">96%</span>
+<span class="text-[10px] font-label-sm text-on-surface-variant uppercase tracking-wider">Match</span>
+</div>
+<!-- Connector Line -->
+<div class="absolute top-1/2 left-0 w-full h-[1px] bg-outline-variant/30 -translate-y-1/2 z-0"></div>
+<!-- Mentor -->
+<div class="flex flex-col items-center gap-2 w-5/12 z-10">
+<div class="w-20 h-20 rounded-full border-2 border-outline-variant overflow-hidden">
+<img alt="Mentor photo" class="w-full h-full object-cover" data-alt="A portrait of an experienced female senior attending physician, projecting warmth and authority, wearing a tailored white coat over a navy blouse. Clean, bright lighting, soft gray background suitable for a premium digital healthcare platform." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBHipbOhh16rLjufIO46VnW6hHY23UQghllFCp4LLIES7aTbG9xdOpQAZvKKhMe-3MdZByM2_d1z9W1HVaEqGEuAsXq9-mY3pLK_bS3SEY2oDhzUjjKl0OAS6d3-6w3kgf8xcDbBX0amIY8sCL9f3CBojxZu-cutGGNe62zZ6IRxgtRQhaVdSKb2vGdm18Wy0mbqA-9vbaZVWKhW5HdKfdKGveMXW5FsHvph4K2tixQWfaXQahflP62"/>
+</div>
+<div class="text-center">
+<h2 class="text-label-md font-label-md text-primary font-bold">Dr. Sarah Vance</h2>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Mentor · Attending</span>
+</div>
+</div>
+</div>
+<hr class="border-outline-variant/30"/>
+<!-- Reasoning Synthesis -->
+<div>
+<h3 class="text-label-md font-label-md text-primary font-bold mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary" data-icon="psychology">psychology</span>
+                    Synthesis
+                </h3>
+<ul class="flex flex-col gap-3">
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-on-primary-container text-[18px] mt-0.5" data-icon="check_circle">check_circle</span>
+<p class="text-body-md font-body-md text-on-surface-variant leading-tight">Strong alignment in <strong class="text-primary font-medium">Cardiology Fellowship</strong> ambitions. Dr. Vance has successfully guided 3 previous mentees into top-tier programs.</p>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-on-primary-container text-[18px] mt-0.5" data-icon="check_circle">check_circle</span>
+<p class="text-body-md font-body-md text-on-surface-variant leading-tight">Complementary communication styles identified via behavioral assessment; both prefer structured, goal-oriented check-ins.</p>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-on-primary-container text-[18px] mt-0.5" data-icon="check_circle">check_circle</span>
+<p class="text-body-md font-body-md text-on-surface-variant leading-tight">Geographic proximity allows for highly requested occasional in-person clinical shadowing.</p>
+</li>
+</ul>
+</div>
+</article>
+<!-- Actions -->
+<div class="flex flex-col gap-base mt-auto">
+<button class="w-full py-4 bg-[#0F172A] text-white rounded-lg text-label-md font-label-md font-bold hover:bg-opacity-90 transition-colors focus:ring-2 focus:ring-blue-300 outline-none flex items-center justify-center gap-2 shadow-md">
+<span class="material-symbols-outlined" data-icon="thumb_up">thumb_up</span>
+                Approve Match
+            </button>
+<button class="w-full py-4 bg-slate-100 text-[#0F172A] border border-slate-200 rounded-lg text-label-md font-label-md font-semibold hover:bg-slate-200 transition-colors focus:ring-2 focus:ring-blue-300 outline-none flex items-center justify-center gap-2">
+<span class="material-symbols-outlined" data-icon="tune">tune</span>
+                Manual Override
+            </button>
+</div>
+</main>
+<!-- Bottom Navigation Bar for Mobile -->
+<nav class="fixed bottom-0 w-full glass border-t border-outline-variant/30 flex justify-around items-center py-3 pb-safe z-50 md:hidden">
+<a class="flex flex-col items-center gap-1 text-on-surface-variant" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="text-label-sm font-label-sm">Dashboard</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-on-surface-variant" href="#">
+<span class="material-symbols-outlined" data-icon="map">map</span>
+<span class="text-label-sm font-label-sm">Roadmap</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-primary font-bold" href="#">
+<span class="material-symbols-outlined text-primary" data-icon="diversity_3" data-weight="fill" style="font-variation-settings: 'FILL' 1;">diversity_3</span>
+<span class="text-label-sm font-label-sm text-primary">Engine</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-on-surface-variant" href="#">
+<span class="material-symbols-outlined" data-icon="insights">insights</span>
+<span class="text-label-sm font-label-sm">Hub</span>
+</a>
+</nav>
+</body></html>

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>GHMP Career Intelligence - Research Hub</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "secondary-fixed-dim": "#4edea3",
+                      "inverse-primary": "#bec6e0",
+                      "inverse-on-surface": "#f3f0f2",
+                      "surface-container-lowest": "#ffffff",
+                      "tertiary": "#000000",
+                      "outline-variant": "#c6c6cd",
+                      "on-secondary": "#ffffff",
+                      "on-tertiary-fixed": "#001a42",
+                      "on-tertiary": "#ffffff",
+                      "primary-fixed": "#dae2fd",
+                      "tertiary-container": "#001a42",
+                      "surface-container": "#f0edef",
+                      "primary-container": "#131b2e",
+                      "on-surface": "#1b1b1d",
+                      "on-surface-variant": "#45464d",
+                      "on-primary-container": "#7c839b",
+                      "on-secondary-fixed": "#002113",
+                      "surface-variant": "#e4e2e4",
+                      "secondary": "#006c49",
+                      "error-container": "#ffdad6",
+                      "surface": "#fcf8fa",
+                      "tertiary-fixed-dim": "#adc6ff",
+                      "on-error-container": "#93000a",
+                      "inverse-surface": "#303032",
+                      "tertiary-fixed": "#d8e2ff",
+                      "on-tertiary-container": "#3980f4",
+                      "on-error": "#ffffff",
+                      "on-tertiary-fixed-variant": "#004395",
+                      "outline": "#76777d",
+                      "surface-container-low": "#f6f3f5",
+                      "surface-container-high": "#eae7e9",
+                      "surface-dim": "#dcd9db",
+                      "on-background": "#1b1b1d",
+                      "surface-bright": "#fcf8fa",
+                      "surface-tint": "#565e74",
+                      "on-primary-fixed-variant": "#3f465c",
+                      "on-primary-fixed": "#131b2e",
+                      "error": "#ba1a1a",
+                      "on-primary": "#ffffff",
+                      "background": "#fcf8fa",
+                      "surface-container-highest": "#e4e2e4",
+                      "secondary-container": "#6cf8bb",
+                      "primary-fixed-dim": "#bec6e0",
+                      "on-secondary-container": "#00714d",
+                      "secondary-fixed": "#6ffbbe",
+                      "primary": "#000000",
+                      "on-secondary-fixed-variant": "#005236"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "base": "8px",
+                      "section-gap": "48px",
+                      "gutter": "24px",
+                      "container-margin": "32px"
+              },
+              "fontFamily": {
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "body-lg": [
+                              "Inter"
+                      ],
+                      "display-lg": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "headline-lg-mobile": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-lg": [
+                              "18px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "display-lg": [
+                              "48px",
+                              {
+                                      "lineHeight": "56px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-sm": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "letterSpacing": "0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ]
+              }
+            }
+          }
+        }
+    </script>
+<style>
+        body {
+            background-color: theme('colors.background');
+            color: theme('colors.on-background');
+        }
+        /* Custom scrollbar for webkit */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: theme('colors.outline-variant');
+            border-radius: theme('borderRadius.full');
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: theme('colors.outline');
+        }
+    </style>
+</head>
+<body class="flex min-h-screen font-body-md text-body-md bg-surface antialiased">
+<!-- SideNavBar (Shared Component) -->
+<nav class="hidden md:flex flex-col h-screen w-[280px] z-40 bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-xl border-r border-outline-variant/30 shadow-md p-gutter gap-base fixed left-0 top-0">
+<!-- Header -->
+<div class="flex items-center gap-3 mb-4">
+<div class="w-10 h-10 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center font-bold text-lg overflow-hidden flex-shrink-0">
+<img alt="GHMP Logo" class="w-full h-full object-cover" data-alt="A minimalist, highly stylized medical cross logo in deep navy blue on a soft white background. The cross is subtly constructed from geometric, precise intersecting lines, representing clinical precision and modern healthcare technology." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCiomhAoiCaZsmgRCwBIVlH5xkutCsAqkOs2bJbOLoyeEy_E5XtpocyiE6AzWdF0DS_YOjoQVtxlA2a-m-FCYcSH-sfgjf42RPWLCtmvnlotjV2gAcJOqEsi5ZZRWSNERpWY-iDI64tjcAPNQb6wYwcYteOhTaThJoQ8je_z7urUUPWhmPu8eXhEOKrah7Buggub4_JXGbWS9aCDD0wzX16dpo0-RbitU3jetfW0nvlq3LpU8X-iy06"/>
+</div>
+<div>
+<h1 class="text-headline-md font-headline-md font-bold text-primary dark:text-inverse-primary">Global Health</h1>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Career Intelligence</p>
+</div>
+</div>
+<!-- Main Navigation -->
+<div class="flex-1 flex flex-col gap-2 mt-4">
+<!-- Dashboard (Inactive) -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">dashboard</span>
+<span class="text-label-md font-label-md">Dashboard</span>
+</a>
+<!-- Career Roadmap (Inactive) -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">map</span>
+<span class="text-label-md font-label-md">Career Roadmap</span>
+</a>
+<!-- Matching Engine (Inactive) -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">diversity_3</span>
+<span class="text-label-md font-label-md">Matching Engine</span>
+</a>
+<!-- Meeting Workspace (Inactive) -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">video_chat</span>
+<span class="text-label-md font-label-md">Meeting Workspace</span>
+</a>
+<!-- Intelligence Hub (Active - closest match for Research) -->
+<a class="flex items-center gap-3 px-4 py-3 bg-primary-container/10 dark:bg-primary-container text-primary dark:text-on-primary-container rounded-xl font-bold opacity-80 scale-[0.98] transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">insights</span>
+<span class="text-label-md font-label-md">Intelligence Hub</span>
+</a>
+<!-- Network (Inactive) -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">public</span>
+<span class="text-label-md font-label-md">Network</span>
+</a>
+</div>
+<!-- Footer Actions -->
+<div class="mt-auto flex flex-col gap-2 pt-4 border-t border-outline-variant/30">
+<button class="w-full flex items-center justify-center gap-2 py-3 bg-primary text-on-primary rounded-xl font-label-md text-label-md hover:opacity-90 transition-opacity">
+                Ask AI Coach
+            </button>
+<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">help_outline</span>
+<span class="text-label-md font-label-md">Support</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">inventory_2</span>
+<span class="text-label-md font-label-md">Archive</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="flex-1 md:ml-[280px] w-full min-h-screen pb-24 md:pb-0">
+<!-- TopAppBar (Mobile Only - Fallback for Nav) -->
+<header class="md:hidden sticky top-0 w-full flex justify-between items-center px-gutter py-base z-50 bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-xl border-b border-outline-variant/30 shadow-sm">
+<div class="text-headline-lg-mobile font-headline-lg-mobile font-bold text-primary dark:text-inverse-primary tracking-tight">
+                GHMP Career Intelligence
+            </div>
+<div class="flex items-center gap-4 text-primary dark:text-inverse-primary">
+<button class="hover:text-primary transition-colors duration-200">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="hover:text-primary transition-colors duration-200">
+<span class="material-symbols-outlined">psychology</span>
+</button>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant/30">
+<img alt="User profile" class="w-full h-full object-cover" data-alt="A professional headshot of a young, confident female doctor in a crisp white lab coat, standing in a brightly lit modern hospital corridor. The lighting is soft and clinical, emphasizing reliability and expertise." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAhL-Ex98w4jL1YKuUqBvJASmxF9mlj8DCB9QcZIyKJVoTy2M9oOkG9PbTB8BuWZpgMfJewozzBNZMIYIDqMhxAgkeoRgF1Ttj4tRGKHDMoLxTSSgtmYd84Ux8LAFJj6a-oP1tpOnWSYTOQMt52JoBV9QD7Lrr7DfHM41UmOzhz4COPCqw7Ifahn7mXkSdVsqL2ik5rwJJHaVsMSTkM7fqkSas0ss5XG40LXhzWYExvbI6dVswnuJwJ"/>
+</div>
+</div>
+</header>
+<div class="p-container-margin max-w-7xl mx-auto space-y-section-gap">
+<!-- Page Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<h2 class="text-display-lg font-display-lg text-primary">Research Portfolio</h2>
+<p class="text-body-lg font-body-lg text-on-surface-variant mt-2 max-w-2xl">Manage active protocols, track publication impact, and discover funding opportunities aligned with your clinical trajectory.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-outline-variant text-primary rounded-lg font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined">add</span>
+                        New Project
+                    </button>
+<button class="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-2">
+<span class="material-symbols-outlined">download</span>
+                        Export CV
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<!-- Active Research Projects (Spans 2 columns) -->
+<section class="lg:col-span-2 flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<h3 class="text-headline-md font-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">science</span>
+                            Active Protocols
+                        </h3>
+<a class="text-label-md font-label-md text-tertiary-container hover:underline" href="#">View All</a>
+</div>
+<div class="grid grid-cols-1 gap-4">
+<!-- Project Card 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant/50 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
+<!-- Decorative accent -->
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-secondary rounded-l-xl"></div>
+<div class="flex justify-between items-start mb-4">
+<div>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-fixed text-on-primary-fixed mb-2">
+                                        Data Collection
+                                    </span>
+<h4 class="text-body-lg font-body-lg font-semibold text-primary">Cardiovascular Outcomes in High-Risk Patient Demographics</h4>
+</div>
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-4 mt-6">
+<div class="flex items-center gap-2">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Co-authors:</span>
+<div class="flex -space-x-2">
+<img alt="Dr. Smith" class="w-8 h-8 rounded-full border-2 border-surface-container-lowest object-cover" data-alt="A professional headshot of a middle-aged male cardiologist wearing glasses and a dark blue scrub top, smiling slightly. The background is a blurred, brightly lit clinical office setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB2EsmOQfDzEmpdzQTX_x_4dimqtcD2A3FqLzTL4q-V6GZ16pLg7s4hzCqXPYg2hLzXYSCXvcTK0jhtpLzZUplMsqf0UEn0HFfjvr2wdZiQwsnAfros-hl6zZUMxVXJrg1Y_hdVPm6bt9xLtJgH97Mly1sFn0dEu2RAMaksSUgkRFuy28YHLrZNy8ahktsStd9H207qgIIgHqHPsqS20h6bYInrYpsa1gjj8nTh0ML0kc1Hi10Dd7jn"/>
+<img alt="Dr. Jones" class="w-8 h-8 rounded-full border-2 border-surface-container-lowest object-cover" data-alt="A professional headshot of a young female medical researcher with dark hair pulled back, wearing a white lab coat over a light blue shirt. Background is a subtle, modern laboratory environment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB8Ds1Hc4s6JNFAI5gXidi_b_QizwngXCkhlbAtsOJAp9VqcNHkD7mrxnbi_1_FZhG-S72pTcDAQ7BWTy2Oo-opzsoCX97Y_PcPSnFAaLCDuvYjPSDnU2oJ8_i6wmpqrxgqmgr_yhdl0UYXBDAZFt98H36zqA_27mj_V6H15Jm4duiPVbT7PdlH8Osd9l27DCRf6FNtTm-OJo1VocWgvMmHM7ip6-71XLtoWqgNAM7v_XE2QeA0hFHt"/>
+<div class="w-8 h-8 rounded-full border-2 border-surface-container-lowest bg-surface-container-high flex items-center justify-center text-xs font-medium text-on-surface-variant">+2</div>
+</div>
+</div>
+<div class="flex items-center gap-2 text-error">
+<span class="material-symbols-outlined text-[18px]">calendar_today</span>
+<span class="text-label-md font-label-md font-semibold">NEJM Submission - Dec 15</span>
+</div>
+</div>
+</div>
+<!-- Project Card 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant/50 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-outline rounded-l-xl"></div>
+<div class="flex justify-between items-start mb-4">
+<div>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-variant text-on-surface-variant mb-2">
+                                        IRB Pending
+                                    </span>
+<h4 class="text-body-lg font-body-lg font-semibold text-primary">Efficacy of Novel ML Algorithms in Early Sepsis Detection</h4>
+</div>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-4 mt-6">
+<div class="flex items-center gap-2">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Co-authors:</span>
+<div class="flex -space-x-2">
+<img alt="Dr. Chen" class="w-8 h-8 rounded-full border-2 border-surface-container-lowest object-cover" data-alt="A headshot of a mature female data scientist in a modern healthcare tech setting, wearing a smart casual blazer. The lighting is cool, bright, and professional." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDlNUJ0syiNUwvqpQFnuEWEHYYsmtGHpxMspFY-5paF0dM8LasXQ6KDVXdw2jU2YDA0xs2pL5x9nySf7KZEslxDee0ZAHSrFrnpMVxCiw8CbXaflo95BZXj6bh0kRNjhCF-Wgm92cXG4EVUuaS9vzRQ19LAO0s7TLGDuTlGh2M7y8vKKc-xv2we3qYqgmHN_U7KmIp3DjQLhzkmXJH9GLcJjZD7w0wGHIq0Z2PdWymPdHU4rYcdmuDP"/>
+</div>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">schedule</span>
+<span class="text-label-md font-label-md">Awaiting Committee Review</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Publications & Impact (1 Column) -->
+<section class="flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<h3 class="text-headline-md font-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary-container">menu_book</span>
+                            Impact Metrics
+                        </h3>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/50 rounded-xl p-6 shadow-sm flex flex-col gap-6 h-full">
+<!-- Key Stat -->
+<div class="text-center pb-6 border-b border-outline-variant/30">
+<div class="text-display-lg font-display-lg text-primary">24</div>
+<div class="text-label-md font-label-md text-on-surface-variant mt-1">Total Citations (YTD)</div>
+<div class="flex items-center justify-center gap-1 text-secondary mt-2">
+<span class="material-symbols-outlined text-[16px]">trending_up</span>
+<span class="text-label-sm font-label-sm">+12% vs last year</span>
+</div>
+</div>
+<!-- Recent Pubs List -->
+<div class="flex flex-col gap-4">
+<h4 class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Recent Publications</h4>
+<div class="flex flex-col gap-3">
+<div class="flex gap-3 items-start group cursor-pointer">
+<div class="w-10 h-10 rounded bg-tertiary-fixed text-on-tertiary-fixed flex flex-col items-center justify-center flex-shrink-0 font-bold leading-tight">
+<span class="text-[10px]">IF</span>
+<span class="text-sm">5.2</span>
+</div>
+<div>
+<p class="text-label-md font-label-md text-primary group-hover:text-tertiary-container line-clamp-2 transition-colors">Longitudinal Analysis of Telehealth Efficacy in Rural Clinics</p>
+<p class="text-xs text-on-surface-variant mt-1">JAMA Network Open • Oct 2023</p>
+</div>
+</div>
+<div class="flex gap-3 items-start group cursor-pointer">
+<div class="w-10 h-10 rounded bg-surface-variant text-on-surface-variant flex flex-col items-center justify-center flex-shrink-0 font-bold leading-tight">
+<span class="text-[10px]">IF</span>
+<span class="text-sm">3.8</span>
+</div>
+<div>
+<p class="text-label-md font-label-md text-primary group-hover:text-tertiary-container line-clamp-2 transition-colors">Pediatric Asthma Management Guidelines Update</p>
+<p class="text-xs text-on-surface-variant mt-1">Pediatrics • Aug 2023</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div> <!-- End Top Bento Row -->
+<!-- Bottom Row: Grants & Conferences -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+<!-- Grants & Scholarships (AI Recommended) -->
+<section class="flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<h3 class="text-headline-md font-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary-container">workspace_premium</span>
+                            Funding Matches
+                        </h3>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-tertiary-fixed-dim text-on-tertiary-fixed">
+<span class="material-symbols-outlined text-[14px]">psychology</span>
+                            AI Curated
+                        </span>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/50 rounded-xl p-0 shadow-sm overflow-hidden flex flex-col h-full">
+<ul class="divide-y divide-outline-variant/30">
+<!-- Grant 1 -->
+<li class="p-5 hover:bg-surface-container-low transition-colors cursor-pointer group">
+<div class="flex justify-between items-start mb-2">
+<h4 class="text-body-md font-body-md font-semibold text-primary group-hover:text-tertiary-container">NIH R01 Research Project Grant</h4>
+<span class="text-label-md font-label-md font-bold text-secondary">$250k/yr</span>
+</div>
+<p class="text-label-md font-label-md text-on-surface-variant mb-3 line-clamp-2">Supports discrete, specified, circumscribed projects in areas representing the specific interests and competencies of the investigator(s).</p>
+<div class="flex items-center gap-4 text-xs font-medium text-on-surface-variant">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">target</span>
+                                        92% Match Score
+                                    </span>
+<span class="flex items-center gap-1 text-error">
+<span class="material-symbols-outlined text-[14px]">timer</span>
+                                        Due in 45 days
+                                    </span>
+</div>
+</li>
+<!-- Grant 2 -->
+<li class="p-5 hover:bg-surface-container-low transition-colors cursor-pointer group">
+<div class="flex justify-between items-start mb-2">
+<h4 class="text-body-md font-body-md font-semibold text-primary group-hover:text-tertiary-container">AHA Career Development Award</h4>
+<span class="text-label-md font-label-md font-bold text-secondary">$231k total</span>
+</div>
+<p class="text-label-md font-label-md text-on-surface-variant mb-3 line-clamp-2">Supports highly promising healthcare and academic professionals in the early years of one's first professional appointment.</p>
+<div class="flex items-center gap-4 text-xs font-medium text-on-surface-variant">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">target</span>
+                                        85% Match Score
+                                    </span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">timer</span>
+                                        Due Feb 2024
+                                    </span>
+</div>
+</li>
+</ul>
+</div>
+</section>
+<!-- Conferences Timeline -->
+<section class="flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<h3 class="text-headline-md font-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">event</span>
+                            Upcoming Conferences
+                        </h3>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/50 rounded-xl p-6 shadow-sm h-full">
+<div class="relative border-l-2 border-outline-variant/30 ml-3 space-y-8 pb-4">
+<!-- Timeline Item 1 -->
+<div class="relative pl-6">
+<!-- Node -->
+<div class="absolute -left-[9px] top-1 w-4 h-4 rounded-full bg-secondary ring-4 ring-surface-container-lowest"></div>
+<div class="flex flex-col gap-1">
+<span class="text-xs font-bold text-secondary uppercase tracking-wider">Accepted • Nov 10-14, 2023</span>
+<h4 class="text-body-md font-body-md font-semibold text-primary">AHA Scientific Sessions</h4>
+<p class="text-label-md font-label-md text-on-surface-variant">Philadelphia, PA</p>
+<div class="mt-2 inline-flex items-center gap-1 px-2 py-1 bg-surface-container-high rounded text-xs font-medium text-on-surface">
+<span class="material-symbols-outlined text-[14px]">mic</span>
+                                        Oral Presentation
+                                    </div>
+</div>
+</div>
+<!-- Timeline Item 2 -->
+<div class="relative pl-6">
+<!-- Node -->
+<div class="absolute -left-[9px] top-1 w-4 h-4 rounded-full bg-outline-variant ring-4 ring-surface-container-lowest"></div>
+<div class="flex flex-col gap-1">
+<span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Abstract Due • Jan 15, 2024</span>
+<h4 class="text-body-md font-body-md font-semibold text-primary">ACC Annual Scientific Session</h4>
+<p class="text-label-md font-label-md text-on-surface-variant">Atlanta, GA</p>
+<div class="mt-2 inline-flex items-center gap-1 px-2 py-1 bg-surface-container-high rounded text-xs font-medium text-on-surface">
+<span class="material-symbols-outlined text-[14px]">edit_document</span>
+                                        Drafting Abstract
+                                    </div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+</div>
+</main>
+</body></html>

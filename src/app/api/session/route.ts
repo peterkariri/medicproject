@@ -1,0 +1,49 @@
+import { badRequest, ok, readJson } from '@/lib/api';
+import { guard } from '@/lib/api-auth';
+import { setViewAs } from '@/lib/auth/store';
+import { isRole } from '@/lib/roles';
+
+/** GET /api/session — who am I, and which console am I looking at. */
+export async function GET() {
+  const auth = await guard();
+  if (!auth.ok) return auth.response;
+
+  const { account, role, user, impersonating } = auth.auth;
+  return ok({
+    role,
+    user,
+    impersonating,
+    account: {
+      id: account.id,
+      email: account.email,
+      name: account.name,
+      role: account.role,
+      twoFactorEnabled: account.twoFactorEnabled,
+      lastLoginAt: account.lastLoginAt,
+    },
+  });
+}
+
+/**
+ * PUT /api/session — admin-only console preview.
+ *
+ * This replaces the old open role switcher: only an admin may view another
+ * console, the underlying account never changes, and `{ role: null }` returns
+ * the admin to their own console.
+ */
+export async function PUT(request: Request) {
+  const auth = await guard('impersonate');
+  if (!auth.ok) return auth.response;
+
+  const body = await readJson<{ role?: unknown }>(request);
+  const next = body?.role;
+
+  if (next !== null && !isRole(next)) {
+    return badRequest('Provide a valid role, or null to return to your own console.');
+  }
+
+  const session = await setViewAs(auth.auth.session.id, next === null ? null : next);
+  if (!session) return badRequest('That session has expired. Sign in again.');
+
+  return ok({ role: session.viewAs ?? auth.auth.account.role, viewAs: session.viewAs });
+}

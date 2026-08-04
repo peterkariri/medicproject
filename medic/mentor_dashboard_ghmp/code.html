@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Mentor Dashboard - GHMP</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-secondary": "#ffffff",
+                      "surface-container-highest": "#e4e2e4",
+                      "surface": "#fcf8fa",
+                      "error-container": "#ffdad6",
+                      "background": "#fcf8fa",
+                      "secondary-fixed": "#6ffbbe",
+                      "outline-variant": "#c6c6cd",
+                      "on-surface-variant": "#45464d",
+                      "on-tertiary": "#ffffff",
+                      "surface-container": "#f0edef",
+                      "inverse-primary": "#bec6e0",
+                      "on-secondary-container": "#00714d",
+                      "surface-dim": "#dcd9db",
+                      "on-tertiary-fixed-variant": "#004395",
+                      "on-error-container": "#93000a",
+                      "surface-variant": "#e4e2e4",
+                      "error": "#ba1a1a",
+                      "secondary-container": "#6cf8bb",
+                      "inverse-on-surface": "#f3f0f2",
+                      "tertiary-fixed-dim": "#adc6ff",
+                      "primary": "#000000",
+                      "surface-tint": "#565e74",
+                      "inverse-surface": "#303032",
+                      "tertiary-container": "#001a42",
+                      "surface-container-lowest": "#ffffff",
+                      "primary-container": "#131b2e",
+                      "on-error": "#ffffff",
+                      "on-surface": "#1b1b1d",
+                      "primary-fixed-dim": "#bec6e0",
+                      "secondary": "#006c49",
+                      "on-secondary-fixed": "#002113",
+                      "surface-container-high": "#eae7e9",
+                      "secondary-fixed-dim": "#4edea3",
+                      "surface-bright": "#fcf8fa",
+                      "tertiary-fixed": "#d8e2ff",
+                      "on-background": "#1b1b1d",
+                      "on-tertiary-fixed": "#001a42",
+                      "surface-container-low": "#f6f3f5",
+                      "on-primary": "#ffffff",
+                      "on-primary-container": "#7c839b",
+                      "on-primary-fixed-variant": "#3f465c",
+                      "on-primary-fixed": "#131b2e",
+                      "on-secondary-fixed-variant": "#005236",
+                      "outline": "#76777d",
+                      "primary-fixed": "#dae2fd",
+                      "on-tertiary-container": "#3980f4",
+                      "tertiary": "#000000"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "container-margin": "32px",
+                      "section-gap": "48px",
+                      "base": "8px",
+                      "gutter": "24px"
+              },
+              "fontFamily": {
+                      "label-sm": ["Inter"],
+                      "headline-md": ["Inter"],
+                      "headline-lg-mobile": ["Inter"],
+                      "label-md": ["Inter"],
+                      "display-lg": ["Inter"],
+                      "body-lg": ["Inter"],
+                      "body-md": ["Inter"],
+                      "headline-lg": ["Inter"]
+              },
+              "fontSize": {
+                      "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                      "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                      "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                      "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                      "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                      "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                      "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}]
+              }
+            }
+          }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(226, 232, 240, 0.5);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex antialiased">
+<!-- SideNavBar -->
+<nav class="hidden md:flex flex-col h-screen w-[280px] z-40 bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-xl border-r border-outline-variant/30 shadow-md p-gutter gap-base fixed left-0 top-0">
+<div class="mb-section-gap">
+<h1 class="text-headline-md font-headline-md font-bold text-primary dark:text-inverse-primary tracking-tight">Global Health</h1>
+<p class="text-label-md font-label-md text-on-surface-variant">Career Intelligence</p>
+</div>
+<div class="flex-1 flex flex-col gap-2">
+<a class="bg-primary-container/10 dark:bg-primary-container text-primary dark:text-on-primary-container rounded-xl font-bold flex items-center gap-3 p-3 opacity-80 scale-[0.98] transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="text-label-md font-label-md">Dashboard</span>
+</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl flex items-center gap-3 p-3 hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined" data-icon="map">map</span>
+<span class="text-label-md font-label-md">Career Roadmap</span>
+</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl flex items-center gap-3 p-3 hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined" data-icon="diversity_3">diversity_3</span>
+<span class="text-label-md font-label-md">Matching Engine</span>
+</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl flex items-center gap-3 p-3 hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined" data-icon="video_chat">video_chat</span>
+<span class="text-label-md font-label-md">Meeting Workspace</span>
+</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl flex items-center gap-3 p-3 hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined" data-icon="insights">insights</span>
+<span class="text-label-md font-label-md">Intelligence Hub</span>
+</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl flex items-center gap-3 p-3 hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined" data-icon="public">public</span>
+<span class="text-label-md font-label-md">Network</span>
+</a>
+</div>
+<button class="bg-primary text-on-primary rounded-xl p-3 text-label-md font-label-md font-bold mb-4 hover:bg-primary/90 transition-colors">
+            Ask AI Coach
+        </button>
+<div class="flex flex-col gap-2 mt-auto border-t border-outline-variant/30 pt-4">
+<a class="text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl flex items-center gap-3 p-3 hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+<span class="text-label-md font-label-md">Support</span>
+</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl flex items-center gap-3 p-3 hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined" data-icon="inventory_2">inventory_2</span>
+<span class="text-label-md font-label-md">Archive</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="flex-1 md:ml-[280px] p-container-margin min-h-screen overflow-y-auto bg-surface-container-low">
+<!-- Header area for mobile -->
+<header class="md:hidden flex items-center justify-between mb-section-gap">
+<h1 class="text-headline-lg-mobile font-headline-lg-mobile font-bold text-primary">Mentor Dashboard</h1>
+<button class="p-2 bg-surface-container rounded-full">
+<span class="material-symbols-outlined">menu</span>
+</button>
+</header>
+<header class="hidden md:flex items-center justify-between mb-section-gap">
+<h1 class="text-headline-lg font-headline-lg text-primary">Mentor Dashboard</h1>
+<div class="flex gap-4 items-center">
+<div class="relative">
+<span class="material-symbols-outlined text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
+<input class="pl-10 pr-4 py-2 bg-surface rounded-full border border-outline-variant focus:outline-none focus:border-primary text-body-md font-body-md w-64" placeholder="Search mentees, research..." type="text"/>
+</div>
+<button class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<img class="w-10 h-10 rounded-full object-cover border-2 border-surface" data-alt="Professional headshot of a senior clinical researcher in a modern, well-lit medical facility, clean bright aesthetic, wearing a subtle white coat over smart casual attire." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCacsajtKLrhBszcdcuMqQu3dmE1nfaLmwtrTFsrfLlGX1vJ5Kx9pHBd_0RXBY9MghQFO-w2fmUNFw3x3R0JT46qMNUIdC2CJKa2I_g1f-mucz6RM48LNL9ln96tAtn2zyd-aKju_K9w1lK_uuuMRhAjIhSWbKPd-o-PV-fe96r0mBz6UiVXW2mC1b1uppiH2dnGlPQDk51w-P6IGGLFYHcDrzxH7_-pHLAjBmbGXtRyH1KpbBUPRDr"/>
+</div>
+</header>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+<!-- Impact Score (Hero Widget) -->
+<div class="md:col-span-8 glass-panel rounded-xl p-6 flex flex-col md:flex-row items-center justify-between relative overflow-hidden group">
+<div class="absolute inset-0 bg-gradient-to-br from-primary-fixed/20 to-transparent pointer-events-none"></div>
+<div class="z-10 w-full md:w-1/2">
+<h2 class="text-headline-md font-headline-md text-primary mb-2">Overall Impact Score</h2>
+<p class="text-body-md font-body-md text-on-surface-variant mb-6">Your mentorship continues to drive exceptional clinical research outcomes and mentee satisfaction.</p>
+<div class="flex items-end gap-4">
+<span class="text-[72px] font-display-lg leading-none tracking-tighter text-primary">98</span>
+<span class="text-label-md font-label-md text-secondary-container bg-on-secondary-container px-2 py-1 rounded mb-2">+4% vs last quarter</span>
+</div>
+</div>
+<div class="z-10 w-full md:w-1/2 mt-6 md:mt-0 flex justify-center">
+<!-- Abstract representation of impact/network -->
+<div class="relative w-48 h-48">
+<div class="absolute inset-0 rounded-full border-[8px] border-surface-container-high"></div>
+<div class="absolute inset-0 rounded-full border-[8px] border-primary" style="clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0); clip-path: inset(0 0 0 0 round 50%); transform: rotate(45deg); stroke-dasharray: 600; stroke-dashoffset: 10;"></div>
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="material-symbols-outlined text-[64px] text-primary" style="font-variation-settings: 'FILL' 1;">insights</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Goal Approvals (Action Required) -->
+<div class="md:col-span-4 glass-panel rounded-xl p-6 border-t-4 border-t-error">
+<div class="flex items-center justify-between mb-4">
+<h2 class="text-headline-md font-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-error">assignment_late</span>
+                        Pending Goals
+                    </h2>
+<span class="bg-error-container text-on-error-container text-label-sm font-label-sm px-2 py-1 rounded-full">3 Awaiting Review</span>
+</div>
+<div class="space-y-4 mt-6">
+<div class="flex justify-between items-start border-b border-surface-container-high pb-3">
+<div>
+<p class="text-label-md font-label-md font-bold text-primary">Phase II Trial Submission</p>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Dr. Sarah Jenkins</p>
+</div>
+<div class="flex gap-2">
+<button class="w-8 h-8 rounded bg-surface-container hover:bg-error-container hover:text-on-error-container flex items-center justify-center transition-colors"><span class="material-symbols-outlined text-[18px]">close</span></button>
+<button class="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center hover:bg-primary/90 transition-colors"><span class="material-symbols-outlined text-[18px]">check</span></button>
+</div>
+</div>
+<div class="flex justify-between items-start border-b border-surface-container-high pb-3">
+<div>
+<p class="text-label-md font-label-md font-bold text-primary">Grant Proposal: Oncology</p>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Dr. Michael Chen</p>
+</div>
+<div class="flex gap-2">
+<button class="w-8 h-8 rounded bg-surface-container hover:bg-error-container hover:text-on-error-container flex items-center justify-center transition-colors"><span class="material-symbols-outlined text-[18px]">close</span></button>
+<button class="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center hover:bg-primary/90 transition-colors"><span class="material-symbols-outlined text-[18px]">check</span></button>
+</div>
+</div>
+</div>
+<button class="w-full mt-4 text-center text-label-md font-label-md text-primary font-semibold hover:underline">View All Goals</button>
+</div>
+<!-- Active Mentees -->
+<div class="md:col-span-8 glass-panel rounded-xl p-6">
+<div class="flex justify-between items-center mb-6">
+<h2 class="text-headline-md font-headline-md text-primary">Active Mentee Roster</h2>
+<button class="text-label-md font-label-md text-primary font-semibold hover:underline flex items-center gap-1">
+                        View Detailed Records <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<!-- Mentee 1 -->
+<div class="bg-surface rounded-lg p-4 border border-outline-variant/50 hover:shadow-sm transition-shadow">
+<div class="flex items-center gap-3 mb-4">
+<img class="w-12 h-12 rounded-full object-cover" data-alt="Headshot of a young female clinician, bright lighting, professional attire, modern hospital background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDxG9ta5fd6y8VSEWZat2v2KUJGmSz8WhYMa8rU2wrBgae3cqZP4Bx91ptGDEGKzGp9pLneJa8mZeAkQqEj9k-2iGjjlF63hfvKxYFji5sRW5PCpHl4tnwhJqKfmUM3F6f3qXyMlEo1zmiyucF4a7G9I_gf7ARrk2IZvlZjySq9brvT_ySbeoI1825vegZl2ow5RRBfbiQ0hcp3ZscZtyYcdVKSK8A04oVpzo0JxsEq-PT6Kqx6LiLv"/>
+<div>
+<h3 class="text-label-md font-label-md font-bold text-primary">Dr. Sarah Jenkins</h3>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Cardiology</p>
+</div>
+</div>
+<div class="space-y-3">
+<div>
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-on-surface-variant">Clinical Health</span>
+<span class="text-secondary font-bold">92/100</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5">
+<div class="bg-secondary h-1.5 rounded-full" style="width: 92%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-on-surface-variant">Research Progress</span>
+<span class="text-primary font-bold">85/100</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5">
+<div class="bg-primary h-1.5 rounded-full" style="width: 85%"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Mentee 2 -->
+<div class="bg-surface rounded-lg p-4 border border-outline-variant/50 hover:shadow-sm transition-shadow">
+<div class="flex items-center gap-3 mb-4">
+<img class="w-12 h-12 rounded-full object-cover" data-alt="Headshot of a male clinician, smart casual, bright lighting, clean minimalist background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCn-hjN1Q0whVS1jLNpnmQMc_wAWpuSyETuRnBZd8x50vN8GIADbRYaQGgK7G17S8fIY5qdMNBg_5cbf6TgIegFrSgFLEM1z6UqanLyZAy6haluALjjpFrh34x97gXNkVhJZiXzvIZB8NBHw_ap-NcB6Ce5W9O_aHZWkJyeUYWq93pSG77h6BsUNgHilYO0qjfkebR5DMLWgAYwkvQvqKJj8wdayQjWV_OwtAHH9vNew3VlYnNvu0Od"/>
+<div>
+<h3 class="text-label-md font-label-md font-bold text-primary">Dr. Michael Chen</h3>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Oncology</p>
+</div>
+</div>
+<div class="space-y-3">
+<div>
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-on-surface-variant">Clinical Health</span>
+<span class="text-secondary font-bold">88/100</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5">
+<div class="bg-secondary h-1.5 rounded-full" style="width: 88%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-on-surface-variant">Research Progress</span>
+<span class="text-[#f59e0b] font-bold">65/100</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5">
+<div class="bg-[#f59e0b] h-1.5 rounded-full" style="width: 65%"></div>
+</div>
+<p class="text-[10px] text-on-surface-variant mt-1 italic">Intervention suggested</p>
+</div>
+</div>
+</div>
+<!-- Mentee 3 -->
+<div class="bg-surface rounded-lg p-4 border border-outline-variant/50 hover:shadow-sm transition-shadow">
+<div class="flex items-center gap-3 mb-4">
+<img class="w-12 h-12 rounded-full object-cover" data-alt="Headshot of a female clinician wearing glasses, serious but warm expression, light clinical background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCktQIQ0duXVAe0x5qYKRvVwliXruJcwvS6Ml9u0h1dWhxvxpg37Tk7KvLyY7TbimVvQlbiY3JuKsKJOewqX3yviVT6HGuYKZp5h9HQ3jMvRBOe7iR5GVoy6RGY-nCafsWHpYiBq4huFM1KCOddX9nzD1Q37Z1tqJAq_FkUvd62p5wTMVqbdAwmmFGuV3XmqqpSpj_DcqRePzL6Bun6JfICjLytK4psT8hfgkM4mXiOU7SG9mbncMxx"/>
+<div>
+<h3 class="text-label-md font-label-md font-bold text-primary">Dr. Elena Rodriguez</h3>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Neurology</p>
+</div>
+</div>
+<div class="space-y-3">
+<div>
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-on-surface-variant">Clinical Health</span>
+<span class="text-secondary font-bold">95/100</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5">
+<div class="bg-secondary h-1.5 rounded-full" style="width: 95%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-on-surface-variant">Research Progress</span>
+<span class="text-primary font-bold">90/100</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5">
+<div class="bg-primary h-1.5 rounded-full" style="width: 90%"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Availability & Calendar -->
+<div class="md:col-span-4 glass-panel rounded-xl p-6">
+<h2 class="text-headline-md font-headline-md text-primary mb-4">Upcoming Sessions</h2>
+<div class="space-y-4">
+<!-- Session 1 -->
+<div class="flex gap-4 items-start p-3 bg-surface rounded-lg border-l-4 border-l-primary">
+<div class="text-center min-w-[50px]">
+<p class="text-label-sm font-label-sm text-on-surface-variant uppercase">Oct</p>
+<p class="text-headline-md font-headline-md text-primary leading-none">24</p>
+</div>
+<div>
+<p class="text-label-md font-label-md font-bold text-primary">Quarterly Review</p>
+<p class="text-label-sm font-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span> 10:00 AM - Dr. Jenkins
+                            </p>
+</div>
+</div>
+<!-- Session 2 -->
+<div class="flex gap-4 items-start p-3 bg-surface rounded-lg border-l-4 border-l-outline-variant">
+<div class="text-center min-w-[50px]">
+<p class="text-label-sm font-label-sm text-on-surface-variant uppercase">Oct</p>
+<p class="text-headline-md font-headline-md text-primary leading-none">26</p>
+</div>
+<div>
+<p class="text-label-md font-label-md font-bold text-primary">Proposal Draft Sync</p>
+<p class="text-label-sm font-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span> 2:30 PM - Dr. Chen
+                            </p>
+</div>
+</div>
+</div>
+<button class="w-full mt-4 py-2 border border-outline-variant rounded-lg text-label-md font-label-md text-primary font-semibold hover:bg-surface-container transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">calendar_month</span> Open Full Calendar
+                </button>
+</div>
+<!-- Analytics & Collaborations -->
+<div class="md:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Analytics -->
+<div class="glass-panel rounded-xl p-6 flex flex-col">
+<h2 class="text-headline-md font-headline-md text-primary mb-2">Mentorship Hours Contributed</h2>
+<p class="text-label-sm font-label-sm text-on-surface-variant mb-6">Year-to-date trajectory</p>
+<!-- Faux Graph representing area chart -->
+<div class="flex-1 relative min-h-[200px] flex items-end w-full border-b border-l border-outline-variant/30 pb-2 pl-2">
+<!-- Y-axis labels -->
+<div class="absolute left-[-20px] bottom-0 h-full flex flex-col justify-between text-[10px] text-on-surface-variant py-2">
+<span>40h</span>
+<span>20h</span>
+<span>0h</span>
+</div>
+<!-- Graph Area -->
+<div class="relative w-full h-[80%] flex items-end">
+<div class="absolute bottom-0 w-full h-full bg-gradient-to-t from-primary-fixed/40 to-transparent" style="clip-path: polygon(0 80%, 20% 70%, 40% 90%, 60% 40%, 80% 60%, 100% 20%, 100% 100%, 0 100%);"></div>
+<!-- Line -->
+<svg class="absolute inset-0 w-full h-full" preserveaspectratio="none" viewbox="0 0 100 100">
+<path class="text-primary" d="M0,80 L20,70 L40,90 L60,40 L80,60 L100,20" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+<circle class="text-primary" cx="100" cy="20" fill="currentColor" r="3"></circle>
+</svg>
+</div>
+<!-- X-axis labels -->
+<div class="absolute bottom-[-20px] w-full flex justify-between text-[10px] text-on-surface-variant pr-2">
+<span>Jan</span>
+<span>Mar</span>
+<span>May</span>
+<span>Jul</span>
+<span>Sep</span>
+<span>Nov</span>
+</div>
+</div>
+</div>
+<!-- Collaborations -->
+<div class="glass-panel rounded-xl p-6">
+<h2 class="text-headline-md font-headline-md text-primary mb-4">Research Collaborations</h2>
+<div class="space-y-4">
+<div class="p-4 bg-surface rounded-lg border border-outline-variant/50">
+<div class="flex justify-between items-start mb-2">
+<h3 class="text-label-md font-label-md font-bold text-primary w-[70%]">Cardiovascular Outcomes in High-Risk Patient Demographics</h3>
+<span class="bg-primary-fixed text-on-primary-fixed text-[10px] font-bold px-2 py-1 rounded">PUBLISHED</span>
+</div>
+<p class="text-label-sm font-label-sm text-on-surface-variant mb-2">Co-Authored with Dr. Sarah Jenkins</p>
+<div class="flex items-center gap-4 text-label-sm font-label-sm text-on-surface-variant">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">menu_book</span> NEJM</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">calendar_today</span> Aug 2023</span>
+</div>
+</div>
+<div class="p-4 bg-surface rounded-lg border border-outline-variant/50">
+<div class="flex justify-between items-start mb-2">
+<h3 class="text-label-md font-label-md font-bold text-primary w-[70%]">Novel Targeted Therapies for Early Stage Melanoma</h3>
+<span class="bg-surface-container-high text-on-surface-variant text-[10px] font-bold px-2 py-1 rounded">IN REVIEW</span>
+</div>
+<p class="text-label-sm font-label-sm text-on-surface-variant mb-2">NIH Grant Proposal with Dr. Michael Chen</p>
+<div class="flex items-center gap-4 text-label-sm font-label-sm text-on-surface-variant">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">request_quote</span> $1.2M Requested</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

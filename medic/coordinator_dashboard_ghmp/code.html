@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>GHMP Career Intelligence - Coordinator Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-secondary": "#ffffff",
+                      "surface-container-highest": "#e4e2e4",
+                      "surface": "#fcf8fa",
+                      "error-container": "#ffdad6",
+                      "background": "#fcf8fa",
+                      "secondary-fixed": "#6ffbbe",
+                      "outline-variant": "#c6c6cd",
+                      "on-surface-variant": "#45464d",
+                      "on-tertiary": "#ffffff",
+                      "surface-container": "#f0edef",
+                      "inverse-primary": "#bec6e0",
+                      "on-secondary-container": "#00714d",
+                      "surface-dim": "#dcd9db",
+                      "on-tertiary-fixed-variant": "#004395",
+                      "on-error-container": "#93000a",
+                      "surface-variant": "#e4e2e4",
+                      "error": "#ba1a1a",
+                      "secondary-container": "#6cf8bb",
+                      "inverse-on-surface": "#f3f0f2",
+                      "tertiary-fixed-dim": "#adc6ff",
+                      "primary": "#000000",
+                      "surface-tint": "#565e74",
+                      "inverse-surface": "#303032",
+                      "tertiary-container": "#001a42",
+                      "surface-container-lowest": "#ffffff",
+                      "primary-container": "#131b2e",
+                      "on-error": "#ffffff",
+                      "on-surface": "#1b1b1d",
+                      "primary-fixed-dim": "#bec6e0",
+                      "secondary": "#006c49",
+                      "on-secondary-fixed": "#002113",
+                      "surface-container-high": "#eae7e9",
+                      "secondary-fixed-dim": "#4edea3",
+                      "surface-bright": "#fcf8fa",
+                      "tertiary-fixed": "#d8e2ff",
+                      "on-background": "#1b1b1d",
+                      "on-tertiary-fixed": "#001a42",
+                      "surface-container-low": "#f6f3f5",
+                      "on-primary": "#ffffff",
+                      "on-primary-container": "#7c839b",
+                      "on-primary-fixed-variant": "#3f465c",
+                      "on-primary-fixed": "#131b2e",
+                      "on-secondary-fixed-variant": "#005236",
+                      "outline": "#76777d",
+                      "primary-fixed": "#dae2fd",
+                      "on-tertiary-container": "#3980f4",
+                      "tertiary": "#000000"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "container-margin": "32px",
+                      "section-gap": "48px",
+                      "base": "8px",
+                      "gutter": "24px"
+              },
+              "fontFamily": {
+                      "label-sm": ["Inter"],
+                      "headline-md": ["Inter"],
+                      "headline-lg-mobile": ["Inter"],
+                      "label-md": ["Inter"],
+                      "display-lg": ["Inter"],
+                      "body-lg": ["Inter"],
+                      "body-md": ["Inter"],
+                      "headline-lg": ["Inter"]
+              },
+              "fontSize": {
+                      "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                      "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                      "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                      "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                      "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                      "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                      "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}]
+              }
+            }
+          }
+        }
+      </script>
+<style>
+        .glass-surface {
+            background-color: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid #E2E8F0;
+        }
+        .card-surface {
+            background-color: #F8FAFC;
+            border: 1px solid #E2E8F0;
+        }
+        .text-navy {
+            color: #0F172A;
+        }
+        .bg-navy {
+            background-color: #0F172A;
+        }
+        .ambient-shadow {
+            box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.1);
+        }
+        .health-ring-green { stroke: #00714d; }
+        .health-ring-orange { stroke: #ba1a1a; }
+        .health-ring-blue { stroke: #004395; }
+      </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex font-body-md overflow-x-hidden selection:bg-primary selection:text-on-primary">
+<!-- Mobile Top App Bar (Hidden on md) -->
+<header class="md:hidden sticky top-0 w-full flex justify-between items-center px-gutter py-base z-50 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/30 shadow-sm transition-transform duration-150">
+<div class="flex items-center gap-3">
+<img class="w-8 h-8 rounded-lg object-cover" data-alt="A small, modern, abstract geometric logo representing a network or intelligence in a minimalist light mode style, using navy and light blue accents on a clean white background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDWMbjuskacvOFu6sz-1s_ttB-tqC1uuYebzQhTlO6wyk3Jk-A0GVCUhG5VP-FHHRW1n-GEsEg1-qDF2WAbnJLE9nkObyGens36rbhhfvx0S66TW_bfwaQAqz5Oi9lRAMPVmcLmTGZ07Ds7_-FNanWSxxWz1z9fgajhS14CS957kkMRNP_7v9HP9aK9fSndBnrEvOYH2c7o1KP1hbnQwHsdD2KMLeq2QEryiwPIU5z72m0yjwIfXz8O"/>
+<span class="text-body-lg font-display-lg font-bold text-primary tracking-tight">GHMP Career Intelligence</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors duration-200">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors duration-200">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<img alt="User profile" class="w-8 h-8 rounded-full border border-outline-variant/50 object-cover" data-alt="A professional headshot of a female medical coordinator wearing a light blazer in a bright, modern office setting. Light mode, soft natural lighting, realistic photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD9Y-ANCIwtXYGSQeq4hvW4mFM_tppXHoTW7PjB9IPkK6eEZ8GU3GINoXTT5xU3hAuQT8WfY8d4TZV7WPmdB27pyh8Ca3biQvXWFcime2c4tG4gX0t3MLpuTa7S9w2kTH6QtWA4tE3tm0ZmjlajlIwlFXUv7Wi9kmB11X6tzdL38TCo9zEVfB4kSStFPvTLx1egFUpsp2zXInlW4grfhWvHM1f5K6vPL11Zr7HrTSl-Sr9eC8HAw17S"/>
+</div>
+</header>
+<!-- SideNavBar (Web) -->
+<nav class="hidden md:flex flex-col h-screen w-[280px] z-40 bg-surface/80 backdrop-blur-xl border-r border-outline-variant/30 shadow-md fixed left-0 top-0 p-gutter gap-base">
+<div class="mb-8 flex items-center gap-3">
+<img alt="GHMP Logo" class="w-10 h-10 rounded-xl object-cover shadow-sm" data-alt="A small, modern, abstract geometric logo representing a network or intelligence in a minimalist light mode style, using navy and light blue accents on a clean white background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAX3dj5Xe23Lo_X9h2YgPwfh8jSti7i0CYMS6m3lHiuqLhgzq8ahW8m8MzdYEReFolvEQpNAlmvEC9ldPAKRsaL41vCJKxXxEPseDMw37Nk7izTqwjV2U_Kg_wtBchxAtlcGRrpLSoYDyD2Ma68yT4pxpObfArXdn4bVFTdRC7T2ADW2dQ4B4ekW9wQFhRYffBqIUB8wmF5IBMAmja2fyLF8K40ibR91o6GpSlawAKRWd-qlPEopW-o"/>
+<div>
+<h1 class="text-headline-md font-headline-md font-bold text-primary leading-tight">Global Health</h1>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Career Intelligence</p>
+</div>
+</div>
+<button class="w-full bg-navy text-white rounded-xl py-3 px-4 font-label-md font-semibold flex items-center justify-center gap-2 mb-6 hover:bg-opacity-90 transition-all ambient-shadow">
+<span class="material-symbols-outlined text-[18px]">psychology</span>
+            Ask AI Coach
+        </button>
+<div class="flex-1 flex flex-col gap-2 overflow-y-auto pr-2">
+<!-- Active Tab -->
+<a class="flex items-center gap-3 p-3 bg-primary-container/10 text-primary rounded-xl font-bold transition-all opacity-100" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="text-label-md font-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-container-high/50 rounded-xl font-medium hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined">map</span>
+<span class="text-label-md font-label-md">Career Roadmap</span>
+</a>
+<a class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-container-high/50 rounded-xl font-medium hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined">diversity_3</span>
+<span class="text-label-md font-label-md">Matching Engine</span>
+</a>
+<a class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-container-high/50 rounded-xl font-medium hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined">video_chat</span>
+<span class="text-label-md font-label-md">Meeting Workspace</span>
+</a>
+<a class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-container-high/50 rounded-xl font-medium hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined">insights</span>
+<span class="text-label-md font-label-md">Intelligence Hub</span>
+</a>
+<a class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-container-high/50 rounded-xl font-medium hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined">public</span>
+<span class="text-label-md font-label-md">Network</span>
+</a>
+</div>
+<div class="mt-auto pt-6 border-t border-outline-variant/20 flex flex-col gap-2">
+<a class="flex items-center gap-3 p-2 text-on-surface-variant hover:bg-surface-container-high/50 rounded-xl font-medium hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined">help_outline</span>
+<span class="text-label-md font-label-md">Support</span>
+</a>
+<a class="flex items-center gap-3 p-2 text-on-surface-variant hover:bg-surface-container-high/50 rounded-xl font-medium hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined">inventory_2</span>
+<span class="text-label-md font-label-md">Archive</span>
+</a>
+<div class="flex items-center gap-3 mt-4 px-2">
+<img alt="User profile" class="w-10 h-10 rounded-full border border-outline-variant/50 object-cover" data-alt="A professional headshot of a female medical coordinator wearing a light blazer in a bright, modern office setting. Light mode, soft natural lighting, realistic photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDA3IOQUV_SEJnjwDIAmzCBuS5vkY5TfScXxP-mZsLopCzcH4Ed6u-vx3VSyh-64A4fjMWltEvP1SVxmtIVAC0wyNLxUASMl-VUrhXAGS6KAZpyPhjrihps8Siwn84n80R482jUGu455hDsIfb9LCNFpE1ElUWAnY-m64hTbpEu_5BNzQR0pvvb9KyH0R4ULFjf2RE8omD3QuevvPBSFzmELWQkNkV6-Ak555JeZC5za0kYMYu0nkeW"/>
+<div>
+<p class="text-label-md font-label-md font-bold text-primary">Sarah Jenkins</p>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Program Coordinator</p>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Canvas -->
+<main class="flex-1 md:ml-[280px] p-container-margin md:p-section-gap max-w-7xl mx-auto w-full">
+<!-- Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+<div>
+<h2 class="text-headline-lg-mobile md:text-headline-lg font-headline-lg-mobile md:font-headline-lg text-primary mb-2">Program Coordinator Overview</h2>
+<p class="text-body-lg font-body-lg text-on-surface-variant max-w-2xl">Monitor platform health, manage at-risk mentorship pairs, and review actionable AI insights to reduce dropout rates.</p>
+</div>
+<div class="flex gap-3">
+<button class="bg-surface-container text-primary hover:bg-surface-container-high border border-outline-variant/20 rounded-lg px-4 py-2 font-label-md flex items-center gap-2 transition-colors">
+<span class="material-symbols-outlined text-[18px]">download</span>
+                    Export Report
+                </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+<!-- Global Platform Health (KPIs) -->
+<div class="md:col-span-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- KPI 1 -->
+<div class="glass-surface rounded-xl p-6 relative overflow-hidden group hover:ambient-shadow transition-shadow duration-300">
+<div class="absolute top-0 right-0 w-32 h-32 bg-secondary-container/20 rounded-full blur-2xl -mr-10 -mt-10"></div>
+<div class="flex justify-between items-start mb-4 relative z-10">
+<span class="text-label-md font-label-md text-on-surface-variant uppercase tracking-wider">Total Mentors</span>
+<span class="material-symbols-outlined text-secondary bg-secondary-container/30 p-2 rounded-lg">supervisor_account</span>
+</div>
+<div class="relative z-10">
+<span class="text-display-lg font-display-lg text-primary">1,492</span>
+<div class="flex items-center gap-1 mt-2 text-on-secondary-container bg-secondary-container/20 w-fit px-2 py-1 rounded-md">
+<span class="material-symbols-outlined text-[14px]">trending_up</span>
+<span class="text-label-sm font-label-sm">+12% this month</span>
+</div>
+</div>
+</div>
+<!-- KPI 2 -->
+<div class="glass-surface rounded-xl p-6 relative overflow-hidden group hover:ambient-shadow transition-shadow duration-300">
+<div class="absolute top-0 right-0 w-32 h-32 bg-tertiary-fixed/30 rounded-full blur-2xl -mr-10 -mt-10"></div>
+<div class="flex justify-between items-start mb-4 relative z-10">
+<span class="text-label-md font-label-md text-on-surface-variant uppercase tracking-wider">Active Mentorships</span>
+<span class="material-symbols-outlined text-on-tertiary-fixed-variant bg-tertiary-fixed/50 p-2 rounded-lg">handshake</span>
+</div>
+<div class="relative z-10">
+<span class="text-display-lg font-display-lg text-primary">3,845</span>
+<div class="flex items-center gap-1 mt-2 text-on-tertiary-fixed-variant bg-tertiary-fixed/30 w-fit px-2 py-1 rounded-md">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span class="text-label-sm font-label-sm">89% engagement rate</span>
+</div>
+</div>
+</div>
+<!-- KPI 3: High Risk Alert -->
+<div class="card-surface rounded-xl p-6 relative overflow-hidden border-error/20 ring-1 ring-error/10 hover:ambient-shadow transition-shadow duration-300">
+<div class="absolute inset-0 bg-gradient-to-br from-error-container/40 to-transparent"></div>
+<div class="flex justify-between items-start mb-4 relative z-10">
+<span class="text-label-md font-label-md text-error font-bold uppercase tracking-wider">Dropout Risk Alert</span>
+<span class="material-symbols-outlined text-error bg-error-container p-2 rounded-lg" data-weight="fill">warning</span>
+</div>
+<div class="relative z-10 flex items-end justify-between">
+<div>
+<span class="text-display-lg font-display-lg text-on-error-container">24</span>
+<p class="text-label-sm font-label-sm text-error mt-1">High-risk pairs requiring intervention</p>
+</div>
+<button class="bg-error text-on-error px-4 py-2 rounded-lg font-label-sm shadow-sm hover:bg-error/90 transition-colors">Review All</button>
+</div>
+</div>
+</div>
+<!-- Intervention Queue (Left Column) -->
+<div class="md:col-span-8 glass-surface rounded-xl p-6 flex flex-col">
+<div class="flex justify-between items-center mb-6">
+<div>
+<h3 class="text-headline-md font-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-error">priority_high</span>
+                            Intervention Queue
+                        </h3>
+<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">Mentorship pairs with health scores below 43%</p>
+</div>
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined">more_horiz</span>
+</button>
+</div>
+<div class="flex flex-col gap-3 flex-1">
+<!-- Pair 1 -->
+<div class="bg-surface border border-outline-variant/30 rounded-lg p-4 flex flex-col sm:flex-row items-center gap-4 hover:border-outline-variant/60 transition-colors cursor-pointer">
+<div class="flex items-center -space-x-3 w-full sm:w-auto">
+<img class="w-12 h-12 rounded-full border-2 border-surface object-cover z-10" data-alt="A portrait of a senior male neurologist with a short grey beard, wearing a light blue dress shirt and a subtle patterned tie in a modern clinic office. Light mode, bright, professional." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCRSobMcNOqxGPVEDcqdwgqWZ6RoSNNXTeQCZZkZdKCVSEZrZvjCSwGIYCGC_7EjvCt46-iAzSPPGiydstq__NlJCNwr0CuQ5Wm51DsQ4N0ePF81TXrn9TqYRwoY3OVbKoFv0zLnjEsksBTQL_Hm4nwAJS9SOwE5HWW9zaF085yAkxSL-mbgclIUq6seyzzZ8j-pr1VPLr7EFqdI67Wjufi7hEfUuWkl8FgLZWAb82UIoMiPE8tcdlq"/>
+<img class="w-12 h-12 rounded-full border-2 border-surface object-cover z-0" data-alt="A portrait of a young female medical student looking slightly stressed, wearing scrubs in a brightly lit hospital corridor. Light mode, candid, realistic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBYZP8JVX60znTKFj6AHNyTW6rWjSwXF8kOGvH4U_PgdrsOmBlz0qv_CbWe1wsL_HpwZ0YoQNZ9n6Cvf3NJgqnyCVsmCj47MN5Zd4INVvg0KuDzWxbQJ-H8QePtyFA7qEvtvnbKTra0s6rwkYK1TvNlOGgeDTp8p6raHUBZPGwuRHBU6FuhH4FBqCqY_3pLoP6_iIwcp7LYE3EU_HcSHkMNhTny-PGwY6OKI2wXQtiZbpMjT9OiGCPf"/>
+</div>
+<div class="flex-1 w-full">
+<div class="flex justify-between items-start">
+<div>
+<h4 class="text-label-md font-label-md text-primary font-bold">Dr. A. Chen &amp; M. Roberts</h4>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Neurology Residency Track</p>
+</div>
+<span class="bg-[#FFF4E5] text-[#B06000] px-2 py-1 rounded font-label-sm text-[10px] uppercase font-bold tracking-wider">At Risk</span>
+</div>
+<div class="flex items-center gap-4 mt-3">
+<div class="flex items-center gap-2">
+<!-- Simple SVG Ring -->
+<div class="relative w-8 h-8">
+<svg class="w-full h-full transform -rotate-90" viewbox="0 0 36 36">
+<path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#E2E8F0" stroke-dasharray="100, 100" stroke-width="4"></path>
+<path class="health-ring-orange" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke-dasharray="32, 100" stroke-width="4"></path>
+</svg>
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="text-[10px] font-bold text-error">32%</span>
+</div>
+</div>
+<span class="text-label-sm text-on-surface-variant">Health Score</span>
+</div>
+<div class="h-4 w-[1px] bg-outline-variant/30"></div>
+<span class="text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span> 14 days inactive
+                                </span>
+</div>
+</div>
+<button class="sm:w-auto w-full text-center border border-outline-variant px-3 py-2 rounded-lg text-label-sm font-label-sm text-primary hover:bg-surface-container transition-colors">Intervene</button>
+</div>
+<!-- Pair 2 -->
+<div class="bg-surface border border-outline-variant/30 rounded-lg p-4 flex flex-col sm:flex-row items-center gap-4 hover:border-outline-variant/60 transition-colors cursor-pointer">
+<div class="flex items-center -space-x-3 w-full sm:w-auto">
+<img class="w-12 h-12 rounded-full border-2 border-surface object-cover z-10" data-alt="A portrait of a middle-aged female pediatric surgeon with tied-back dark hair, wearing a white coat over a light blouse in a minimalist consultation room. Light mode, soft natural light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA7Y5oUVwELVlGkRr2zi-gVu6fCOKoNy84zlh6xxwR9j3SQr8ms8O4l0E-xx835IFnalFzJcyV6_GcY0jYtbzsFbNWuc3ZcVNXSTmViU1UutefHVO4WEXbGOgtODpMTsAxxDvzasTjrDm4xmUdvblFRk99v6hcNGUrWBhmleqA88D6iC_WwD5tbz1LqTn1_Lth3mzVQ9J33zqjPFQDkzpznFaZLzJSIo2qPgd3EzWeQJtQoP1n_GY30"/>
+<img class="w-12 h-12 rounded-full border-2 border-surface object-cover z-0" data-alt="A portrait of a male junior doctor with short brown hair, wearing a navy polo shirt in a bright medical library. Light mode, studious atmosphere." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDITjLjr_Zts6PluS2BhxptflJ-cce-OfYniD3CcrA6JrLpiErV7Ba7NhvLeddAXUpBhMkWPKD4OU1QL_aUOL2TOag5qyO_S3pR6GIHukccPFccKS-A3o24khPoN3w8FCL3A6hNrCuGPboSMXGp2S_p3AKXaveTUXqNpu810EmU0YDM9MVNEX26ZaINBJQIUPYBQeBnljYwaBMFgXZzMYXUh1IEOLjcFL5C07PbCfEu1d2JIyzm_Eli"/>
+</div>
+<div class="flex-1 w-full">
+<div class="flex justify-between items-start">
+<div>
+<h4 class="text-label-md font-label-md text-primary font-bold">Dr. S. Williams &amp; J. Davies</h4>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Pediatric Surgery Fellowship</p>
+</div>
+<span class="bg-[#FFF4E5] text-[#B06000] px-2 py-1 rounded font-label-sm text-[10px] uppercase font-bold tracking-wider">At Risk</span>
+</div>
+<div class="flex items-center gap-4 mt-3">
+<div class="flex items-center gap-2">
+<div class="relative w-8 h-8">
+<svg class="w-full h-full transform -rotate-90" viewbox="0 0 36 36">
+<path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#E2E8F0" stroke-dasharray="100, 100" stroke-width="4"></path>
+<path class="health-ring-orange" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke-dasharray="38, 100" stroke-width="4"></path>
+</svg>
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="text-[10px] font-bold text-error">38%</span>
+</div>
+</div>
+<span class="text-label-sm text-on-surface-variant">Health Score</span>
+</div>
+<div class="h-4 w-[1px] bg-outline-variant/30"></div>
+<span class="text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">warning_amber</span> Flagged communication
+                                </span>
+</div>
+</div>
+<button class="sm:w-auto w-full text-center border border-outline-variant px-3 py-2 rounded-lg text-label-sm font-label-sm text-primary hover:bg-surface-container transition-colors">Intervene</button>
+</div>
+<!-- Pair 3 -->
+<div class="bg-surface border border-outline-variant/30 rounded-lg p-4 flex flex-col sm:flex-row items-center gap-4 hover:border-outline-variant/60 transition-colors cursor-pointer">
+<div class="flex items-center -space-x-3 w-full sm:w-auto">
+<img class="w-12 h-12 rounded-full border-2 border-surface object-cover z-10" data-alt="A portrait of an older male cardiologist with glasses and a white coat standing near a window with bright daylight. Light mode, professional clinical precision aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBG4CoCW6HKg1vJHcX3k3A3sySIDCgf-mXtMkvE9XopmNt5XtJsFXCQA02lu6K8w_LRIl3N7-yjHRbFlofvsQOnApwZypqHjDPg_BvjTF_nem7yVQi4M6EoWo0q3JatjCpkuBMmqZh1JwyrWixUqEZ8fEAS-xA-7x8KZJ0xTMB0k_XMdEc49WZsaxb_733klTgwXCLwHH2ywY1_aQK9g9L--wi6XCFd6Kw02sGrq6C9j981tQ3k2rHM"/>
+<img class="w-12 h-12 rounded-full border-2 border-surface object-cover z-0" data-alt="A portrait of a young female intern with a stethoscope around her neck looking thoughtfully at a tablet in a bright hospital hallway. Light mode." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD30EEu_sk28toy_lu-CxieWwH-m7G1Q8IY3Fe0UXzt7GsQ96xru_zcw7humEsvxIH10OYMa_IAXvBwslcuEf1LaGGD3kKrRBqDeXEmBsWOJuOOATyV27bEFRx3cfFtzzPrSzqI-2_iNuA4h408UXoOcS4JSw-_vgEqBM7pRlxEUMBJ4M0BrdxArCwB-0LzJ0k0GrpiVknulPxS1P85xIKssxgIumkf4q_vipnXeWxDz7Xee8KWMWH5"/>
+</div>
+<div class="flex-1 w-full">
+<div class="flex justify-between items-start">
+<div>
+<h4 class="text-label-md font-label-md text-primary font-bold">Dr. E. Thorne &amp; L. Kim</h4>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Cardiology Sub-internship</p>
+</div>
+<span class="bg-[#FFF4E5] text-[#B06000] px-2 py-1 rounded font-label-sm text-[10px] uppercase font-bold tracking-wider">At Risk</span>
+</div>
+<div class="flex items-center gap-4 mt-3">
+<div class="flex items-center gap-2">
+<div class="relative w-8 h-8">
+<svg class="w-full h-full transform -rotate-90" viewbox="0 0 36 36">
+<path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#E2E8F0" stroke-dasharray="100, 100" stroke-width="4"></path>
+<path class="health-ring-orange" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke-dasharray="41, 100" stroke-width="4"></path>
+</svg>
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="text-[10px] font-bold text-error">41%</span>
+</div>
+</div>
+<span class="text-label-sm text-on-surface-variant">Health Score</span>
+</div>
+<div class="h-4 w-[1px] bg-outline-variant/30"></div>
+<span class="text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">event_busy</span> 3 missed meetings
+                                </span>
+</div>
+</div>
+<button class="sm:w-auto w-full text-center border border-outline-variant px-3 py-2 rounded-lg text-label-sm font-label-sm text-primary hover:bg-surface-container transition-colors">Intervene</button>
+</div>
+</div>
+<button class="mt-4 w-full text-center py-2 text-label-sm font-label-sm text-on-tertiary-fixed-variant hover:underline">View All At-Risk Pairs (24)</button>
+</div>
+<!-- Right Column: AI Insights & Top Mentors -->
+<div class="md:col-span-4 flex flex-col gap-6">
+<!-- AI Coach Drawer/Insight -->
+<div class="card-surface rounded-xl p-5 border-l-4 border-l-on-tertiary-fixed-variant ambient-shadow relative overflow-hidden">
+<div class="absolute top-0 right-0 p-3 opacity-10">
+<span class="material-symbols-outlined text-[64px]" data-weight="fill">psychology</span>
+</div>
+<div class="flex items-center gap-2 mb-3 relative z-10">
+<span class="material-symbols-outlined text-on-tertiary-fixed-variant">auto_awesome</span>
+<h3 class="text-label-md font-label-md font-bold text-primary">AI Insight</h3>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant relative z-10 mb-4 bg-surface p-3 rounded-lg shadow-sm border border-outline-variant/20">
+<strong class="text-primary block mb-1">Specialty Gap Detected:</strong>
+                        Increase recruitment for Neurology mentors. We predict a 15% deficit in available mentors for upcoming residency applicants based on current matching trends.
+                    </p>
+<div class="flex gap-2 relative z-10">
+<button class="bg-navy text-white px-3 py-1.5 rounded-lg text-label-sm font-label-sm shadow-sm hover:bg-opacity-90 transition-colors">Start Campaign</button>
+<button class="border border-outline-variant text-primary px-3 py-1.5 rounded-lg text-label-sm font-label-sm hover:bg-surface-container transition-colors">Dismiss</button>
+</div>
+</div>
+<!-- Top Mentors Leaderboard -->
+<div class="glass-surface rounded-xl p-6 flex-1">
+<div class="flex justify-between items-center mb-5">
+<h3 class="text-label-md font-label-md text-primary font-bold uppercase tracking-wider">Top Impact Mentors</h3>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">trophy</span>
+</div>
+<div class="flex flex-col gap-4">
+<!-- Mentor 1 -->
+<div class="flex items-center gap-3">
+<div class="relative">
+<img class="w-10 h-10 rounded-full object-cover border border-outline-variant/30" data-alt="A close up portrait of an elegant senior female oncologist with silver hair, wearing a white coat in a bright, modern clinical setting. Minimalist light mode background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCEFL5VeEIoZ4lfLITqzCQ4Ho8eclXlegitet8hJbuehgMaGS1nKKnDTJsMPKAGIZrgBKVGkqdX4BBfnO0r36YrXtfeq4GcEhl8jOAoWcX0PWztyGzhPcJrQS802uBfVdSybbbCVjAVGV3r5IRPJioq7MhPqWy9KHI_rzca29hdmPjacnLM_zIbPoR2df-xBQbH7jd73kTsrjW_hc55SgNjLzeqkcAa4rhIqM4LA3P5Fm9s6FBVu4-H"/>
+<div class="absolute -bottom-1 -right-1 bg-[#FFD700] text-primary w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold border border-white">1</div>
+</div>
+<div class="flex-1">
+<p class="text-label-md font-label-md text-primary font-bold leading-tight">Dr. M. Sterling</p>
+<p class="text-[11px] font-label-sm text-on-surface-variant">Oncology • 12 Active</p>
+</div>
+<div class="flex items-center gap-1 bg-secondary-container/20 text-on-secondary-container px-2 py-1 rounded">
+<span class="text-[11px] font-bold">98%</span>
+</div>
+</div>
+<!-- Mentor 2 -->
+<div class="flex items-center gap-3">
+<div class="relative">
+<img class="w-10 h-10 rounded-full object-cover border border-outline-variant/30" data-alt="A portrait of a confident middle-aged male emergency medicine doctor with short hair and a subtle smile, wearing blue scrubs in a brightly lit trauma center corridor. Light mode." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDReJZpmwzpSBdpx-x-Yda7rwOIzt1BTJy3M76FmW4JzzWMdiUFeiUzKxEKLFxu1Xr3AFpM_a9wkzngiEJI7rO6q4-GLOnfu3MunpInQaNyRl79b83bcsNuP6-VsF32wPttrju8oY-neeUYC8IIeYbcf-IQsfrRl0Cm7akvAdDPm_c8TXQHeeyKF71k3SSmkdCpT_D1_ZKu0w41p03jmR3IuSNm3JAzw9IPUwtx-eQISAE6eEMSOmVx"/>
+<div class="absolute -bottom-1 -right-1 bg-[#C0C0C0] text-primary w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold border border-white">2</div>
+</div>
+<div class="flex-1">
+<p class="text-label-md font-label-md text-primary font-bold leading-tight">Dr. T. Vance</p>
+<p class="text-[11px] font-label-sm text-on-surface-variant">Emergency • 9 Active</p>
+</div>
+<div class="flex items-center gap-1 bg-secondary-container/20 text-on-secondary-container px-2 py-1 rounded">
+<span class="text-[11px] font-bold">96%</span>
+</div>
+</div>
+<!-- Mentor 3 -->
+<div class="flex items-center gap-3">
+<div class="relative">
+<img class="w-10 h-10 rounded-full object-cover border border-outline-variant/30" data-alt="A portrait of a young female psychiatrist with glasses, looking approachable and professional, sitting in a bright, minimalist consulting room. Light mode aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBo6iZRmRsEPLMtBcGIfIi3gNMEwxbTCAjahA6BYWgMk6RPGTWwPXzkFWcVYUjIBdkgbhNHTJJjFd5Y-jEJ1Q03s9KxiCMFNsTmyts4k8CxhfDVHtU3B9UPp3OD7fybu2huGHttUB483RtJl9zGYk6E46Thpvr-mFWJxiS-uE7EMnFBHAqtUcfi8oFMSUtTAkjd5wbvS7J_pJ35OJ7cU_Gpc-JOfuzJkqG-AOn8hvgMKx8dGtL33YrP"/>
+<div class="absolute -bottom-1 -right-1 bg-[#CD7F32] text-white w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold border border-white">3</div>
+</div>
+<div class="flex-1">
+<p class="text-label-md font-label-md text-primary font-bold leading-tight">Dr. L. Patel</p>
+<p class="text-[11px] font-label-sm text-on-surface-variant">Psychiatry • 15 Active</p>
+</div>
+<div class="flex items-center gap-1 bg-secondary-container/20 text-on-secondary-container px-2 py-1 rounded">
+<span class="text-[11px] font-bold">94%</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Analytics & Heatmap Row -->
+<div class="md:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+<!-- Analytics Chart -->
+<div class="glass-surface rounded-xl p-6">
+<div class="flex justify-between items-center mb-6">
+<div>
+<h3 class="text-headline-md font-headline-md text-primary">Engagement Trends</h3>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Monthly interaction volume</p>
+</div>
+<select class="bg-surface text-label-sm border-outline-variant/30 rounded-md py-1 px-2 text-on-surface-variant focus:ring-0 focus:border-outline-variant">
+<option>Last 6 Months</option>
+<option>YTD</option>
+</select>
+</div>
+<!-- Simplified CSS/HTML Chart Representation -->
+<div class="h-48 w-full flex items-end justify-between gap-2 relative">
+<!-- Y-axis labels -->
+<div class="absolute left-0 top-0 bottom-0 flex flex-col justify-between text-[10px] text-outline-variant h-full pb-6">
+<span>10k</span>
+<span>5k</span>
+<span>0</span>
+</div>
+<!-- Grid lines -->
+<div class="absolute left-6 right-0 top-2 h-[1px] bg-outline-variant/10"></div>
+<div class="absolute left-6 right-0 top-1/2 h-[1px] bg-outline-variant/10 -translate-y-1/2"></div>
+<div class="absolute left-6 right-0 bottom-6 h-[1px] bg-outline-variant/20"></div>
+<!-- Bars (Navy and Emerald representing different metrics) -->
+<div class="flex-1 flex justify-center items-end gap-1 h-full pb-6 ml-8 group">
+<div class="w-1/3 bg-navy h-[40%] rounded-t-sm group-hover:opacity-80 transition-opacity"></div>
+<div class="w-1/3 bg-secondary-container h-[20%] rounded-t-sm group-hover:opacity-80 transition-opacity"></div>
+<span class="absolute bottom-0 text-[10px] text-on-surface-variant">Jan</span>
+</div>
+<div class="flex-1 flex justify-center items-end gap-1 h-full pb-6 group">
+<div class="w-1/3 bg-navy h-[45%] rounded-t-sm group-hover:opacity-80 transition-opacity"></div>
+<div class="w-1/3 bg-secondary-container h-[30%] rounded-t-sm group-hover:opacity-80 transition-opacity"></div>
+<span class="absolute bottom-0 text-[10px] text-on-surface-variant">Feb</span>
+</div>
+<div class="flex-1 flex justify-center items-end gap-1 h-full pb-6 group">
+<div class="w-1/3 bg-navy h-[35%] rounded-t-sm group-hover:opacity-80 transition-opacity"></div>
+<div class="w-1/3 bg-secondary-container h-[25%] rounded-t-sm group-hover:opacity-80 transition-opacity"></div>
+<span class="absolute bottom-0 text-[10px] text-on-surface-variant">Mar</span>
+</div>
+<div class="flex-1 flex justify-center items-end gap-1 h-full pb-6 group">
+<div class="w-1/3 bg-navy h-[60%] rounded-t-sm group-hover:opacity-80 transition-opacity"></div>
+<div class="w-1/3 bg-secondary-container h-[40%] rounded-t-sm group-hover:opacity-80 transition-opacity"></div>
+<span class="absolute bottom-0 text-[10px] text-on-surface-variant font-bold">Apr</span>
+</div>
+<div class="flex-1 flex justify-center items-end gap-1 h-full pb-6 group">
+<div class="w-1/3 bg-navy h-[55%] rounded-t-sm group-hover:opacity-80 transition-opacity"></div>
+<div class="w-1/3 bg-secondary-container h-[50%] rounded-t-sm group-hover:opacity-80 transition-opacity"></div>
+<span class="absolute bottom-0 text-[10px] text-on-surface-variant">May</span>
+</div>
+<div class="flex-1 flex justify-center items-end gap-1 h-full pb-6 group">
+<div class="w-1/3 bg-navy h-[75%] rounded-t-sm group-hover:opacity-80 transition-opacity"></div>
+<div class="w-1/3 bg-secondary-container h-[65%] rounded-t-sm group-hover:opacity-80 transition-opacity"></div>
+<span class="absolute bottom-0 text-[10px] text-on-surface-variant">Jun</span>
+</div>
+</div>
+<div class="flex justify-center gap-4 mt-2">
+<div class="flex items-center gap-1 text-[11px] text-on-surface-variant">
+<div class="w-3 h-3 bg-navy rounded-sm"></div> Mentorship Sessions
+                        </div>
+<div class="flex items-center gap-1 text-[11px] text-on-surface-variant">
+<div class="w-3 h-3 bg-secondary-container rounded-sm"></div> Messages Exchanged
+                        </div>
+</div>
+</div>
+<!-- Specialty Heatmap -->
+<div class="glass-surface rounded-xl p-6 flex flex-col">
+<div class="flex justify-between items-center mb-4">
+<h3 class="text-headline-md font-headline-md text-primary">Specialty Distribution</h3>
+<span class="material-symbols-outlined text-on-surface-variant">pie_chart</span>
+</div>
+<div class="flex-1 flex flex-col justify-center gap-4">
+<!-- Bar style heatmap -->
+<div>
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-primary font-medium">Internal Medicine</span>
+<span class="text-on-surface-variant">32%</span>
+</div>
+<div class="w-full bg-surface-container rounded-full h-2">
+<div class="bg-navy h-2 rounded-full" style="width: 32%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-primary font-medium">Surgery (General)</span>
+<span class="text-on-surface-variant">24%</span>
+</div>
+<div class="w-full bg-surface-container rounded-full h-2">
+<div class="bg-on-tertiary-fixed-variant h-2 rounded-full" style="width: 24%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-primary font-medium">Pediatrics</span>
+<span class="text-on-surface-variant">18%</span>
+</div>
+<div class="w-full bg-surface-container rounded-full h-2">
+<div class="bg-secondary h-2 rounded-full" style="width: 18%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-error font-medium">Neurology (High Need)</span>
+<span class="text-on-surface-variant">9%</span>
+</div>
+<div class="w-full bg-error-container rounded-full h-2">
+<div class="bg-error h-2 rounded-full" style="width: 9%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-primary font-medium">Psychiatry</span>
+<span class="text-on-surface-variant">17%</span>
+</div>
+<div class="w-full bg-surface-container rounded-full h-2">
+<div class="bg-outline-variant h-2 rounded-full" style="width: 17%"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

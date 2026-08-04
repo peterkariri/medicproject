@@ -1,0 +1,101 @@
+import { ROLE_HOME } from '../roles';
+import type { Role } from '../types';
+
+/**
+ * Role-based authorization.
+ *
+ * One table drives everything: the middleware guard, the navigation, and the
+ * API route checks. Adding a screen means adding it here once.
+ */
+
+export type Permission =
+  | 'programme.view'
+  | 'programme.intervene'
+  | 'matching.view'
+  | 'matching.approve'
+  | 'institution.view'
+  | 'platform.admin'
+  | 'roadmap.edit'
+  | 'goals.decide'
+  | 'goals.submit'
+  | 'workspace.participate'
+  | 'research.manage'
+  | 'impersonate';
+
+const PERMISSIONS: Record<Role, Permission[]> = {
+  mentee: ['roadmap.edit', 'goals.submit', 'workspace.participate', 'research.manage', 'matching.view'],
+  mentor: [
+    'goals.decide',
+    'workspace.participate',
+    'research.manage',
+    'matching.view',
+    'roadmap.edit',
+  ],
+  coordinator: [
+    'programme.view',
+    'programme.intervene',
+    'matching.view',
+    'matching.approve',
+    'workspace.participate',
+  ],
+  institution: ['institution.view', 'programme.view', 'matching.view'],
+  admin: [
+    'platform.admin',
+    'programme.view',
+    'programme.intervene',
+    'matching.view',
+    'matching.approve',
+    'institution.view',
+    'workspace.participate',
+    'research.manage',
+    'roadmap.edit',
+    'goals.decide',
+    'impersonate',
+  ],
+};
+
+export function can(role: Role, permission: Permission): boolean {
+  return PERMISSIONS[role].includes(permission);
+}
+
+/** Route prefixes that only some roles may open. Everything else is shared. */
+const ROUTE_RULES: { prefix: string; roles: Role[] }[] = [
+  { prefix: '/coordinator', roles: ['coordinator', 'admin'] },
+  { prefix: '/interventions', roles: ['coordinator', 'admin'] },
+  { prefix: '/institution', roles: ['institution', 'admin'] },
+  { prefix: '/admin', roles: ['admin'] },
+  { prefix: '/dashboard', roles: ['mentee', 'mentor'] },
+];
+
+export function canOpen(role: Role, pathname: string): boolean {
+  const rule = ROUTE_RULES.find(
+    (r) => pathname === r.prefix || pathname.startsWith(`${r.prefix}/`),
+  );
+  return rule ? rule.roles.includes(role) : true;
+}
+
+/** Where to send someone who lands on a console they cannot open. */
+export const homeFor = (role: Role) => ROLE_HOME[role];
+
+/** Every authenticated area of the product. Used by the middleware matcher. */
+export const PROTECTED_PREFIXES = [
+  '/dashboard',
+  '/roadmap',
+  '/matching',
+  '/workspace',
+  '/intelligence',
+  '/network',
+  '/coordinator',
+  '/interventions',
+  '/institution',
+  '/admin',
+  '/support',
+  '/archive',
+  '/search',
+  '/people',
+  '/settings',
+  '/messages',
+];
+
+export const isProtectedPath = (pathname: string) =>
+  PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

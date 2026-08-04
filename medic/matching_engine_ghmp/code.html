@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Mentorship Officer Dashboard - Matching Engine</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-secondary": "#ffffff",
+                      "surface-container-highest": "#e4e2e4",
+                      "surface": "#fcf8fa",
+                      "error-container": "#ffdad6",
+                      "background": "#fcf8fa",
+                      "secondary-fixed": "#6ffbbe",
+                      "outline-variant": "#c6c6cd",
+                      "on-surface-variant": "#45464d",
+                      "on-tertiary": "#ffffff",
+                      "surface-container": "#f0edef",
+                      "inverse-primary": "#bec6e0",
+                      "on-secondary-container": "#00714d",
+                      "surface-dim": "#dcd9db",
+                      "on-tertiary-fixed-variant": "#004395",
+                      "on-error-container": "#93000a",
+                      "surface-variant": "#e4e2e4",
+                      "error": "#ba1a1a",
+                      "secondary-container": "#6cf8bb",
+                      "inverse-on-surface": "#f3f0f2",
+                      "tertiary-fixed-dim": "#adc6ff",
+                      "primary": "#000000",
+                      "surface-tint": "#565e74",
+                      "inverse-surface": "#303032",
+                      "tertiary-container": "#001a42",
+                      "surface-container-lowest": "#ffffff",
+                      "primary-container": "#131b2e",
+                      "on-error": "#ffffff",
+                      "on-surface": "#1b1b1d",
+                      "primary-fixed-dim": "#bec6e0",
+                      "secondary": "#006c49",
+                      "on-secondary-fixed": "#002113",
+                      "surface-container-high": "#eae7e9",
+                      "secondary-fixed-dim": "#4edea3",
+                      "surface-bright": "#fcf8fa",
+                      "tertiary-fixed": "#d8e2ff",
+                      "on-background": "#1b1b1d",
+                      "on-tertiary-fixed": "#001a42",
+                      "surface-container-low": "#f6f3f5",
+                      "on-primary": "#ffffff",
+                      "on-primary-container": "#7c839b",
+                      "on-primary-fixed-variant": "#3f465c",
+                      "on-primary-fixed": "#131b2e",
+                      "on-secondary-fixed-variant": "#005236",
+                      "outline": "#76777d",
+                      "primary-fixed": "#dae2fd",
+                      "on-tertiary-container": "#3980f4",
+                      "tertiary": "#000000"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "container-margin": "32px",
+                      "section-gap": "48px",
+                      "base": "8px",
+                      "gutter": "24px"
+              },
+              "fontFamily": {
+                      "label-sm": ["Inter"],
+                      "headline-md": ["Inter"],
+                      "headline-lg-mobile": ["Inter"],
+                      "label-md": ["Inter"],
+                      "display-lg": ["Inter"],
+                      "body-lg": ["Inter"],
+                      "body-md": ["Inter"],
+                      "headline-lg": ["Inter"]
+              },
+              "fontSize": {
+                      "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                      "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                      "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                      "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                      "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                      "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                      "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}]
+              }
+            }
+          }
+        }
+    </script>
+<style>
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(226, 232, 240, 0.5);
+        }
+        .ai-drawer-shadow {
+            box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex flex-col md:flex-row">
+<!-- Mobile Top App Bar -->
+<header class="md:hidden sticky top-0 w-full flex justify-between items-center px-gutter py-base z-50 bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-xl border-b border-outline-variant/30 shadow-sm">
+<div class="text-body-lg font-display-lg font-bold text-primary dark:text-inverse-primary tracking-tight">GHMP Career Intelligence</div>
+<div class="flex items-center gap-4 text-primary dark:text-inverse-primary">
+<span class="material-symbols-outlined hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200" style="font-variation-settings: 'FILL' 0;">notifications</span>
+<span class="material-symbols-outlined hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200" style="font-variation-settings: 'FILL' 0;">psychology</span>
+<span class="material-symbols-outlined hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200" style="font-variation-settings: 'FILL' 0;">settings</span>
+<img alt="User profile" class="w-8 h-8 rounded-full object-cover" data-alt="A small circular profile picture of a medical professional wearing a white coat in a bright, modern light-mode setting. Minimalist and clean style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB7zcWMkKbHN6ZazD7tyAN0SQ05LPfgXftELg6ye1CIWvUrpj4eTI4lKwR-qsc0CRJowr_zS3z-5MNIOTJ21H7Vrn5dvZGmtKMjvVxp9wv_8oGAlrodhwaK8vgaQPxR-3fE-TB2L6Ia9OUmQNK68rVBB5UUHPQ6_aDGw9SbycCHSWou8nQ4M3P1CJNZInmKVZiV8AA9HU7djxKH0wJlyOMowsX0AiBVlRXBfI3tudbh07HMxtpxk1ej"/>
+</div>
+</header>
+<!-- Desktop Sidebar -->
+<nav class="hidden md:flex flex-col h-full p-gutter gap-base fixed left-0 top-0 h-screen w-[280px] z-40 bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-xl border-r border-outline-variant/30 shadow-md">
+<div class="mb-8">
+<div class="flex items-center gap-3 mb-1">
+<img alt="GHMP Logo" class="w-8 h-8 rounded-md" data-alt="A minimalist, geometric logo representing a stylized medical cross or global health symbol in crisp black on a white background. Modern, premium medical software branding." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDdjyggwruxfD_CGlIzEwksyfKuUY-KIQ8E4--Jjv3l0UVgFOOT12CTHU9K4GZXcDEQFNczxGWf5xiegoQnMVRuqu2gUIHELl_cGO1FC1KnR-tMtEovD-9Z1W2M0JpheaG0msmA7lIE-LkWIX9oZMPpelLkI2co9GcCOvrmWnBHh5gEB-Zl-KPSf-NE1tJXSd6Bv9tbX9Sqabv74be4f1TMv-qEbnsIn1Bj6ZdR_v_p25A_34Jjy3r3"/>
+<div class="text-headline-md font-headline-md font-bold text-primary dark:text-inverse-primary">Global Health</div>
+</div>
+<div class="text-label-md font-label-md text-on-surface-variant">Career Intelligence</div>
+</div>
+<div class="flex-1 flex flex-col gap-2">
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl transition-all duration-300 hover:translate-x-1" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="text-label-md font-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl transition-all duration-300 hover:translate-x-1" href="#">
+<span class="material-symbols-outlined">map</span>
+<span class="text-label-md font-label-md">Career Roadmap</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 bg-primary-container/10 dark:bg-primary-container text-primary dark:text-on-primary-container rounded-xl font-bold transition-all opacity-80 scale-[0.98]" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">diversity_3</span>
+<span class="text-label-md font-label-md">Matching Engine</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl transition-all duration-300 hover:translate-x-1" href="#">
+<span class="material-symbols-outlined">video_chat</span>
+<span class="text-label-md font-label-md">Meeting Workspace</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl transition-all duration-300 hover:translate-x-1" href="#">
+<span class="material-symbols-outlined">insights</span>
+<span class="text-label-md font-label-md">Intelligence Hub</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl transition-all duration-300 hover:translate-x-1" href="#">
+<span class="material-symbols-outlined">public</span>
+<span class="text-label-md font-label-md">Network</span>
+</a>
+</div>
+<div class="mt-auto flex flex-col gap-4">
+<button class="w-full flex items-center justify-center gap-2 bg-primary text-on-primary px-4 py-3 rounded-lg hover:bg-tertiary-container transition-colors focus:ring-2 focus:ring-tertiary-fixed focus:outline-none text-label-md font-label-md">
+<span class="material-symbols-outlined text-[20px]">psychology</span>
+                Ask AI Coach
+            </button>
+<div class="flex flex-col gap-1 border-t border-outline-variant/30 pt-4">
+<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant hover:text-primary transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">help_outline</span>
+<span class="text-label-sm font-label-sm">Support</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant hover:text-primary transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span>
+<span class="text-label-sm font-label-sm">Archive</span>
+</a>
+</div>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="flex-1 w-full md:pl-[280px] p-container-margin transition-all duration-300">
+<header class="mb-section-gap flex justify-between items-end">
+<div>
+<h1 class="text-headline-lg md:text-display-lg font-headline-lg md:font-display-lg text-primary mb-2">Matching Engine</h1>
+<p class="text-body-lg font-body-lg text-on-surface-variant">Optimize mentor-mentee pairings based on clinical specialty and capacity.</p>
+</div>
+</header>
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-8">
+<!-- Left Column: Search & Mentee List -->
+<div class="xl:col-span-5 flex flex-col gap-6">
+<!-- AI Alerts -->
+<div class="bg-surface-container-lowest border-l-4 border-secondary-fixed rounded-r-lg p-4 shadow-sm flex items-start gap-4">
+<span class="material-symbols-outlined text-secondary-fixed mt-1">auto_awesome</span>
+<div>
+<h3 class="text-label-md font-label-md text-primary">High Impact Match Pending</h3>
+<p class="text-body-md font-body-md text-on-surface-variant mt-1">Pairing Sarah Jenkins with Dr. Rivers increases her projected residency success score by 14%.</p>
+</div>
+</div>
+<!-- Search/Filter Interface -->
+<div class="glass-panel p-6 rounded-xl">
+<div class="flex justify-between items-center mb-4">
+<h2 class="text-headline-md font-headline-md text-primary">Mentee Pool</h2>
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined">filter_list</span></button>
+</div>
+<div class="relative mb-6">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="w-full bg-surface-container-low border-b border-outline-variant focus:border-primary pl-10 pr-4 py-3 text-body-md font-body-md text-on-surface focus:outline-none rounded-t-md transition-colors" placeholder="Search by name, specialty, or priority..." type="text"/>
+</div>
+<div class="flex flex-col gap-3 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+<!-- Mentee Card 1 (Selected) -->
+<div class="bg-surface-container-highest border border-outline-variant rounded-lg p-4 cursor-pointer relative overflow-hidden transition-all transform hover:scale-[1.01]">
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-primary"></div>
+<div class="flex justify-between items-start mb-2">
+<div>
+<h4 class="text-label-md font-label-md text-primary">Sarah Jenkins</h4>
+<p class="text-label-sm font-label-sm text-on-surface-variant">PGY-2 · Internal Medicine</p>
+</div>
+<span class="bg-[#fff7ed] text-[#c2410c] px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">At Risk</span>
+</div>
+<div class="flex gap-2 mt-3">
+<span class="bg-surface px-2 py-1 rounded text-label-sm font-label-sm text-on-surface border border-outline-variant/50">Neurology Interest</span>
+<span class="bg-surface px-2 py-1 rounded text-label-sm font-label-sm text-on-surface border border-outline-variant/50">Global Health</span>
+</div>
+</div>
+<!-- Mentee Card 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant/30 rounded-lg p-4 cursor-pointer hover:border-outline-variant transition-colors">
+<div class="flex justify-between items-start mb-2">
+<div>
+<h4 class="text-label-md font-label-md text-primary">Marcus Tran</h4>
+<p class="text-label-sm font-label-sm text-on-surface-variant">M4 · Undecided</p>
+</div>
+</div>
+<div class="flex gap-2 mt-3">
+<span class="bg-surface-container px-2 py-1 rounded text-label-sm font-label-sm text-on-surface">Surgery</span>
+<span class="bg-surface-container px-2 py-1 rounded text-label-sm font-label-sm text-on-surface">Research</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Match Details & Visualization -->
+<div class="xl:col-span-7 flex flex-col gap-6">
+<!-- Match Detail Card -->
+<div class="glass-panel p-8 rounded-xl relative overflow-hidden h-full flex flex-col">
+<!-- Background aesthetic -->
+<div class="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-tertiary-fixed/20 to-transparent rounded-bl-full -z-10 blur-xl"></div>
+<div class="flex justify-between items-center mb-8">
+<h2 class="text-headline-md font-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary-container" style="font-variation-settings: 'FILL' 1;">neurology</span>
+                            AI Match Recommendation
+                        </h2>
+<div class="flex flex-col items-end">
+<span class="text-display-lg font-display-lg text-secondary">96%</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Compatibility Score</span>
+</div>
+</div>
+<div class="grid grid-cols-5 gap-6 mb-8 relative items-center">
+<!-- Mentee -->
+<div class="col-span-2 flex flex-col items-center text-center bg-surface-container-lowest p-4 rounded-xl border border-outline-variant/30">
+<div class="w-16 h-16 rounded-full bg-surface-variant flex items-center justify-center text-headline-md text-on-surface-variant mb-3">SJ</div>
+<h4 class="text-label-md font-label-md text-primary">Sarah Jenkins</h4>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Mentee</p>
+</div>
+<!-- Connector -->
+<div class="col-span-1 flex justify-center items-center">
+<div class="h-[2px] w-full bg-gradient-to-r from-outline-variant/30 via-primary to-outline-variant/30 relative">
+<span class="material-symbols-outlined absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-primary bg-background rounded-full p-1 border border-outline-variant/30">handshake</span>
+</div>
+</div>
+<!-- Mentor -->
+<div class="col-span-2 flex flex-col items-center text-center bg-surface-container-lowest p-4 rounded-xl border-2 border-primary shadow-sm">
+<img alt="Dr. Emily Rivers" class="w-16 h-16 rounded-full object-cover mb-3" data-alt="A professional headshot of a female physician in her 40s, wearing a white coat over a blue blouse, smiling warmly in a bright modern clinic. Light mode aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAvLmkn5GxO4W4BzGYFHksYval6WqAo8lP-zxs50tp5xXWPK1GqYsCG8lzifVlzDP2LSjRImse5bB2CPsenT5Is6FIlr-NU0OOVcjZjGlIvk3ss_3Y-El5xJpkv3a_RDGsjj0XJ66awab5KNUWDXD-A_2gU5lZHXQxswxVfTH2ikWs1zsuzGPQlVfgzBO17tlzQmqk7A6KiQyAhZrvQZAHnrNa-1tIZnT14ys7xOOlhtoAf3lG4diYG"/>
+<h4 class="text-label-md font-label-md text-primary">Dr. Emily Rivers</h4>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Attending Neurologist</p>
+</div>
+</div>
+<!-- AI Reasoning -->
+<div class="bg-surface p-6 rounded-lg border border-outline-variant/20 mb-8 flex-1">
+<h4 class="text-label-sm font-label-sm text-primary uppercase tracking-wider mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">psychology</span> Synthesis
+                        </h4>
+<ul class="space-y-4">
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-secondary-fixed mt-0.5" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<div>
+<span class="text-label-md font-label-md text-primary block">Clinical Specialty Alignment</span>
+<span class="text-body-md font-body-md text-on-surface-variant">Strong mutual focus on Neurology, specifically matching Sarah's interest in neuro-immunology.</span>
+</div>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-secondary-fixed mt-0.5" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<div>
+<span class="text-label-md font-label-md text-primary block">Global Health Experience</span>
+<span class="text-body-md font-body-md text-on-surface-variant">Dr. Rivers leads a field clinic in Senegal; Sarah requires mentorship for her upcoming Global Health elective.</span>
+</div>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-secondary-fixed mt-0.5" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<div>
+<span class="text-label-md font-label-md text-primary block">Language Proficiency</span>
+<span class="text-body-md font-body-md text-on-surface-variant">Both operate fluently in French, critical for the proposed field placement.</span>
+</div>
+</li>
+</ul>
+</div>
+<!-- Mentor Capacity Visualization -->
+<div class="mb-8">
+<div class="flex justify-between items-end mb-2">
+<h4 class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Dr. Rivers Workload Capacity</h4>
+<span class="text-label-md font-label-md text-primary">3 / 4 Active Mentees</span>
+</div>
+<div class="h-3 w-full bg-surface-container-high rounded-full overflow-hidden flex">
+<div class="h-full bg-primary w-1/4 border-r border-background"></div>
+<div class="h-full bg-primary w-1/4 border-r border-background"></div>
+<div class="h-full bg-primary w-1/4 border-r border-background"></div>
+<div class="h-full bg-secondary-fixed/30 w-1/4"></div> <!-- Proposed addition -->
+</div>
+</div>
+<!-- Actions -->
+<div class="flex gap-4 mt-auto">
+<button class="flex-1 bg-primary text-on-primary py-3 rounded-lg text-label-md font-label-md hover:bg-tertiary-container transition-colors focus:ring-2 focus:ring-primary focus:outline-none">
+                            Approve &amp; Initiate Match
+                        </button>
+<button class="px-6 py-3 border border-outline-variant text-on-surface-variant rounded-lg text-label-md font-label-md hover:bg-surface-container-high transition-colors focus:ring-2 focus:ring-outline focus:outline-none flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+                            Manual Override
+                        </button>
+</div>
+</div>
+</div>
+</div>
+</main>
+<style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: rgba(118, 119, 125, 0.3);
+            border-radius: 20px;
+        }
+    </style>
+</body></html>

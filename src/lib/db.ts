@@ -1,0 +1,862 @@
+import * as seed from './seed';
+import { computeHealth } from './health';
+import { nextId, store, resetStore } from './data/store';
+import {
+  persistDelete,
+  persistInsert,
+  persistUpdate,
+  persistUpdateMany,
+} from './data/persist';
+import { TABLES } from './supabase';
+import type {
+  ActionItem,
+  AgendaItem,
+  ArchiveEntry,
+  CallSession,
+  Campaign,
+  Competency,
+  Conference,
+  Goal,
+  GoalStatus,
+  Grant,
+  Insight,
+  Institution,
+  Meeting,
+  Mentorship,
+  Message,
+  Milestone,
+  NetworkConnection,
+  NetworkEvent,
+  Notification,
+  Person,
+  Publication,
+  ResearchProject,
+  Role,
+  Specialty,
+  SupportArticle,
+  SupportTicket,
+  Workspace,
+} from './types';
+
+/* -------------------------------------------------------------------------- */
+/* People                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export const getPeople = () => store.people;
+export const getPerson = (id: string) => store.people.find((p) => p.id === id);
+export const getPeopleByRole = (role: Role) => store.people.filter((p) => p.role === role);
+
+export function requirePerson(id: string): Person {
+  const person = getPerson(id);
+  if (!person) throw new Error(`Unknown person: ${id}`);
+  return person;
+}
+
+/** Creates the domain profile that backs a newly registered account. */
+export async function createPerson(input: {
+  name: string;
+  role: Role;
+  title?: string;
+  specialty?: Person['specialty'];
+  stage?: string;
+  institutionId?: string;
+  location?: string;
+  languages?: string[];
+  interests?: string[];
+  email: string;
+}): Promise<Person> {
+  const person: Person = {
+    id: nextId('p'),
+    name: input.name,
+    role: input.role,
+    title: input.title?.trim() || (input.role === 'mentor' ? 'Attending Physician' : 'Clinician'),
+    specialty: input.specialty ?? 'Internal Medicine',
+    stage: input.stage?.trim() || (input.role === 'mentee' ? 'PGY-1' : '—'),
+    institutionId: input.institutionId ?? store.institutions[0]!.id,
+    location: input.location?.trim() || 'Remote',
+    languages: input.languages?.length ? input.languages : ['English'],
+    interests: input.interests ?? [],
+    email: input.email,
+    ...(input.role === 'mentor'
+      ? { capacity: 4, impactScore: 70, mentorshipHoursYtd: 0 }
+      : {}),
+  };
+  store.people.push(person);
+  await persistInsert(TABLES.people, person);
+  return person;
+}
+
+export const getIdentityFor = (role: Role): Person =>
+  requirePerson(seed.roleIdentity[role]);
+
+/* -------------------------------------------------------------------------- */
+/* Mentorships                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export const getMentorships = () => store.mentorships;
+export const getMentorship = (id: string) => store.mentorships.find((m) => m.id === id);
+export const getMentorshipsForMentor = (mentorId: string) =>
+  store.mentorships.filter((m) => m.mentorId === mentorId && m.status === 'active');
+export const getMentorshipsForMentee = (menteeId: string) =>
+  store.mentorships.filter((m) => m.menteeId === menteeId && m.status === 'active');
+
+/** The mentee's primary (most recently started) active mentorship. */
+export function getPrimaryMentorship(menteeId: string): Mentorship | undefined {
+  return getMentorshipsForMentee(menteeId).sort(
+    (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
+  )[0];
+}
+
+/** Every active pair below the risk threshold, worst first. */
+export function getAtRiskMentorships() {
+  return store.mentorships
+    .filter((m) => m.status === 'active')
+    .map((m) => ({ mentorship: m, health: computeHealth(m) }))
+    .filter((row) => row.health.band === 'at-risk')
+    .sort((a, b) => a.health.score - b.health.score);
+}
+
+export async function recordIntervention(mentorshipId: string, note: string) {
+  const mentorship = getMentorship(mentorshipId);
+  if (!mentorship) return null;
+
+  // An intervention is a real contact event: it resets the inactivity clock and
+  // schedules a re-engagement session, which lifts the pair's health score.
+  mentorship.lastActivityAt = new Date().toISOString();
+  mentorship.sessionsPlanned += 1;
+  mentorship.flags = mentorship.flags.filter((f) => f !== 'flagged-communication');
+
+  const entry = {
+    id: nextId('iv'),
+    mentorshipId,
+    note,
+    createdAt: new Date().toISOString(),
+  };
+  store.interventions.push(entry);
+
+  await persistUpdate(
+    TABLES.mentorships,
+    { id: mentorshipId },
+    {
+      lastActivityAt: mentorship.lastActivityAt,
+      sessionsPlanned: mentorship.sessionsPlanned,
+      flags: mentorship.flags,
+    },
+  );
+  await persistInsert(TABLES.interventions, entry);
+
+  return { intervention: entry, health: computeHealth(mentorship) };
+}
+
+export const getInterventions = () => store.interventions;
+
+/* -------------------------------------------------------------------------- */
+/* Meetings                                                                    */
+/* -------------------------------------------------------------------------- */
+
+export const getMeetings = () => store.meetings;
+
+export function getUpcomingMeetings(mentorshipIds: string[], limit = 5): Meeting[] {
+  const now = Date.now();
+  return store.meetings
+    .filter(
+      (m) =>
+        m.status === 'scheduled' &&
+        mentorshipIds.includes(m.mentorshipId) &&
+        new Date(m.startsAt).getTime() > now,
+    )
+    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
+    .slice(0, limit);
+}
+
+export async function scheduleMeeting(input: {
+  mentorshipId: string;
+  title: string;
+  startsAt: string;
+  durationMin?: number;
+}): Promise<Meeting | null> {
+  if (!getMentorship(input.mentorshipId)) return null;
+  const meeting: Meeting = {
+    id: nextId('mt'),
+    mentorshipId: input.mentorshipId,
+    title: input.title,
+    startsAt: input.startsAt,
+    durationMin: input.durationMin ?? 30,
+    status: 'scheduled',
+    modality: 'video',
+  };
+  store.meetings.push(meeting);
+  await persistInsert(TABLES.meetings, meeting);
+  return meeting;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Workspaces                                                                  */
+/* -------------------------------------------------------------------------- */
+
+export const getWorkspaces = () => store.workspaces;
+export const getWorkspace = (mentorshipId: string) =>
+  store.workspaces.find((w) => w.mentorshipId === mentorshipId);
+
+export async function updateNotes(mentorshipId: string, notes: string): Promise<Workspace | null> {
+  const ws = getWorkspace(mentorshipId);
+  if (!ws) return null;
+  ws.notes = notes;
+  ws.notesUpdatedAt = new Date().toISOString();
+  await persistUpdate(
+    TABLES.workspaces,
+    { mentorshipId },
+    { notes: ws.notes, notesUpdatedAt: ws.notesUpdatedAt },
+  );
+  return ws;
+}
+
+export async function toggleAgendaItem(mentorshipId: string, itemId: string, done?: boolean) {
+  const ws = getWorkspace(mentorshipId);
+  const item = ws?.agenda.find((a) => a.id === itemId);
+  if (!ws || !item) return null;
+  item.done = done ?? !item.done;
+  await persistUpdate(TABLES.workspaces, { mentorshipId }, { agenda: ws.agenda });
+  return item;
+}
+
+export async function addAgendaItem(
+  mentorshipId: string,
+  text: string,
+): Promise<AgendaItem | null> {
+  const ws = getWorkspace(mentorshipId);
+  if (!ws) return null;
+  const item: AgendaItem = { id: nextId('ag'), text, done: false };
+  ws.agenda.push(item);
+  await persistUpdate(TABLES.workspaces, { mentorshipId }, { agenda: ws.agenda });
+  return item;
+}
+
+export async function toggleActionItem(mentorshipId: string, itemId: string, done?: boolean) {
+  const ws = getWorkspace(mentorshipId);
+  const item = ws?.actionItems.find((a) => a.id === itemId);
+  if (!ws || !item) return null;
+  item.done = done ?? !item.done;
+
+  // Completing an action item is genuine forward progress on the pairing.
+  const mentorship = getMentorship(mentorshipId);
+  if (mentorship) mentorship.lastActivityAt = new Date().toISOString();
+
+  await persistUpdate(TABLES.workspaces, { mentorshipId }, { actionItems: ws.actionItems });
+  if (mentorship) {
+    await persistUpdate(
+      TABLES.mentorships,
+      { id: mentorshipId },
+      { lastActivityAt: mentorship.lastActivityAt },
+    );
+  }
+  return item;
+}
+
+export async function addActionItem(
+  mentorshipId: string,
+  input: { text: string; assigneeId: string; dueAt?: string | null },
+): Promise<ActionItem | null> {
+  const ws = getWorkspace(mentorshipId);
+  if (!ws) return null;
+  const item: ActionItem = {
+    id: nextId('ai'),
+    text: input.text,
+    assigneeId: input.assigneeId,
+    dueAt: input.dueAt ?? null,
+    done: false,
+  };
+  ws.actionItems.push(item);
+  await persistUpdate(TABLES.workspaces, { mentorshipId }, { actionItems: ws.actionItems });
+  return item;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Goals                                                                       */
+/* -------------------------------------------------------------------------- */
+
+export const getGoals = () => store.goals;
+export const getPendingGoalsForMentor = (mentorId: string) => {
+  const ids = getMentorshipsForMentor(mentorId).map((m) => m.id);
+  return store.goals.filter((g) => g.status === 'pending' && ids.includes(g.mentorshipId));
+};
+export const getGoalsForMentee = (menteeId: string) =>
+  store.goals.filter((g) => g.menteeId === menteeId);
+
+export async function decideGoal(goalId: string, status: GoalStatus): Promise<Goal | null> {
+  const goal = store.goals.find((g) => g.id === goalId);
+  if (!goal) return null;
+  goal.status = status;
+
+  const mentorship = getMentorship(goal.mentorshipId);
+  if (mentorship) {
+    mentorship.lastActivityAt = new Date().toISOString();
+    if (status === 'approved') {
+      mentorship.goalsCompleted = Math.min(mentorship.goalsCompleted + 1, mentorship.goalsTotal);
+    }
+    await persistUpdate(
+      TABLES.mentorships,
+      { id: mentorship.id },
+      { lastActivityAt: mentorship.lastActivityAt, goalsCompleted: mentorship.goalsCompleted },
+    );
+  }
+
+  await persistUpdate(TABLES.goals, { id: goalId }, { status });
+  return goal;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Roadmap & competencies                                                      */
+/* -------------------------------------------------------------------------- */
+
+export const getMilestones = (userId: string) =>
+  store.milestones.filter((m) => m.userId === userId);
+export const getCompetencies = (userId: string) =>
+  store.competencies.filter((c) => c.userId === userId);
+
+export async function advanceMilestone(
+  milestoneId: string,
+  progress: number,
+): Promise<Milestone | null> {
+  const milestone = store.milestones.find((m) => m.id === milestoneId);
+  if (!milestone) return null;
+  milestone.progress = Math.max(0, Math.min(100, Math.round(progress)));
+  if (milestone.progress >= 100) {
+    milestone.status = 'completed';
+    milestone.dueLabel = 'Completed';
+    const next = store.milestones.find(
+      (m) => m.userId === milestone.userId && m.status === 'upcoming',
+    );
+    if (next) {
+      next.status = 'current';
+      await persistUpdate(TABLES.milestones, { id: next.id }, { status: next.status });
+    }
+  }
+
+  await persistUpdate(
+    TABLES.milestones,
+    { id: milestoneId },
+    { progress: milestone.progress, status: milestone.status, dueLabel: milestone.dueLabel },
+  );
+  return milestone;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Research                                                                    */
+/* -------------------------------------------------------------------------- */
+
+export const getResearchProjects = (ownerId?: string) =>
+  ownerId ? store.researchProjects.filter((p) => p.ownerId === ownerId) : store.researchProjects;
+export const getPublications = (ownerId?: string) =>
+  ownerId ? store.publications.filter((p) => p.ownerId === ownerId) : store.publications;
+export const getGrants = () => store.grants;
+export const getConferences = () => store.conferences;
+
+export async function createResearchProject(input: {
+  ownerId: string;
+  title: string;
+  stage?: ResearchProject['stage'];
+}): Promise<ResearchProject> {
+  const project: ResearchProject = {
+    id: nextId('rp'),
+    ownerId: input.ownerId,
+    title: input.title,
+    stage: input.stage ?? 'IRB Pending',
+    coAuthorIds: [],
+    extraAuthors: 0,
+    deadlineLabel: 'No deadline set',
+    urgent: false,
+  };
+  store.researchProjects.unshift(project);
+  await persistInsert(TABLES.researchProjects, project);
+  return project;
+}
+
+/** Citations across a person's publications, used for the impact tile. */
+export const getCitationCount = (ownerId: string) =>
+  getPublications(ownerId).reduce((sum, p) => sum + p.citations, 0);
+
+/* -------------------------------------------------------------------------- */
+/* Institutions                                                                */
+/* -------------------------------------------------------------------------- */
+
+export const getInstitutions = () => store.institutions;
+export const getInstitution = (id: string) => store.institutions.find((i) => i.id === id);
+
+/* -------------------------------------------------------------------------- */
+/* Notifications & insights                                                    */
+/* -------------------------------------------------------------------------- */
+
+export const getNotifications = (role: Role) =>
+  store.notifications
+    .filter((n) => n.audience.includes(role))
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+export const getUnreadCount = (role: Role) =>
+  getNotifications(role).filter((n) => !n.read).length;
+
+export async function markNotificationRead(id: string, read = true) {
+  const n = store.notifications.find((x) => x.id === id);
+  if (!n) return null;
+  n.read = read;
+  await persistUpdate(TABLES.notifications, { id }, { read });
+  return n;
+}
+
+export async function markAllNotificationsRead(role: Role) {
+  const list = getNotifications(role);
+  list.forEach((n) => {
+    n.read = true;
+  });
+  await persistUpdateMany(TABLES.notifications, list.map((n) => n.id), { read: true });
+  return list;
+}
+
+export const getInsights = (role: Role) =>
+  store.insights.filter((i) => i.audience.includes(role) && !i.dismissed);
+
+export async function dismissInsight(id: string) {
+  const insight = store.insights.find((i) => i.id === id);
+  if (!insight) return null;
+  insight.dismissed = true;
+  await persistUpdate(TABLES.insights, { id }, { dismissed: true });
+  return insight;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Network, archive, support                                                   */
+/* -------------------------------------------------------------------------- */
+
+export const getNetworkConnections = () => store.networkConnections;
+export const getNetworkEvents = () => store.networkEvents;
+export const getArchiveEntries = () => store.archiveEntries;
+export const getSupportArticles = () => store.supportArticles;
+
+export async function updateConnection(id: string, status: NetworkConnection['status']) {
+  const conn = store.networkConnections.find((c) => c.id === id);
+  if (!conn) return null;
+  conn.status = status;
+  await persistUpdate(TABLES.networkConnections, { id }, { status });
+  return conn;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Matching                                                                    */
+/* -------------------------------------------------------------------------- */
+
+export const getApprovedMatches = () => store.approvedMatches;
+
+export async function approveMatch(menteeId: string, mentorId: string, score: number) {
+  const mentee = getPerson(menteeId);
+  const mentor = getPerson(mentorId);
+  if (!mentee || !mentor) return null;
+
+  const record = {
+    id: nextId('am'),
+    menteeId,
+    mentorId,
+    score,
+    createdAt: new Date().toISOString(),
+  };
+  store.approvedMatches.push(record);
+
+  const mentorship: Mentorship = {
+    id: nextId('ms'),
+    mentorId,
+    menteeId,
+    track: `${mentor.specialty} Mentorship Track`,
+    startedAt: new Date().toISOString(),
+    status: 'active',
+    sessionsCompleted: 0,
+    sessionsPlanned: 8,
+    messagesLast30d: 0,
+    lastActivityAt: new Date().toISOString(),
+    goalsCompleted: 0,
+    goalsTotal: 6,
+    missedMeetings: 0,
+    flags: [],
+    clinicalHealth: 70,
+    researchProgress: 50,
+  };
+  store.mentorships.push(mentorship);
+
+  await persistInsert(TABLES.approvedMatches, record);
+  await persistInsert(TABLES.mentorships, mentorship);
+
+  return { record, mentorship };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Messages                                                                    */
+/* -------------------------------------------------------------------------- */
+
+export const getMessages = (mentorshipId: string) =>
+  store.messages
+    .filter((m) => m.mentorshipId === mentorshipId)
+    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+
+/** Every thread a person takes part in, most recent first. */
+export function getThreadsFor(personId: string) {
+  return store.mentorships
+    .filter((m) => m.mentorId === personId || m.menteeId === personId)
+    .map((mentorship) => {
+      const thread = getMessages(mentorship.id);
+      const last = thread[thread.length - 1];
+      return {
+        mentorship,
+        counterpart: getPerson(
+          mentorship.mentorId === personId ? mentorship.menteeId : mentorship.mentorId,
+        ),
+        lastMessage: last ?? null,
+        unread: thread.filter((m) => m.authorId !== personId && !m.readBy.includes(personId)).length,
+      };
+    })
+    .sort((a, b) => {
+      const at = a.lastMessage ? new Date(a.lastMessage.createdAt).getTime() : 0;
+      const bt = b.lastMessage ? new Date(b.lastMessage.createdAt).getTime() : 0;
+      return bt - at;
+    });
+}
+
+/**
+ * Sending a message is real engagement: it feeds the message count and the
+ * recency factor that mentorship health is derived from.
+ */
+export async function sendMessage(input: {
+  mentorshipId: string;
+  authorId: string;
+  body: string;
+}): Promise<Message | null> {
+  const mentorship = getMentorship(input.mentorshipId);
+  if (!mentorship) return null;
+
+  const message: Message = {
+    id: nextId('msg'),
+    mentorshipId: input.mentorshipId,
+    authorId: input.authorId,
+    body: input.body,
+    createdAt: new Date().toISOString(),
+    readBy: [input.authorId],
+  };
+  store.messages.push(message);
+
+  mentorship.messagesLast30d += 1;
+  mentorship.lastActivityAt = message.createdAt;
+
+  await persistInsert(TABLES.messages, message);
+  await persistUpdate(
+    TABLES.mentorships,
+    { id: mentorship.id },
+    { messagesLast30d: mentorship.messagesLast30d, lastActivityAt: mentorship.lastActivityAt },
+  );
+
+  return message;
+}
+
+export async function markThreadRead(mentorshipId: string, personId: string) {
+  const changed = getMessages(mentorshipId).filter((m) => !m.readBy.includes(personId));
+  changed.forEach((m) => m.readBy.push(personId));
+
+  // `readBy` differs per row, so these cannot be one bulk update.
+  await Promise.all(
+    changed.map((m) => persistUpdate(TABLES.messages, { id: m.id }, { readBy: m.readBy })),
+  );
+
+  return getMessages(mentorshipId);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Video sessions                                                              */
+/* -------------------------------------------------------------------------- */
+
+export const getCalls = (mentorshipId?: string) =>
+  mentorshipId ? store.calls.filter((c) => c.mentorshipId === mentorshipId) : store.calls;
+
+export async function startCall(
+  mentorshipId: string,
+  startedBy: string,
+): Promise<CallSession | null> {
+  const mentorship = getMentorship(mentorshipId);
+  if (!mentorship) return null;
+
+  const next = getUpcomingMeetings([mentorshipId], 1)[0];
+  const call: CallSession = {
+    id: nextId('call'),
+    mentorshipId,
+    startedBy,
+    startedAt: new Date().toISOString(),
+    endedAt: null,
+    durationMin: null,
+    meetingId: next?.id ?? null,
+  };
+  store.calls.push(call);
+
+  mentorship.lastActivityAt = call.startedAt;
+
+  await persistInsert(TABLES.calls, call);
+  await persistUpdate(
+    TABLES.mentorships,
+    { id: mentorshipId },
+    { lastActivityAt: mentorship.lastActivityAt },
+  );
+
+  return call;
+}
+
+/**
+ * Ending a call books the session against the plan and completes the scheduled
+ * meeting it was opened from — the same signals a real session would produce.
+ */
+export async function endCall(
+  callId: string,
+): Promise<{ call: CallSession; mentorship: Mentorship } | null> {
+  const call = store.calls.find((c) => c.id === callId);
+  if (!call || call.endedAt) return null;
+
+  const mentorship = getMentorship(call.mentorshipId);
+  if (!mentorship) return null;
+
+  const endedAt = new Date();
+  call.endedAt = endedAt.toISOString();
+  call.durationMin = Math.max(
+    1,
+    Math.round((endedAt.getTime() - new Date(call.startedAt).getTime()) / 60_000),
+  );
+
+  mentorship.sessionsCompleted = Math.min(
+    mentorship.sessionsCompleted + 1,
+    Math.max(mentorship.sessionsPlanned, mentorship.sessionsCompleted + 1),
+  );
+  mentorship.lastActivityAt = call.endedAt;
+
+  const meeting = store.meetings.find((m) => m.id === call.meetingId);
+  if (meeting) meeting.status = 'completed';
+
+  const mentor = getPerson(mentorship.mentorId);
+  if (mentor?.mentorshipHoursYtd !== undefined) {
+    mentor.mentorshipHoursYtd += Math.max(1, Math.round(call.durationMin / 60));
+  }
+
+  await persistUpdate(
+    TABLES.calls,
+    { id: callId },
+    { endedAt: call.endedAt, durationMin: call.durationMin },
+  );
+  await persistUpdate(
+    TABLES.mentorships,
+    { id: mentorship.id },
+    {
+      sessionsCompleted: mentorship.sessionsCompleted,
+      lastActivityAt: mentorship.lastActivityAt,
+    },
+  );
+  if (meeting) {
+    await persistUpdate(TABLES.meetings, { id: meeting.id }, { status: meeting.status });
+  }
+  if (mentor?.mentorshipHoursYtd !== undefined) {
+    await persistUpdate(
+      TABLES.people,
+      { id: mentor.id },
+      { mentorshipHoursYtd: mentor.mentorshipHoursYtd },
+    );
+  }
+
+  return { call, mentorship };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Campaigns & support tickets                                                 */
+/* -------------------------------------------------------------------------- */
+
+export const getCampaigns = () => store.campaigns;
+
+export async function createCampaign(input: {
+  title: string;
+  specialty: Specialty | 'All specialties';
+  target: number;
+  note: string;
+  createdBy: string;
+}): Promise<Campaign> {
+  const campaign: Campaign = {
+    id: nextId('cmp'),
+    title: input.title,
+    specialty: input.specialty,
+    target: input.target,
+    note: input.note,
+    createdBy: input.createdBy,
+    createdAt: new Date().toISOString(),
+    status: 'running',
+  };
+  store.campaigns.unshift(campaign);
+  await persistInsert(TABLES.campaigns, campaign);
+  return campaign;
+}
+
+export async function closeCampaign(id: string) {
+  const campaign = store.campaigns.find((c) => c.id === id);
+  if (!campaign) return null;
+  campaign.status = 'closed';
+  await persistUpdate(TABLES.campaigns, { id }, { status: 'closed' });
+  return campaign;
+}
+
+export const getTickets = (personId?: string) =>
+  personId ? store.tickets.filter((t) => t.personId === personId) : store.tickets;
+
+export async function createTicket(input: {
+  personId: string;
+  category: string;
+  subject: string;
+  body: string;
+}): Promise<SupportTicket> {
+  const ticket: SupportTicket = {
+    id: nextId('tkt'),
+    personId: input.personId,
+    category: input.category,
+    subject: input.subject,
+    body: input.body,
+    createdAt: new Date().toISOString(),
+    status: 'open',
+  };
+  store.tickets.unshift(ticket);
+  await persistInsert(TABLES.tickets, ticket);
+  return ticket;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Search                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export interface SearchHit {
+  id: string;
+  kind: 'person' | 'mentorship' | 'project' | 'publication' | 'archive' | 'grant';
+  title: string;
+  subtitle: string;
+  href: string;
+}
+
+/** One query across people, pairings, research and the archive. */
+export function search(query: string, limit = 24): SearchHit[] {
+  const q = query.trim().toLowerCase();
+  if (q.length < 2) return [];
+
+  const hit = (value: string | undefined) => Boolean(value && value.toLowerCase().includes(q));
+  const hits: SearchHit[] = [];
+
+  store.people.forEach((person) => {
+    if (
+      hit(person.name) ||
+      hit(person.specialty) ||
+      hit(person.title) ||
+      hit(person.location) ||
+      person.interests.some(hit)
+    ) {
+      hits.push({
+        id: person.id,
+        kind: 'person',
+        title: person.name,
+        subtitle: `${person.title} · ${person.specialty}`,
+        href: `/people/${person.id}`,
+      });
+    }
+  });
+
+  store.mentorships.forEach((m) => {
+    const mentor = getPerson(m.mentorId);
+    const mentee = getPerson(m.menteeId);
+    if (hit(m.track) || hit(mentor?.name) || hit(mentee?.name)) {
+      hits.push({
+        id: m.id,
+        kind: 'mentorship',
+        title: `${mentee?.name ?? 'Mentee'} & ${mentor?.name ?? 'Mentor'}`,
+        subtitle: m.track,
+        href: `/workspace/${m.id}`,
+      });
+    }
+  });
+
+  store.researchProjects.forEach((project) => {
+    if (hit(project.title) || hit(project.stage)) {
+      hits.push({
+        id: project.id,
+        kind: 'project',
+        title: project.title,
+        subtitle: `${project.stage} · ${project.deadlineLabel}`,
+        href: '/intelligence',
+      });
+    }
+  });
+
+  store.publications.forEach((pub) => {
+    if (hit(pub.title) || hit(pub.journal)) {
+      hits.push({
+        id: pub.id,
+        kind: 'publication',
+        title: pub.title,
+        subtitle: `${pub.journal} · ${pub.date}`,
+        href: '/intelligence',
+      });
+    }
+  });
+
+  store.grants.forEach((grant) => {
+    if (hit(grant.title) || hit(grant.funder)) {
+      hits.push({
+        id: grant.id,
+        kind: 'grant',
+        title: grant.title,
+        subtitle: `${grant.funder} · ${grant.amountLabel}`,
+        href: '/intelligence',
+      });
+    }
+  });
+
+  store.archiveEntries.forEach((entry) => {
+    if (hit(entry.title) || hit(entry.summary)) {
+      hits.push({
+        id: entry.id,
+        kind: 'archive',
+        title: entry.title,
+        subtitle: entry.summary,
+        href: '/archive',
+      });
+    }
+  });
+
+  return hits.slice(0, limit);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Analytics passthrough                                                       */
+/* -------------------------------------------------------------------------- */
+
+export const analytics = {
+  engagementSeries: seed.engagementSeries,
+  mentorHoursSeries: seed.mentorHoursSeries,
+  mauSeries: seed.mauSeries,
+  cohortOutcomeSeries: seed.cohortOutcomeSeries,
+  specialtyDistribution: seed.specialtyDistribution,
+  platformStats: seed.platformStats,
+  programmeStats: seed.programmeStats,
+};
+
+/** Live counts derived from the store rather than hard-coded. */
+export function programmeSnapshot() {
+  const active = store.mentorships.filter((m) => m.status === 'active');
+  const scored = active.map((m) => computeHealth(m).score);
+  const atRisk = scored.filter((s) => s < 43).length;
+  const healthy = scored.filter((s) => s >= 80).length;
+  return {
+    activePairs: active.length,
+    atRisk,
+    healthy,
+    averageHealth: scored.length
+      ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length)
+      : 0,
+    mentors: store.people.filter((p) => p.role === 'mentor').length,
+    mentees: store.people.filter((p) => p.role === 'mentee').length,
+  };
+}
+
+/** Test-only: restores the store to its seeded state. */
+export const __resetStore = resetStore;

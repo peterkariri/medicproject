@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Mentee Dashboard - GHMP Career Intelligence</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-secondary": "#ffffff",
+                    "surface-container-highest": "#e4e2e4",
+                    "surface": "#fcf8fa",
+                    "error-container": "#ffdad6",
+                    "background": "#fcf8fa",
+                    "secondary-fixed": "#6ffbbe",
+                    "outline-variant": "#c6c6cd",
+                    "on-surface-variant": "#45464d",
+                    "on-tertiary": "#ffffff",
+                    "surface-container": "#f0edef",
+                    "inverse-primary": "#bec6e0",
+                    "on-secondary-container": "#00714d",
+                    "surface-dim": "#dcd9db",
+                    "on-tertiary-fixed-variant": "#004395",
+                    "on-error-container": "#93000a",
+                    "surface-variant": "#e4e2e4",
+                    "error": "#ba1a1a",
+                    "secondary-container": "#6cf8bb",
+                    "inverse-on-surface": "#f3f0f2",
+                    "tertiary-fixed-dim": "#adc6ff",
+                    "primary": "#000000",
+                    "surface-tint": "#565e74",
+                    "inverse-surface": "#303032",
+                    "tertiary-container": "#001a42",
+                    "surface-container-lowest": "#ffffff",
+                    "primary-container": "#131b2e",
+                    "on-error": "#ffffff",
+                    "on-surface": "#1b1b1d",
+                    "primary-fixed-dim": "#bec6e0",
+                    "secondary": "#006c49",
+                    "on-secondary-fixed": "#002113",
+                    "surface-container-high": "#eae7e9",
+                    "secondary-fixed-dim": "#4edea3",
+                    "surface-bright": "#fcf8fa",
+                    "tertiary-fixed": "#d8e2ff",
+                    "on-background": "#1b1b1d",
+                    "on-tertiary-fixed": "#001a42",
+                    "surface-container-low": "#f6f3f5",
+                    "on-primary": "#ffffff",
+                    "on-primary-container": "#7c839b",
+                    "on-primary-fixed-variant": "#3f465c",
+                    "on-primary-fixed": "#131b2e",
+                    "on-secondary-fixed-variant": "#005236",
+                    "outline": "#76777d",
+                    "primary-fixed": "#dae2fd",
+                    "on-tertiary-container": "#3980f4",
+                    "tertiary": "#000000"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px",
+                    "2xl": "1rem",
+                    "3xl": "1.5rem"
+            },
+            "spacing": {
+                    "container-margin": "32px",
+                    "section-gap": "48px",
+                    "base": "8px",
+                    "gutter": "24px"
+            },
+            "fontFamily": {
+                    "label-sm": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "label-md": ["Inter"],
+                    "display-lg": ["Inter"],
+                    "body-lg": ["Inter"],
+                    "body-md": ["Inter"],
+                    "headline-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                    "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .ambient-shadow {
+            box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.1);
+        }
+        .progress-ring {
+            transition: stroke-dashoffset 1s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-md min-h-screen overflow-x-hidden selection:bg-primary-container selection:text-on-primary-container">
+<!-- Top Navigation (Mobile/Tablet) -->
+<nav class="md:hidden sticky top-0 w-full flex justify-between items-center px-gutter py-base z-50 bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-xl border-b border-outline-variant/30 shadow-sm transition-all duration-300">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary" data-icon="medical_services">medical_services</span>
+<span class="text-body-lg font-display-lg font-bold text-primary dark:text-inverse-primary tracking-tight">GHMP</span>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-surface-container-highest overflow-hidden border border-outline-variant/30">
+<img alt="User profile" class="w-full h-full object-cover" data-alt="A close-up portrait of a young medical resident in a modern, well-lit hospital environment, wearing scrubs. Soft, natural lighting. High quality, professional headshot style. Cool and clean color palette emphasizing blues and crisp whites." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCgAT0w_ZJVmkJlUDn2--5DgT93QJ0s6vSzmCPaHXzKpUcIM2ateV-XE7AODtfiptjnlqUawi1_fM6bJcmddoYvXb1SJr_9dASEIwa3EwbV5YF_Rq8LlB06TIUL42MwwoVWSf451iweN7LeAhN6UykIvD3peA1FdDl9nOTowpQbmB2WeBC-rhT2hNCnt9kFbpqiOgUrr4Eo2sgFdCtjtPmF2DbEZtW6OgS00h3s3k5TIVZnS8jv4LS5"/>
+</div>
+</div>
+</nav>
+<!-- Main Layout -->
+<div class="flex h-screen md:h-auto md:min-h-screen">
+<!-- Side Navigation (Desktop) -->
+<aside class="hidden md:flex flex-col h-screen w-[280px] z-40 fixed left-0 top-0 p-gutter gap-base bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-xl border-r border-outline-variant/30 shadow-md">
+<div class="flex items-center gap-3 mb-8 px-2 mt-4">
+<div class="w-10 h-10 rounded-xl bg-primary-container flex items-center justify-center text-on-primary-container">
+<span class="material-symbols-outlined" data-icon="medical_services">medical_services</span>
+</div>
+<div>
+<h1 class="text-headline-md font-headline-md font-bold text-primary dark:text-inverse-primary leading-tight">Global Health</h1>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Career Intelligence</p>
+</div>
+</div>
+<nav class="flex-1 flex flex-col gap-2">
+<!-- Dashboard (Active) -->
+<a class="flex items-center gap-3 px-4 py-3 bg-primary-container/10 dark:bg-primary-container text-primary dark:text-on-primary-container rounded-xl font-bold opacity-80 scale-[0.98] transition-all group" href="#">
+<span class="material-symbols-outlined group-hover:scale-110 transition-transform" data-icon="dashboard">dashboard</span>
+<span class="text-label-md font-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300 group" href="#">
+<span class="material-symbols-outlined group-hover:scale-110 transition-transform" data-icon="map">map</span>
+<span class="text-label-md font-label-md">Career Roadmap</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300 group" href="#">
+<span class="material-symbols-outlined group-hover:scale-110 transition-transform" data-icon="diversity_3">diversity_3</span>
+<span class="text-label-md font-label-md">Matching Engine</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300 group" href="#">
+<span class="material-symbols-outlined group-hover:scale-110 transition-transform" data-icon="video_chat">video_chat</span>
+<span class="text-label-md font-label-md">Meeting Workspace</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300 group" href="#">
+<span class="material-symbols-outlined group-hover:scale-110 transition-transform" data-icon="insights">insights</span>
+<span class="text-label-md font-label-md">Intelligence Hub</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300 group" href="#">
+<span class="material-symbols-outlined group-hover:scale-110 transition-transform" data-icon="public">public</span>
+<span class="text-label-md font-label-md">Network</span>
+</a>
+</nav>
+<div class="mt-auto flex flex-col gap-4">
+<button class="w-full py-3 bg-primary text-on-primary rounded-xl font-label-md text-label-md font-medium hover:bg-primary/90 transition-colors shadow-sm flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="psychology">psychology</span>
+                    Ask AI Coach
+                </button>
+<div class="flex flex-col gap-2 pt-4 border-t border-outline-variant/30">
+<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant dark:text-surface-variant hover:text-primary transition-colors" href="#">
+<span class="material-symbols-outlined text-sm" data-icon="help_outline">help_outline</span>
+<span class="text-label-sm font-label-sm">Support</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant dark:text-surface-variant hover:text-primary transition-colors" href="#">
+<span class="material-symbols-outlined text-sm" data-icon="inventory_2">inventory_2</span>
+<span class="text-label-sm font-label-sm">Archive</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 md:ml-[280px] p-gutter md:p-container-margin pb-32 md:pb-container-margin transition-all">
+<!-- Desktop Top Bar Area (Search/Profile) -->
+<div class="hidden md:flex justify-between items-center mb-10">
+<div>
+<h2 class="text-headline-lg font-headline-lg text-primary">Good Morning, Dr. Resident</h2>
+<p class="text-body-md font-body-md text-on-surface-variant mt-1">Here is your career intelligence overview for today.</p>
+</div>
+<div class="flex items-center gap-6">
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant group-focus-within:text-primary transition-colors" data-icon="search">search</span>
+<input class="pl-10 pr-4 py-2 bg-surface-container-low border-b-2 border-outline-variant/30 focus:border-primary focus:ring-0 rounded-t-lg transition-colors w-64 text-label-md font-label-md" placeholder="Search resources, mentors..." type="text"/>
+</div>
+<button class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant hover:bg-primary-container hover:text-primary transition-colors relative">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<div class="w-10 h-10 rounded-full bg-surface-container-highest overflow-hidden border border-outline-variant/30 cursor-pointer hover:ring-2 ring-primary ring-offset-2 ring-offset-background transition-all">
+<img alt="User profile" class="w-full h-full object-cover" data-alt="A close-up portrait of a young medical resident in a modern, well-lit hospital environment, wearing scrubs. Soft, natural lighting. High quality, professional headshot style. Cool and clean color palette emphasizing blues and crisp whites." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJPhBSMQDdLvyj2raySOaQrJ3C8-WKLKb7SwAbXIeXl8h49yJIa932_MKiI5NI21P5riKKjEu_-FnrxOHl8y7g5GfkqtmaP0G9GO9LKF0mbHsFxR4_Rd5qreXKwm-KxuhfnjjeEuObnB5VIshUuHLt5KxEIrZowFvN5m9LH_OyRIzmFEMTs3xaQ--g9f65MXtKQ3wXhoZwvjMd4HEaKnLkUuZeRlwsYMlFK6Vj5l3sEBQSN3HMNazx"/>
+</div>
+</div>
+</div>
+<div class="md:hidden mb-6">
+<h2 class="text-headline-lg-mobile font-headline-lg-mobile text-primary">Good Morning</h2>
+<p class="text-body-md font-body-md text-on-surface-variant mt-1">Your daily overview.</p>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+<!-- Mentor Card (Spans 8 columns) -->
+<div class="md:col-span-8 bg-[#F8FAFC] border border-[#E2E8F0] rounded-3xl p-6 relative overflow-hidden flex flex-col md:flex-row gap-6 items-center shadow-sm hover:shadow-md transition-shadow">
+<div class="absolute -right-10 -top-10 w-40 h-40 bg-secondary-container/20 rounded-full blur-3xl"></div>
+<div class="relative w-24 h-24 md:w-32 md:h-32 shrink-0">
+<svg class="w-full h-full transform -rotate-90" viewbox="0 0 100 100">
+<circle cx="50" cy="50" fill="none" r="45" stroke="#E2E8F0" stroke-width="8"></circle>
+<circle class="progress-ring" cx="50" cy="50" fill="none" r="45" stroke="#00714d" stroke-dasharray="282.7" stroke-dashoffset="14.1" stroke-linecap="round" stroke-width="8"></circle>
+</svg>
+<div class="absolute inset-0 m-2 rounded-full overflow-hidden border-2 border-surface">
+<img alt="Dr. Sarah Chen" class="w-full h-full object-cover" data-alt="A professional headshot of a mature female cardiologist wearing a white coat over formal attire. Warm, empathetic expression. High quality, bright lighting, set against a soft blurred clinical background. Minimalist aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDYmJxgGReIWB8RRS8jokWoOPwEdxPDfkpukTaZBhkn196CIrCjrbPlJQWs9Jg075WcZCDax0Z6qm-KDVCCnLVSpA9LCXgr5b9aszVgk_k84RFIqCoqpbj2TrQI2eg7F4bbuu5zvLivHE0xeUA4Xq6jJydfYmExkhNRXIAEJWF48K0_4CLKyUgmbqoomCY7Xawzr1uGrJ1Da6Lr0L1lfTo7it2psavFXCzV4E5MhvjP4ke9mtZRMMM7"/>
+</div>
+<div class="absolute -bottom-2 -right-2 bg-surface px-2 py-1 rounded-full border border-outline-variant/30 flex items-center gap-1 shadow-sm">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="text-[10px] font-bold text-secondary">95%</span>
+</div>
+</div>
+<div class="flex-1 text-center md:text-left z-10">
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container/30 text-on-secondary-container text-label-sm font-label-sm mb-3">
+<span class="material-symbols-outlined text-[14px]" data-icon="favorite">favorite</span>
+                            Mentorship Health: Healthy
+                        </div>
+<h3 class="text-headline-md font-headline-md text-primary mb-1">Dr. Sarah Chen</h3>
+<p class="text-body-md font-body-md text-on-surface-variant flex items-center justify-center md:justify-start gap-1">
+<span class="material-symbols-outlined text-[16px]" data-icon="cardiology">cardiology</span>
+                            Senior Cardiologist
+                        </p>
+<div class="mt-4 flex gap-3 justify-center md:justify-start">
+<button class="px-4 py-2 bg-primary text-on-primary rounded-lg text-label-md font-label-md font-medium hover:bg-primary/90 transition-colors">Message</button>
+<button class="px-4 py-2 bg-transparent border border-outline-variant text-primary rounded-lg text-label-md font-label-md font-medium hover:bg-surface-container transition-colors">View Profile</button>
+</div>
+</div>
+</div>
+<!-- Upcoming Meeting (Spans 4 columns) -->
+<div class="md:col-span-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-3xl p-6 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+<div class="absolute -bottom-10 -right-10 w-32 h-32 bg-primary-fixed/30 rounded-full blur-2xl"></div>
+<div class="z-10">
+<div class="flex justify-between items-start mb-4">
+<div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="event">event</span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-label-sm font-label-sm border border-outline-variant/20">Next Session</span>
+</div>
+<h4 class="text-body-lg font-body-lg font-semibold text-primary mb-1">Case Review &amp; Mentoring</h4>
+<p class="text-label-md font-label-md text-on-surface-variant mb-6">With Dr. Sarah Chen</p>
+</div>
+<div class="bg-surface rounded-2xl p-4 border border-outline-variant/20 z-10">
+<div class="flex justify-between items-center mb-2">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Countdown</span>
+<span class="material-symbols-outlined text-outline-variant text-sm" data-icon="schedule">schedule</span>
+</div>
+<div class="flex gap-2 text-headline-md font-headline-md text-primary tracking-tight font-bold">
+<div>02<span class="text-label-sm font-label-sm font-normal text-on-surface-variant block -mt-1">Days</span></div>
+<span class="text-outline-variant/50">:</span>
+<div>14<span class="text-label-sm font-label-sm font-normal text-on-surface-variant block -mt-1">Hrs</span></div>
+</div>
+<button class="w-full mt-4 py-2 bg-[#F1F5F9] text-primary rounded-lg text-label-sm font-label-sm font-medium hover:bg-[#E2E8F0] transition-colors border border-outline-variant/10">Join Workspace</button>
+</div>
+</div>
+<!-- Career Roadmap (Spans 8 columns) -->
+<div class="md:col-span-8 bg-[#F8FAFC] border border-[#E2E8F0] rounded-3xl p-6 shadow-sm">
+<div class="flex justify-between items-center mb-6">
+<h3 class="text-headline-md font-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-outline" data-icon="route">route</span>
+                            Career Roadmap
+                        </h3>
+<button class="text-label-sm font-label-sm font-medium text-primary hover:underline">View Full Timeline</button>
+</div>
+<div class="relative pt-4 pb-2">
+<!-- Horizontal Line -->
+<div class="absolute top-1/2 left-4 right-4 h-0.5 bg-surface-container-highest -translate-y-1/2 z-0"></div>
+<!-- Active Progress Line -->
+<div class="absolute top-1/2 left-4 w-1/3 h-0.5 bg-primary -translate-y-1/2 z-0"></div>
+<div class="flex justify-between relative z-10">
+<!-- Completed Step -->
+<div class="flex flex-col items-center gap-2 w-1/3 text-center">
+<div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center border-4 border-[#F8FAFC] shadow-sm">
+<span class="material-symbols-outlined text-on-primary text-sm" data-icon="check">check</span>
+</div>
+<div>
+<p class="text-label-sm font-label-sm text-primary font-semibold">Residency Match</p>
+<p class="text-[10px] text-on-surface-variant">Completed</p>
+</div>
+</div>
+<!-- Current Step -->
+<div class="flex flex-col items-center gap-2 w-1/3 text-center -mt-2">
+<div class="px-3 py-1 bg-primary text-on-primary rounded-full text-[10px] font-bold mb-1 shadow-sm whitespace-nowrap">Next Milestone</div>
+<div class="w-8 h-8 rounded-full bg-surface border-4 border-primary flex items-center justify-center shadow-sm relative">
+<div class="w-3 h-3 bg-primary rounded-full animate-pulse"></div>
+</div>
+<div>
+<p class="text-label-sm font-label-sm text-primary font-semibold">Research Paper Submission</p>
+<p class="text-[10px] text-on-surface-variant">Due in 3 weeks</p>
+</div>
+</div>
+<!-- Future Step -->
+<div class="flex flex-col items-center gap-2 w-1/3 text-center opacity-50">
+<div class="w-8 h-8 rounded-full bg-surface-container border-4 border-[#F8FAFC] flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-outline text-sm" data-icon="lock">lock</span>
+</div>
+<div>
+<p class="text-label-sm font-label-sm text-on-surface-variant font-semibold">Fellowship Appl.</p>
+<p class="text-[10px] text-on-surface-variant">Year 3</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Learning Progress (Spans 4 columns) -->
+<div class="md:col-span-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-3xl p-6 shadow-sm flex flex-col">
+<h3 class="text-headline-md font-headline-md text-primary mb-6 flex items-center gap-2">
+<span class="material-symbols-outlined text-outline" data-icon="donut_large">donut_large</span>
+                        Progress
+                    </h3>
+<div class="flex-1 flex flex-col gap-6 justify-center">
+<!-- Stat 1 -->
+<div class="flex items-center gap-4">
+<div class="relative w-16 h-16 shrink-0">
+<svg class="w-full h-full transform -rotate-90" viewbox="0 0 36 36">
+<circle cx="18" cy="18" fill="none" r="16" stroke="#E2E8F0" stroke-width="3"></circle>
+<circle class="progress-ring" cx="18" cy="18" fill="none" r="16" stroke="#004395" stroke-dasharray="100" stroke-dashoffset="25" stroke-linecap="round" stroke-width="3"></circle>
+</svg>
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="text-label-sm font-label-sm font-bold text-primary">75%</span>
+</div>
+</div>
+<div>
+<h4 class="text-label-md font-label-md font-semibold text-primary">Clinical Competency</h4>
+<p class="text-label-sm font-label-sm text-on-surface-variant mt-0.5">On track for PGY-2</p>
+</div>
+</div>
+<!-- Stat 2 -->
+<div class="flex items-center gap-4">
+<div class="relative w-16 h-16 shrink-0">
+<svg class="w-full h-full transform -rotate-90" viewbox="0 0 36 36">
+<circle cx="18" cy="18" fill="none" r="16" stroke="#E2E8F0" stroke-width="3"></circle>
+<circle class="progress-ring" cx="18" cy="18" fill="none" r="16" stroke="#00714d" stroke-dasharray="100" stroke-dashoffset="60" stroke-linecap="round" stroke-width="3"></circle>
+</svg>
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="text-label-sm font-label-sm font-bold text-primary">40h</span>
+</div>
+</div>
+<div>
+<h4 class="text-label-md font-label-md font-semibold text-primary">Research Hours</h4>
+<p class="text-label-sm font-label-sm text-on-surface-variant mt-0.5">10h remaining this month</p>
+</div>
+</div>
+</div>
+</div>
+<!-- AI Suggestions & Gamification (Spans 12 columns, split internally) -->
+<div class="md:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- AI Suggestion -->
+<div class="bg-surface-container-low border-l-4 border-[#001a42] rounded-r-3xl rounded-l-md p-6 flex gap-4 items-start relative overflow-hidden shadow-sm">
+<div class="absolute right-0 top-0 w-32 h-32 bg-primary-fixed/20 rounded-bl-full -z-10"></div>
+<div class="w-12 h-12 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" data-icon="tips_and_updates">tips_and_updates</span>
+</div>
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="text-[10px] font-bold tracking-wider uppercase text-on-primary-container bg-primary-container/20 px-2 py-0.5 rounded">AI Insight</span>
+</div>
+<h4 class="text-body-lg font-body-lg font-semibold text-primary mb-2">Network Expansion Opportunity</h4>
+<p class="text-body-md font-body-md text-on-surface-variant mb-4">Based on your interest in global cardiology, consider attending the WHO Global Health Summit in Geneva next month. Early bird registration ends soon.</p>
+<button class="text-label-sm font-label-sm font-semibold text-primary hover:text-primary/70 flex items-center gap-1 transition-colors">
+                                View Event Details <span class="material-symbols-outlined text-[16px]" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Gamification Badge -->
+<div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-3xl p-6 flex items-center gap-6 shadow-sm">
+<div class="w-20 h-20 rounded-full bg-gradient-to-br from-[#d8e2ff] to-[#adc6ff] p-1 shrink-0 relative shadow-inner">
+<div class="w-full h-full bg-surface rounded-full flex items-center justify-center border-2 border-surface">
+<span class="material-symbols-outlined text-4xl text-[#001a42]" data-icon="local_fire_department">local_fire_department</span>
+</div>
+<div class="absolute -bottom-2 -right-2 bg-primary text-on-primary w-8 h-8 rounded-full flex items-center justify-center text-label-sm font-bold border-2 border-surface shadow-sm">
+                                x10
+                            </div>
+</div>
+<div>
+<h4 class="text-body-lg font-body-lg font-semibold text-primary mb-1">Consistency is Key</h4>
+<p class="text-body-md font-body-md text-on-surface-variant mb-2">You've unlocked the <strong>10-Session Streak</strong> badge with your mentor. Keep up the excellent engagement!</p>
+<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden mt-3">
+<div class="bg-primary h-full w-[33%] rounded-full"></div>
+</div>
+<p class="text-[10px] text-right mt-1 text-outline-variant">5 sessions to next tier</p>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Persistent Floating AI Coach Widget -->
+<div class="fixed bottom-24 md:bottom-8 right-6 z-50 flex flex-col items-end gap-4 group">
+<!-- Chat Bubble Preview (Hidden by default, shows on hover or periodically) -->
+<div class="glass-panel border border-[#E2E8F0] p-4 rounded-2xl rounded-br-sm shadow-lg max-w-[250px] opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 pointer-events-none group-hover:pointer-events-auto origin-bottom-right">
+<p class="text-label-sm font-label-sm text-on-surface-variant mb-2">Dr. Sarah just uploaded new clinical trial notes for your review.</p>
+<button class="text-[11px] font-semibold text-primary bg-surface-container-low px-3 py-1.5 rounded-md w-full hover:bg-surface-container transition-colors">Review Notes</button>
+</div>
+<!-- FAB button -->
+<button class="w-14 h-14 bg-primary text-on-primary rounded-full ambient-shadow flex items-center justify-center hover:scale-105 active:scale-95 transition-all relative">
+<span class="material-symbols-outlined text-2xl" data-icon="psychology">psychology</span>
+<span class="absolute top-0 right-0 w-3 h-3 bg-secondary rounded-full border-2 border-primary"></span>
+</button>
+</div>
+</body></html>

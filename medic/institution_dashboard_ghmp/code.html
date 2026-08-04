@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>GHMP Career Intelligence - Institution Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "secondary-fixed-dim": "#4edea3",
+                      "inverse-primary": "#bec6e0",
+                      "inverse-on-surface": "#f3f0f2",
+                      "surface-container-lowest": "#ffffff",
+                      "tertiary": "#000000",
+                      "outline-variant": "#c6c6cd",
+                      "on-secondary": "#ffffff",
+                      "on-tertiary-fixed": "#001a42",
+                      "on-tertiary": "#ffffff",
+                      "primary-fixed": "#dae2fd",
+                      "tertiary-container": "#001a42",
+                      "surface-container": "#f0edef",
+                      "primary-container": "#131b2e",
+                      "on-surface": "#1b1b1d",
+                      "on-surface-variant": "#45464d",
+                      "on-primary-container": "#7c839b",
+                      "on-secondary-fixed": "#002113",
+                      "surface-variant": "#e4e2e4",
+                      "secondary": "#006c49",
+                      "error-container": "#ffdad6",
+                      "surface": "#fcf8fa",
+                      "tertiary-fixed-dim": "#adc6ff",
+                      "on-error-container": "#93000a",
+                      "inverse-surface": "#303032",
+                      "tertiary-fixed": "#d8e2ff",
+                      "on-tertiary-container": "#3980f4",
+                      "on-error": "#ffffff",
+                      "on-tertiary-fixed-variant": "#004395",
+                      "outline": "#76777d",
+                      "surface-container-low": "#f6f3f5",
+                      "surface-container-high": "#eae7e9",
+                      "surface-dim": "#dcd9db",
+                      "on-background": "#1b1b1d",
+                      "surface-bright": "#fcf8fa",
+                      "surface-tint": "#565e74",
+                      "on-primary-fixed-variant": "#3f465c",
+                      "on-primary-fixed": "#131b2e",
+                      "error": "#ba1a1a",
+                      "on-primary": "#ffffff",
+                      "background": "#fcf8fa",
+                      "surface-container-highest": "#e4e2e4",
+                      "secondary-container": "#6cf8bb",
+                      "primary-fixed-dim": "#bec6e0",
+                      "on-secondary-container": "#00714d",
+                      "secondary-fixed": "#6ffbbe",
+                      "primary": "#000000",
+                      "on-secondary-fixed-variant": "#005236"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "base": "8px",
+                      "section-gap": "48px",
+                      "gutter": "24px",
+                      "container-margin": "32px"
+              },
+              "fontFamily": {
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "body-lg": [
+                              "Inter"
+                      ],
+                      "display-lg": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "headline-lg-mobile": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-lg": [
+                              "18px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "display-lg": [
+                              "48px",
+                              {
+                                      "lineHeight": "56px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-sm": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "letterSpacing": "0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        body {
+            background-color: #fcf8fa; /* background */
+            color: #1b1b1d; /* on-background */
+        }
+        
+        /* Ambient shadow for floating elements */
+        .ambient-shadow {
+            box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.1);
+        }
+
+        /* Tonal layers */
+        .surface-1 {
+            background-color: #F8FAFC;
+            border: 1px solid #E2E8F0;
+        }
+
+        /* Glassmorphism */
+        .glass-panel {
+            background-color: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-background font-body-md text-body-md antialiased">
+<!-- SideNavBar -->
+<nav class="hidden md:flex flex-col h-full p-gutter gap-base bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-xl border-r border-outline-variant/30 shadow-md w-[280px] z-40 fixed left-0 top-0">
+<!-- Header -->
+<div class="flex items-center gap-3 mb-8 px-2">
+<div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">local_hospital</span>
+</div>
+<div>
+<h1 class="text-headline-md font-headline-md font-bold text-primary dark:text-inverse-primary leading-tight">Global Health</h1>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Career Intelligence</p>
+</div>
+</div>
+<!-- Main Navigation Tabs -->
+<ul class="flex flex-col gap-2 flex-grow">
+<li>
+<a class="flex items-center gap-3 px-4 py-3 bg-primary-container/10 dark:bg-primary-container text-primary dark:text-on-primary-container rounded-xl font-bold opacity-80 scale-[0.98] transition-all" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="text-label-md font-label-md">Dashboard</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined">map</span>
+<span class="text-label-md font-label-md">Career Roadmap</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined">diversity_3</span>
+<span class="text-label-md font-label-md">Matching Engine</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined">video_chat</span>
+<span class="text-label-md font-label-md">Meeting Workspace</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined">insights</span>
+<span class="text-label-md font-label-md">Intelligence Hub</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl hover:translate-x-1 transition-all duration-300" href="#">
+<span class="material-symbols-outlined">public</span>
+<span class="text-label-md font-label-md">Network</span>
+</a>
+</li>
+</ul>
+<!-- CTA -->
+<div class="mt-auto mb-6">
+<button class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-on-primary rounded-xl font-label-md text-label-md hover:bg-primary-container hover:text-on-primary-container transition-colors focus:outline-none focus:ring-2 focus:ring-tertiary-fixed-dim focus:ring-offset-2">
+<span class="material-symbols-outlined">smart_toy</span>
+                Ask AI Coach
+            </button>
+</div>
+<!-- Footer Tabs -->
+<ul class="flex flex-col gap-2 pt-4 border-t border-outline-variant/30">
+<li>
+<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl transition-all duration-300" href="#">
+<span class="material-symbols-outlined">help_outline</span>
+<span class="text-label-md font-label-md">Support</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high/50 dark:hover:bg-surface-container-high/20 rounded-xl transition-all duration-300" href="#">
+<span class="material-symbols-outlined">inventory_2</span>
+<span class="text-label-md font-label-md">Archive</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- Main Content Area -->
+<main class="flex-1 ml-0 md:ml-[280px] h-full overflow-y-auto bg-surface-container-low/30">
+<!-- TopNavBar (Mobile only since side nav is present on desktop, but keeping standard structure) -->
+<header class="md:hidden sticky top-0 w-full flex justify-between items-center px-gutter py-base z-50 bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-xl border-b border-outline-variant/30 shadow-sm">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-2xl">local_hospital</span>
+<span class="text-body-lg font-display-lg font-bold text-primary tracking-tight text-lg">GHMP Career Intelligence</span>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-colors duration-200">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors duration-200">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-surface-variant overflow-hidden border border-outline-variant">
+<img alt="User profile" class="w-full h-full object-cover" data-alt="A small, professional headshot of a female medical administrator in a bright, modern light-mode office setting. The aesthetic is clean, minimalist, and confident, emphasizing professional warmth in a clinical precision environment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDSpC-y15iaP3kn5INymRwDoL4o34vBSMPIpPZwV-GA2EExmRKt4m4Xlvdjnmb3Lir2V4q5DEKy3lX-2CExCtMd2f7G1RRLx0V1V7vRqi_PJPCO4S6-i87EDDNGOBTJjvhOIqao0UhLbwQOiAxPCFTAT5BiDLwsxvrXOK6Jd7suLSLmbV9CbLGuNLEG9M5a14htd63_rujGrO0lrT9vBJOBjfu3pfiMrytjh-iKmGY57rr53ha--APj"/>
+</div>
+</div>
+</header>
+<!-- Dashboard Canvas -->
+<div class="p-gutter md:p-container-margin max-w-7xl mx-auto flex flex-col gap-section-gap">
+<!-- Page Header -->
+<section class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mt-6">
+<div>
+<h2 class="text-display-lg font-display-lg text-on-surface mb-2">Institution Performance</h2>
+<p class="text-body-lg font-body-lg text-on-surface-variant">Overview for Johns Hopkins University School of Medicine</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-outline-variant text-on-surface rounded-lg text-label-md font-label-md hover:bg-surface-variant transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">calendar_today</span>
+                        Current Academic Year
+                    </button>
+<button class="px-4 py-2 bg-primary text-on-primary rounded-lg text-label-md font-label-md hover:bg-primary-container hover:text-on-primary-container transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">download</span>
+                        Export Report
+                    </button>
+</div>
+</section>
+<!-- Top Analytics Row - Glassmorphism Bento Cards -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- Metric 1: Program Completion Rate -->
+<div class="surface-1 rounded-2xl p-6 relative overflow-hidden group hover:ambient-shadow transition-shadow duration-300">
+<div class="absolute top-0 right-0 w-32 h-32 bg-secondary-fixed-dim/10 rounded-bl-full -mr-16 -mt-16 transition-transform group-hover:scale-110"></div>
+<div class="flex justify-between items-start mb-4 relative z-10">
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-secondary">school</span>
+<span class="text-label-md font-label-md">Program Completion</span>
+</div>
+<div class="px-2 py-1 bg-secondary-container text-on-secondary-container rounded-md text-xs font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">trending_up</span>
+                            +2.4%
+                        </div>
+</div>
+<div class="relative z-10">
+<span class="text-display-lg font-display-lg text-on-surface">94.8%</span>
+<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">vs 92.4% last cohort</p>
+</div>
+</div>
+<!-- Metric 2: Research Output -->
+<div class="surface-1 rounded-2xl p-6 relative overflow-hidden group hover:ambient-shadow transition-shadow duration-300">
+<div class="absolute top-0 right-0 w-32 h-32 bg-tertiary-fixed-dim/20 rounded-bl-full -mr-16 -mt-16 transition-transform group-hover:scale-110"></div>
+<div class="flex justify-between items-start mb-4 relative z-10">
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-tertiary-fixed-dim">menu_book</span>
+<span class="text-label-md font-label-md">Research Output</span>
+</div>
+</div>
+<div class="relative z-10">
+<span class="text-display-lg font-display-lg text-on-surface">1,248</span>
+<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">Total Publications (YTD)</p>
+</div>
+</div>
+<!-- Metric 3: Career Outcomes -->
+<div class="surface-1 rounded-2xl p-6 relative overflow-hidden group hover:ambient-shadow transition-shadow duration-300">
+<div class="absolute top-0 right-0 w-32 h-32 bg-primary-fixed-dim/20 rounded-bl-full -mr-16 -mt-16 transition-transform group-hover:scale-110"></div>
+<div class="flex justify-between items-start mb-4 relative z-10">
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-primary-fixed-dim">work</span>
+<span class="text-label-md font-label-md">Residency Match Rate</span>
+</div>
+<div class="px-2 py-1 bg-surface-container-high text-on-surface rounded-md text-xs font-bold flex items-center gap-1">
+                            Consistent
+                        </div>
+</div>
+<div class="relative z-10">
+<span class="text-display-lg font-display-lg text-on-surface">98.2%</span>
+<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">First-choice placement: 82%</p>
+</div>
+</div>
+</section>
+</div>
+</main>
+</body></html>

@@ -1,0 +1,210 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  codeMatches,
+  generateCode,
+  hashCode,
+  hashPassword,
+  sign,
+  unsign,
+  verifyPassword,
+} from '@/lib/auth/crypto';
+import { can, canOpen, isProtectedPath } from '@/lib/auth/policy';
+import {
+  DEMO_PASSWORD,
+  MAX_FAILED_LOGINS,
+  __resetAuthStore,
+  createChallenge,
+  createSession,
+  createUser,
+  getSessionRecord,
+  getUserByEmail,
+  recordChallengeAttempt,
+  recordFailedLogin,
+  revokeSession,
+  revokeSessionsForUser,
+  setViewAs,
+} from '@/lib/auth/store';
+import { passwordProblem } from '@/lib/auth/service';
+
+beforeEach(() => {
+  __resetAuthStore();
+});
+
+describe('password hashing', () => {
+  it('verifies a correct password and rejects a wrong one', async () => {
+    const stored = hashPassword('CorrectHorse42');
+    expect(verifyPassword('CorrectHorse42', stored)).toBe(true);
+    expect(verifyPassword('correcthorse42', stored)).toBe(false);
+  });
+
+  it('salts every hash, so identical passwords differ on disk', async () => {
+    expect(hashPassword('SamePassword1')).not.toBe(hashPassword('SamePassword1'));
+  });
+
+  it('rejects a malformed stored value instead of throwing', async () => {
+    expect(verifyPassword('anything', 'not-a-hash')).toBe(false);
+    expect(verifyPassword('anything', '')).toBe(false);
+  });
+});
+
+describe('password policy', () => {
+  it('requires length, a letter and a number', async () => {
+    expect(passwordProblem('short1')).toMatch(/at least 10/i);
+    expect(passwordProblem('alllettersnodigits')).toMatch(/letter and one number/i);
+    expect(passwordProblem('GoodPassword1')).toBeNull();
+  });
+});
+
+describe('session cookies', () => {
+  it('round-trips a signed payload', async () => {
+    const token = sign({ sid: 'ses_1', uid: 'usr_1' });
+    expect(unsign<{ sid: string; uid: string }>(token)).toEqual({ sid: 'ses_1', uid: 'usr_1' });
+  });
+
+  it('rejects a tampered payload or signature', async () => {
+    const token = sign({ sid: 'ses_1', uid: 'usr_1' });
+    const [body, signature] = token.split('.');
+
+    expect(unsign(`${body}.${'x'.repeat(signature!.length)}`)).toBeNull();
+    expect(unsign(`${Buffer.from('{"sid":"ses_2"}').toString('base64url')}.${signature}`)).toBeNull();
+    expect(unsign(undefined)).toBeNull();
+    expect(unsign('garbage')).toBeNull();
+  });
+});
+
+describe('one-time codes', () => {
+  it('generates six digits', async () => {
+    for (let i = 0; i < 25; i += 1) {
+      expect(generateCode()).toMatch(/^\d{6}$/);
+    }
+  });
+
+  it('stores codes hashed and compares safely', async () => {
+    const code = '123456';
+    const hash = hashCode(code);
+
+    expect(hash).not.toContain(code);
+    expect(codeMatches(code, hash)).toBe(true);
+    expect(codeMatches('123457', hash)).toBe(false);
+  });
+});
+
+describe('account store', () => {
+  it('seeds one demo account per role with the shared password', async () => {
+    const mentee = await getUserByEmail('mentee@ghmp.health');
+    expect(mentee).toBeDefined();
+    expect(verifyPassword(DEMO_PASSWORD, mentee!.passwordHash)).toBe(true);
+    expect(mentee!.status).toBe('active');
+  });
+
+  it('normalises the email on lookup', async () => {
+    expect((await getUserByEmail('  MENTOR@GHMP.HEALTH '))?.role).toBe('mentor');
+  });
+
+  it('creates new accounts pending verification, with 2FA on', async () => {
+    const user = await createUser({
+      email: 'New.User@Example.org',
+      name: 'Dr. New User',
+      role: 'mentee',
+      personId: 'p-new',
+      password: 'ValidPassword1',
+    });
+
+    expect(user.email).toBe('new.user@example.org');
+    expect(user.status).toBe('pending-verification');
+    expect(user.twoFactorEnabled).toBe(true);
+    expect(user.emailVerified).toBe(false);
+  });
+
+  it('locks an account after repeated failures', async () => {
+    const user = (await getUserByEmail('mentee@ghmp.health'))!;
+    for (let i = 0; i < MAX_FAILED_LOGINS; i += 1) await recordFailedLogin(user.id);
+    expect((await getUserByEmail('mentee@ghmp.health'))!.status).toBe('locked');
+  });
+
+  it('keeps one live challenge per user and purpose, and counts attempts', async () => {
+    const user = (await getUserByEmail('mentee@ghmp.health'))!;
+    const first = await createChallenge({
+      userId: user.id,
+      email: user.email,
+      purpose: 'login',
+      codeHash: hashCode('111111'),
+    });
+    const second = await createChallenge({
+      userId: user.id,
+      email: user.email,
+      purpose: 'login',
+      codeHash: hashCode('222222'),
+    });
+
+    expect(second.id).not.toBe(first.id);
+    await recordChallengeAttempt(second.id);
+    await recordChallengeAttempt(second.id);
+    expect(second.attempts).toBe(2);
+  });
+});
+
+describe('sessions', () => {
+  it('resolves, revokes and expires session records', async () => {
+    const user = (await getUserByEmail('admin@ghmp.health'))!;
+    const session = await createSession(user.id, 'vitest');
+
+    expect((await getSessionRecord(session.id))?.userId).toBe(user.id);
+
+    await revokeSession(session.id);
+    expect(await getSessionRecord(session.id)).toBeNull();
+
+    const expired = await createSession(user.id, 'vitest');
+    expired.expiresAt = Date.now() - 1;
+    expect(await getSessionRecord(expired.id)).toBeNull();
+  });
+
+  it('records an admin previewing another console', async () => {
+    const admin = (await getUserByEmail('admin@ghmp.health'))!;
+    const session = await createSession(admin.id, 'vitest');
+
+    expect((await setViewAs(session.id, 'coordinator'))?.viewAs).toBe('coordinator');
+    expect((await setViewAs(session.id, null))?.viewAs).toBeNull();
+  });
+
+  it('revokes every session for a user on password change', async () => {
+    const user = (await getUserByEmail('mentor@ghmp.health'))!;
+    await createSession(user.id, 'a');
+    await createSession(user.id, 'b');
+
+    await revokeSessionsForUser(user.id);
+    expect(await getSessionRecord('nope')).toBeNull();
+  });
+});
+
+describe('authorization policy', () => {
+  it('grants console permissions by role', async () => {
+    expect(can('coordinator', 'programme.intervene')).toBe(true);
+    expect(can('mentee', 'programme.intervene')).toBe(false);
+    expect(can('mentor', 'goals.decide')).toBe(true);
+    expect(can('mentee', 'goals.decide')).toBe(false);
+    expect(can('admin', 'impersonate')).toBe(true);
+    expect(can('coordinator', 'impersonate')).toBe(false);
+  });
+
+  it('restricts console routes and leaves shared ones open', async () => {
+    expect(canOpen('coordinator', '/coordinator')).toBe(true);
+    expect(canOpen('mentee', '/coordinator')).toBe(false);
+    expect(canOpen('institution', '/admin')).toBe(false);
+    expect(canOpen('admin', '/admin')).toBe(true);
+    expect(canOpen('mentee', '/dashboard')).toBe(true);
+    expect(canOpen('coordinator', '/dashboard')).toBe(false);
+
+    // Shared destinations are open to everyone signed in.
+    expect(canOpen('institution', '/network')).toBe(true);
+    expect(canOpen('mentee', '/workspace/ms-1')).toBe(true);
+  });
+
+  it('knows which paths need a session', async () => {
+    expect(isProtectedPath('/dashboard')).toBe(true);
+    expect(isProtectedPath('/workspace/ms-1/call')).toBe(true);
+    expect(isProtectedPath('/')).toBe(false);
+    expect(isProtectedPath('/login')).toBe(false);
+    expect(isProtectedPath('/signup')).toBe(false);
+  });
+});

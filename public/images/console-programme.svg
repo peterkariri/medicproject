@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 220" width="560" height="220" role="img" aria-label="Programme and institution consoles">
+  <defs>
+    <linearGradient id="c2-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#3d2410"/>
+    </linearGradient>
+    <radialGradient id="c2-glow" cx="50%" cy="50%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="c2-clip"><rect width="560" height="220" rx="20"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#c2-clip)">
+    <rect width="560" height="220" fill="url(#c2-bg)"/>
+    <circle cx="470" cy="190" r="170" fill="url(#c2-glow)"/>
+    <g stroke="#ffffff" stroke-opacity="0.05">
+      <path d="M0 60H560M0 120H560M0 180H560"/>
+      <path d="M140 0V220M280 0V220M420 0V220"/>
+    </g>
+
+    <!-- at-risk queue rows -->
+    <g transform="translate(40 44)" font-family="Inter, sans-serif">
+      <text font-size="12" fill="#CBD5E1" letter-spacing="1">INTERVENTION QUEUE</text>
+      <g transform="translate(0 20)">
+        <rect width="300" height="34" rx="12" fill="#ffffff" fill-opacity="0.09"/>
+        <circle cx="24" cy="17" r="9" fill="#F59E0B"/>
+        <rect x="44" y="12" width="130" height="9" rx="4.5" fill="#ffffff" fill-opacity="0.45"/>
+        <text x="252" y="22" font-size="14" font-weight="700" fill="#FBBF24">20%</text>
+      </g>
+      <g transform="translate(0 64)">
+        <rect width="300" height="34" rx="12" fill="#ffffff" fill-opacity="0.09"/>
+        <circle cx="24" cy="17" r="9" fill="#F59E0B"/>
+        <rect x="44" y="12" width="104" height="9" rx="4.5" fill="#ffffff" fill-opacity="0.45"/>
+        <text x="252" y="22" font-size="14" font-weight="700" fill="#FBBF24">23%</text>
+      </g>
+      <g transform="translate(0 108)">
+        <rect width="300" height="34" rx="12" fill="#ffffff" fill-opacity="0.09"/>
+        <circle cx="24" cy="17" r="9" fill="#34D399"/>
+        <rect x="44" y="12" width="146" height="9" rx="4.5" fill="#ffffff" fill-opacity="0.45"/>
+        <text x="248" y="22" font-size="14" font-weight="700" fill="#34D399">88%</text>
+      </g>
+    </g>
+
+    <!-- cohort tile -->
+    <g transform="translate(376 48)">
+      <rect width="150" height="124" rx="18" fill="#ffffff" fill-opacity="0.1" stroke="#ffffff" stroke-opacity="0.24"/>
+      <g transform="translate(22 30)" font-family="Inter, sans-serif">
+        <text font-size="12" fill="#CBD5E1" letter-spacing="1">AT RISK</text>
+        <text y="44" font-size="40" font-weight="700" fill="#FBBF24">24</text>
+        <rect y="64" width="106" height="9" rx="4.5" fill="#ffffff" fill-opacity="0.18"/>
+        <rect y="64" width="68" height="9" rx="4.5" fill="#F59E0B"/>
+      </g>
+    </g>
+  </g>
+</svg>
