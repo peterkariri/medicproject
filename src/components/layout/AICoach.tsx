@@ -150,31 +150,41 @@ export function AICoach({
         open={open}
         onClose={() => setOpen(false)}
         title="AI Coach"
-        description="Grounded in your live platform data"
+        description="Mentorship, courses and resources — not a clinical tool"
         footer={
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void ask(draft);
-            }}
-            className="flex items-center gap-2"
-          >
-            <label htmlFor="coach-input" className="sr-only">
-              Ask the AI Coach a question
-            </label>
-            <input
-              id="coach-input"
-              ref={inputRef}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder="Ask about health scores, matches, funding…"
-              className="input-minimal flex-1"
-              autoComplete="off"
-            />
-            <Button type="submit" disabled={!draft.trim() || busy} aria-label="Send message">
-              <Icon name="send" size={18} />
-            </Button>
-          </form>
+          <div className="flex flex-col gap-2">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void ask(draft);
+              }}
+              className="flex items-center gap-2"
+            >
+              <label htmlFor="coach-input" className="sr-only">
+                Ask the AI Coach a question about mentorship, courses or resources
+              </label>
+              <input
+                id="coach-input"
+                ref={inputRef}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder="Ask about mentors, courses, health scores…"
+                className="input-minimal flex-1"
+                autoComplete="off"
+              />
+              <Button type="submit" disabled={!draft.trim() || busy} aria-label="Send message">
+                <Icon name="send" size={18} />
+              </Button>
+            </form>
+            {/* The boundary is enforced in `ai-safety.ts`; stating it here means
+                users are told the scope before they ask, not only after a
+                refusal. */}
+            <p className="flex items-start gap-1.5 text-label-sm text-on-surface-variant">
+              <Icon name="lock" size={14} className="mt-0.5 shrink-0" />
+              Career and mentorship support only. It cannot diagnose, triage, read results or
+              advise on medication.
+            </p>
+          </div>
         }
       >
         <div ref={listRef} className="flex flex-col gap-4">

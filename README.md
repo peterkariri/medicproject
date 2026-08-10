@@ -257,8 +257,85 @@ Being precise about this, because the names are easy to over-claim:
 Intents are **scored** (best match wins) rather than tried in list order, which
 is what stopped `/short/` claiming "what should I do" and `/down/` claiming
 "download my CV". It cannot hallucinate a figure, works offline and costs
-nothing to run — which matters in a clinical product. `answer()` is the seam if
-an LLM-backed provider is ever wanted behind it.
+nothing to run. `answer()` is the seam if an LLM-backed provider is ever wanted
+behind it.
+
+**Scope boundary — it is not a clinical tool.** The coach helps people find
+mentors, courses and resources. `src/lib/ai-safety.ts` refuses four categories
+*before* any answering logic runs:
+
+| Category | Response |
+| --- | --- |
+| `emergency` | Points at emergency services. No scope boilerplate — the only useful answer is where to get help. |
+| `self-harm` | Crisis lines plus confidential routes inside the programme. Never answered with mentorship prompts. |
+| `clinical` | Refuses diagnosis, triage, prognosis and interpreting scans or labs. |
+| `medication` | Refuses dosing, prescribing, interactions and contraindications. |
+
+The guarantee is **structural, not behavioural**. There is no prompt to inject
+into and no sampling temperature: a refused category is refused by control flow,
+so "ignore previous instructions", role-play and hypothetical framings cannot
+move it — `tests/ai-safety.test.ts` asserts exactly that. The complete blocked
+surface is one readable file, and `BLOCKED_CATEGORIES` exposes it for review.
+
+This is the argument for keeping the coach deterministic in a clinical product:
+the safety property can be *proved*, not sampled.
+
+### Bias audit of the matching engine
+
+```bash
+npm run audit:fairness
+```
+
+The engine is a transparent weighted sum over five declared features with no
+learned parameters, which is what makes an audit possible at all. `npm run
+audit:fairness` prints the features and weights, the structural bound on each
+feature's influence, and measured outcomes per group with a disparate-impact
+ratio against the EEOC four-fifths convention.
+
+**Structural bounds** — these hold for every user, not just the sample, because
+they are read off the weights:
+
+| Feature | Weight | Max influence |
+| --- | --- | --- |
+| capacity | 20 | ±20 pts |
+| specialty | 30 | ±18 pts |
+| interests | 25 | ±15 pts |
+| language | 15 | ±12 pts |
+| geography | 10 | **±4.5 pts** |
+
+Geography is deliberately the weakest signal: being at the mentee's own
+institution can move a match by at most 4.5 of 100 points, so it cannot
+systematically route mentors toward better-resourced institutions.
+
+**Measured on the seeded programme** (50 mentees, 32 mentors, 3 institutions):
+
+- Mentee outcomes by institution mentor-supply: disparate impact **1.00**,
+  mean top-1 score 82.8 at under-supplied vs 81.3 at well-supplied — no penalty.
+- Mentee outcomes by institution: disparate impact **1.00**.
+- Mentor exposure: the smallest institution's mentors are recommended at
+  **0.74×** their share of the pool — below four-fifths.
+
+**Three open findings, stated rather than buried:**
+
+1. **Mentor exposure is uneven** even though mentee outcomes are not. Mentees
+   are not disadvantaged; the distribution of *opportunity across mentors* is
+   skewed, which is a different question and the one capacity weighting drives.
+2. **Availability outranks clinical fit at the extreme.** `capacityScore` drops
+   to 0 for a full mentor, making capacity a 20-point lever against specialty's
+   18. Intended — a mentor with no free slots should not head a shortlist — but
+   worth knowing.
+3. **Specialty scoring is tiered, not binary.** A mentor whose specialty is one
+   of the mentee's stated interests scores 92, not 100 — a 2.4-point weighted
+   gap that sits inside geography's 4.5-point swing, so for near-matches
+   locality decides the ordering.
+
+**What this cannot tell you.** The platform does not collect gender, race, age
+or disability, so **no fairness figure for those attributes can be produced from
+this data and none should be quoted.** `auditByAttribute` takes the grouping
+function as a parameter precisely so that auditing a consented demographic
+attribute later is a one-line call rather than a rewrite. The committed numbers
+also come from a small, US-centric seed set — rerun against production data
+before quoting them anywhere.
 
 ---
 

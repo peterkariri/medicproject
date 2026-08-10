@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "db:seed": "tsx scripts/seed-supabase.ts",
     "db:reset": "tsx scripts/seed-supabase.ts --reset",
-    "db:check": "tsx scripts/check-schema.ts"
+    "db:check": "tsx scripts/check-schema.ts",
+    "audit:fairness": "tsx scripts/fairness-report.ts"
   },
   "overrides": {
     "postcss": "8.5.25",

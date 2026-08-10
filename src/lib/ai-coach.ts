@@ -16,6 +16,7 @@ import {
   specialtyDistribution,
 } from './db';
 import { computeHealth, riskSummary, weakestFactor } from './health';
+import { safetyCheck } from './ai-safety';
 import type { Person, Role } from './types';
 
 /**
@@ -645,6 +646,13 @@ function bestRule(question: string, role: Role): Rule | null {
 export function answer(question: string, user: Person, role: Role): CoachReply {
   const trimmed = question.trim();
   if (!trimmed) return briefingFor(user, role);
+
+  // Scope boundary first, before any answering logic. The coach helps people
+  // find mentors, courses and resources; it does not diagnose, triage, read
+  // results or dose medication. See `ai-safety.ts` for why this is a hard
+  // guarantee here rather than a hopeful instruction.
+  const blocked = safetyCheck(trimmed);
+  if (blocked) return { text: blocked.text, suggestions: blocked.suggestions };
 
   const rule = bestRule(trimmed, role);
   if (rule) return rule.reply(user, role);
