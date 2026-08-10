@@ -91,7 +91,13 @@ async function issueChallenge(input: {
     notice: delivery.delivered
       ? undefined
       : delivery.transport === 'log'
-        ? 'Email delivery is not configured on this server, so the code is shown here for development.'
+        ? canEchoCode()
+          ? 'Email delivery is not configured on this server, so the code is shown here for development.'
+          : // Production with no mail transport: the code was generated but has
+            // nowhere to go, and it is deliberately not echoed. Saying "shown
+            // here for development" would point the user at a code that is not
+            // on screen, so say what is actually wrong instead.
+            'This server cannot send email yet, so the code could not be delivered. Contact your administrator.'
         : `We could not reach the mail server: ${delivery.error ?? 'unknown error'}`,
   };
 }

@@ -10,6 +10,12 @@ import { ProgressBar, ProgressRing } from '@/components/ui/ProgressRing';
 import { InsightCard } from './InsightCard';
 import { NextSessionCard } from './NextSessionCard';
 import {
+  eventFromMeeting,
+  googleCalendarUrl,
+  joinProvider,
+  safeJoinUrl,
+} from '@/lib/meeting-links';
+import {
   getCompetencies,
   getGoalsForMentee,
   getInsights,
@@ -59,7 +65,7 @@ export function MenteeDashboard({ user }: { user: Person }) {
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="stagger-in grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Mentorship health + mentor identity */}
         <Card className="flex flex-col justify-between gap-6">
           {health && mentor && mentorship ? (
@@ -91,7 +97,10 @@ export function MenteeDashboard({ user }: { user: Person }) {
                   <Avatar name={mentor.name} id={mentor.id} size="lg" ring />
                   <div className="min-w-0">
                     <p className="truncate text-body-md font-semibold text-primary">{mentor.name}</p>
-                    <p className="truncate text-label-sm font-normal text-on-surface-variant">
+                    {/* Role and specialty together overflow one line in this
+                        column, and "Senior Cardiologist · Card…" tells the
+                        reader nothing. Let it use a second line. */}
+                    <p className="line-clamp-2 text-label-sm font-normal text-on-surface-variant">
                       {mentor.title} · {mentor.specialty}
                     </p>
                   </div>
@@ -133,6 +142,12 @@ export function MenteeDashboard({ user }: { user: Person }) {
             withWhom={mentor?.name ?? 'your mentor'}
             startsAt={nextMeeting.startsAt}
             workspaceHref={`/workspace/${mentorship.id}`}
+            googleCalendarHref={googleCalendarUrl(
+              eventFromMeeting(nextMeeting, { description: mentorship.track }),
+            )}
+            calendarHref={`/api/meetings/${nextMeeting.id}/calendar`}
+            joinUrl={safeJoinUrl(nextMeeting.joinUrl)}
+            joinLabel={joinProvider(nextMeeting.joinUrl)}
           />
         ) : (
           <Card className="flex items-center">
@@ -172,7 +187,7 @@ export function MenteeDashboard({ user }: { user: Person }) {
             {current && (
               <li>
                 <div className="rounded-2xl border border-primary/15 bg-primary-fixed/20 p-4">
-                  <p className="text-label-sm uppercase tracking-wider text-on-primary-fixed-variant">
+                  <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">
                     Next Milestone
                   </p>
                   <p className="mt-1 text-body-md font-semibold text-primary">{current.title}</p>
@@ -195,7 +210,7 @@ export function MenteeDashboard({ user }: { user: Person }) {
       </div>
 
       {/* Competency tiles + insight */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="stagger-in grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card>
           <CardHeader size="sm" icon="donut_large" title="Progress" />
           <div className="flex flex-wrap justify-around gap-6">

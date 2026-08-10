@@ -2,10 +2,11 @@ import { badRequest, notFound, ok, readJson, type RouteContext } from '@/lib/api
 import { guard } from '@/lib/api-auth';
 import { updateConnection } from '@/lib/db';
 import type { NetworkConnection } from '@/lib/types';
+import { withStore } from '@/lib/api-scope';
 
 const VALID: NetworkConnection['status'][] = ['connected', 'suggested', 'pending'];
 
-export async function PATCH(request: Request, ctx: RouteContext<{ id: string }>) {
+export const PATCH = withStore(async (request: Request, ctx: RouteContext<{ id: string }>) => {
   const auth = await guard();
   if (!auth.ok) return auth.response;
 
@@ -18,4 +19,4 @@ export async function PATCH(request: Request, ctx: RouteContext<{ id: string }>)
 
   const conn = await updateConnection(id, body.status);
   return conn ? ok(conn) : notFound('Connection not found');
-}
+});

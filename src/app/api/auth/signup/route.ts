@@ -1,11 +1,18 @@
 import { badRequest, created, readJson } from '@/lib/api';
 import { hydrate } from '@/lib/data/hydrate';
 import { register } from '@/lib/auth/service';
+import { LIMITS, rateLimit } from '@/lib/auth/rate-limit';
 import { isRole } from '@/lib/roles';
 import type { Specialty } from '@/lib/types';
+import { withStore } from '@/lib/api-scope';
 
 /** POST /api/auth/signup — creates the account and emails a verification code. */
-export async function POST(request: Request) {
+export const POST = withStore(async (request: Request) => {
+  // Anonymous account creation writes a `people` row that shows up in global
+  // search, so it is capped per caller.
+  const limited = rateLimit(request, LIMITS.signup, 'signup');
+  if (limited) return limited;
+
   await hydrate();
 
   const body = await readJson<{
@@ -39,4 +46,4 @@ export async function POST(request: Request) {
 
   if (!result.ok) return badRequest(result.error);
   return created(result);
-}
+});

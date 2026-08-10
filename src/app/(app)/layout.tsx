@@ -25,7 +25,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       impersonating={impersonating}
       notifications={notifications}
       unread={notifications.filter((n) => !n.read).length}
-      nudge={nudgeFor(role)}
+      nudge={nudgeFor(user, role)}
     >
       {impersonating && <ImpersonationBanner role={role} />}
       {children}

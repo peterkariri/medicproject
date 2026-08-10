@@ -1,5 +1,5 @@
 import { TABLES, assertConfiguredInProduction, assertOk, supabase } from '../supabase';
-import { setCollection, type Store } from './store';
+import { claimUnloaded, setCollection, type Store } from './store';
 
 /**
  * Loads the working set from Postgres.
@@ -7,44 +7,156 @@ import { setCollection, type Store } from './store';
  * Server components and route handlers call this before reading anything. It
  * refetches on every request rather than caching, because on a serverless host
  * consecutive requests land on different instances — a cache would serve one
- * user's stale view to another. The dataset is small (tens of rows per table)
- * and every table is fetched in parallel, so this is a single round-trip of
- * latency, not twenty-five.
+ * user's stale view to another.
  *
- * Without Supabase credentials it returns immediately and the seeded in-memory
- * store stays in place.
+ * Two things make this affordable, and it is worth being precise about which
+ * problem each one solves, because they are not the same problem:
+ *
+ *   1. Callers declare which collections they touch (`hydrate(SETS.messaging)`)
+ *      instead of always pulling all twenty-four tables. This barely moves
+ *      wall-clock latency — the queries run in parallel, so twelve tables cost
+ *      about what three do. What it cuts is *database load*: a request that
+ *      issues 3 queries instead of 24 is an eight-fold reduction in queries per
+ *      second against Postgres, which is what actually falls over first when
+ *      the user count grows.
+ *   2. Every collection carries an explicit row cap. This is the real scaling
+ *      fix. An unbounded `select *` returns a payload that grows with the size
+ *      of the platform rather than with the request, so it is fine at fifty
+ *      pairings and fatal at fifty thousand.
+ *
+ * Per-request wall-clock is dominated by the round trip to Postgres, not by
+ * either of the above: measured from a laptop against a remote Supabase region,
+ * one trivial query costs ~300ms and twelve parallel ones ~1.1s. Deploying the
+ * app in the same region as the database is worth more than any query tuning
+ * here.
+ *
+ * The remaining structural limit is documented at the bottom of this file.
  */
 
-type Loader = { key: keyof Store; table: string; order?: string };
+type Loader = {
+  key: keyof Store;
+  table: string;
+  order?: string;
+  /** Newest-first when ordering by a timestamp. */
+  descending?: boolean;
+  /** Hard row cap — no query may grow without bound as the platform does. */
+  limit?: number;
+};
 
-const LOADERS: Loader[] = [
-  { key: 'institutions', table: TABLES.institutions },
-  { key: 'people', table: TABLES.people },
-  { key: 'mentorships', table: TABLES.mentorships },
-  { key: 'meetings', table: TABLES.meetings, order: 'startsAt' },
-  { key: 'workspaces', table: TABLES.workspaces },
-  { key: 'goals', table: TABLES.goals },
-  { key: 'milestones', table: TABLES.milestones },
-  { key: 'competencies', table: TABLES.competencies },
-  { key: 'researchProjects', table: TABLES.researchProjects },
-  { key: 'publications', table: TABLES.publications },
-  { key: 'grants', table: TABLES.grants },
-  { key: 'conferences', table: TABLES.conferences },
-  { key: 'notifications', table: TABLES.notifications, order: 'createdAt' },
-  { key: 'insights', table: TABLES.insights },
-  { key: 'networkConnections', table: TABLES.networkConnections },
-  { key: 'networkEvents', table: TABLES.networkEvents },
-  { key: 'archiveEntries', table: TABLES.archiveEntries },
-  { key: 'supportArticles', table: TABLES.supportArticles },
-  { key: 'interventions', table: TABLES.interventions, order: 'createdAt' },
-  { key: 'approvedMatches', table: TABLES.approvedMatches, order: 'createdAt' },
-  { key: 'messages', table: TABLES.messages, order: 'createdAt' },
-  { key: 'campaigns', table: TABLES.campaigns, order: 'createdAt' },
-  { key: 'tickets', table: TABLES.tickets, order: 'createdAt' },
-  { key: 'calls', table: TABLES.calls, order: 'startedAt' },
-];
+/** Rows to fetch for the high-volume, append-only collections. */
+const RECENT = 500;
 
-export async function hydrate(): Promise<void> {
+const LOADERS: Record<keyof Store, Loader> = {
+  institutions: { key: 'institutions', table: TABLES.institutions, limit: 1_000 },
+  people: { key: 'people', table: TABLES.people, limit: 5_000 },
+  mentorships: { key: 'mentorships', table: TABLES.mentorships, limit: 5_000 },
+  meetings: { key: 'meetings', table: TABLES.meetings, order: 'startsAt', limit: RECENT },
+  workspaces: { key: 'workspaces', table: TABLES.workspaces, limit: 2_000 },
+  goals: { key: 'goals', table: TABLES.goals, limit: 2_000 },
+  milestones: { key: 'milestones', table: TABLES.milestones, limit: 2_000 },
+  competencies: { key: 'competencies', table: TABLES.competencies, limit: 2_000 },
+  researchProjects: { key: 'researchProjects', table: TABLES.researchProjects, limit: 2_000 },
+  publications: { key: 'publications', table: TABLES.publications, limit: 2_000 },
+  grants: { key: 'grants', table: TABLES.grants, limit: 1_000 },
+  conferences: { key: 'conferences', table: TABLES.conferences, limit: 1_000 },
+  notifications: {
+    key: 'notifications',
+    table: TABLES.notifications,
+    order: 'createdAt',
+    descending: true,
+    limit: 200,
+  },
+  insights: { key: 'insights', table: TABLES.insights, limit: 500 },
+  networkConnections: { key: 'networkConnections', table: TABLES.networkConnections, limit: 2_000 },
+  networkEvents: { key: 'networkEvents', table: TABLES.networkEvents, limit: 500 },
+  archiveEntries: {
+    key: 'archiveEntries',
+    table: TABLES.archiveEntries,
+    order: 'closedAt',
+    descending: true,
+    limit: RECENT,
+  },
+  supportArticles: { key: 'supportArticles', table: TABLES.supportArticles, limit: 500 },
+  interventions: {
+    key: 'interventions',
+    table: TABLES.interventions,
+    order: 'createdAt',
+    descending: true,
+    limit: RECENT,
+  },
+  approvedMatches: {
+    key: 'approvedMatches',
+    table: TABLES.approvedMatches,
+    order: 'createdAt',
+    descending: true,
+    limit: RECENT,
+  },
+  messages: { key: 'messages', table: TABLES.messages, order: 'createdAt', limit: 2_000 },
+  campaigns: {
+    key: 'campaigns',
+    table: TABLES.campaigns,
+    order: 'createdAt',
+    descending: true,
+    limit: RECENT,
+  },
+  tickets: {
+    key: 'tickets',
+    table: TABLES.tickets,
+    order: 'createdAt',
+    descending: true,
+    limit: RECENT,
+  },
+  calls: {
+    key: 'calls',
+    table: TABLES.calls,
+    order: 'startedAt',
+    descending: true,
+    limit: RECENT,
+  },
+};
+
+export type Collection = keyof Store;
+
+export const ALL_COLLECTIONS = Object.keys(LOADERS) as Collection[];
+
+/**
+ * Named sets, so a route asks for what it reads rather than for everything.
+ *
+ * Under-declaring is the one real hazard here: a missing collection reads as
+ * empty rather than erroring. Sets are therefore kept coarse and shared, and
+ * anything that renders a whole console uses `full`.
+ */
+export const SETS = {
+  /** Identity resolution — the minimum any authenticated request needs. */
+  session: ['people', 'institutions'] as Collection[],
+
+  /** A message thread or the threads list. */
+  messaging: ['people', 'mentorships', 'messages'] as Collection[],
+
+  /** A pairing's workspace: notes, agenda, action items, sessions. */
+  workspace: [
+    'people',
+    'mentorships',
+    'workspaces',
+    'meetings',
+    'calls',
+    'goals',
+  ] as Collection[],
+
+  /** Notification bell and its mark-read actions. */
+  notifications: ['people', 'notifications'] as Collection[],
+
+  /** Everything. Consoles that render cross-cutting dashboards use this. */
+  full: ALL_COLLECTIONS,
+} satisfies Record<string, Collection[]>;
+
+/**
+ * Fetches the requested collections in parallel.
+ *
+ * Defaults to `full` so an un-migrated caller keeps its old behaviour rather
+ * than silently rendering empty lists.
+ */
+export async function hydrate(collections: Collection[] = ALL_COLLECTIONS): Promise<void> {
   const client = supabase;
   if (!client) {
     // Refuses to serve a production request from the in-memory store, where
@@ -53,14 +165,52 @@ export async function hydrate(): Promise<void> {
     return;
   }
 
-  await Promise.all(
-    LOADERS.map(async ({ key, table, order }) => {
-      const query = client.from(table).select('*');
-      const { data, error } = order ? await query.order(order) : await query;
-      assertOk(table, error);
-      setCollection(key, (data ?? []) as Store[typeof key]);
+  // A handler commonly guards twice — once for the session, once for the
+  // record — and each guard hydrates. Fetch each collection once per request.
+  const pending = claimUnloaded(collections);
+  if (pending.length === 0) return;
+
+  const results = await Promise.allSettled(
+    pending.map(async (name) => {
+      const loader = LOADERS[name];
+      if (!loader) return;
+
+      let query = client.from(loader.table).select('*');
+      if (loader.order) query = query.order(loader.order, { ascending: !loader.descending });
+      if (loader.limit) query = query.limit(loader.limit);
+
+      const { data, error } = await query;
+      assertOk(loader.table, error);
+      setCollection(loader.key, (data ?? []) as Store[typeof loader.key]);
     }),
   );
+
+  // One flaky table read used to take the whole page down with a 500, because
+  // a single rejected promise failed the entire `Promise.all`. A transient
+  // error on, say, `conferences` should not blank a clinician's dashboard —
+  // that collection keeps its seeded shape and the rest of the page renders.
+  // A *total* failure is still an error: that means the database is gone, and
+  // serving a confidently empty dashboard would be worse than failing loudly.
+  const failures = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+  if (failures.length === 0) return;
+
+  if (failures.length === results.length) {
+    // Nothing loaded at all: the database is unreachable, and rendering a
+    // confidently empty dashboard would be worse than failing loudly.
+    for (const failure of failures) {
+      console.error('[hydrate] collection failed to load:', failure.reason);
+    }
+    throw new Error(
+      `Could not load any data from the database: ${String(failures[0]?.reason ?? 'unknown error')}`,
+    );
+  }
+
+  // A partial failure is degraded, not broken — the affected collection keeps
+  // its seeded shape and the page still renders. `warn` rather than `error`
+  // because the request succeeded.
+  for (const failure of failures) {
+    console.warn('[hydrate] collection failed to load, serving without it:', failure.reason);
+  }
 }
 
 /**
@@ -69,3 +219,22 @@ export async function hydrate(): Promise<void> {
  */
 export const asIso = (value: string | Date) =>
   value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+
+/* -------------------------------------------------------------------------- */
+/* Known limit                                                                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * What this design still does not do, stated plainly.
+ *
+ * Reads are scoped by *table* and capped by row count, but they are not scoped
+ * by *user*: a mentee's dashboard still loads up to 5,000 people rather than
+ * the handful their own pairing touches. That is fine into the low tens of
+ * thousands of accounts and it keeps `db.ts` synchronous, but it is a constant
+ * per-request cost that grows with the platform rather than with the request.
+ *
+ * Reaching a hundred thousand active users means pushing the filters into the
+ * query — `.eq('menteeId', me)` and friends — which makes the `db.ts` accessors
+ * async and is a change of a different size. The row caps above are what stop
+ * that day arriving as an outage instead of a planned refactor.
+ */

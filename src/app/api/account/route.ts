@@ -10,6 +10,7 @@ import {
   type User,
 } from '@/lib/auth/store';
 import { getPerson } from '@/lib/db';
+import { withStore } from '@/lib/api-scope';
 
 const publicUser = (user: User) => ({
   id: user.id,
@@ -23,7 +24,7 @@ const publicUser = (user: User) => ({
 });
 
 /** GET /api/account — profile, security state and active sessions. */
-export async function GET() {
+export const GET = withStore(async () => {
   const auth = await guard();
   if (!auth.ok) return auth.response;
 
@@ -39,7 +40,7 @@ export async function GET() {
       current: s.id === session.id,
     })),
   });
-}
+});
 
 /**
  * PATCH /api/account
@@ -47,7 +48,7 @@ export async function GET() {
  *   { currentPassword, newPassword }          change the password
  *   { revokeSessionId } | { revokeOthers }    end other sessions
  */
-export async function PATCH(request: Request) {
+export const PATCH = withStore(async (request: Request) => {
   const auth = await guard();
   if (!auth.ok) return auth.response;
 
@@ -92,4 +93,4 @@ export async function PATCH(request: Request) {
       current: s.id === session.id,
     })),
   });
-}
+});

@@ -72,6 +72,11 @@ export interface Meeting {
   durationMin: number;
   status: MeetingStatus;
   modality: 'video' | 'in-person';
+  /**
+   * External conferencing link (Google Meet, Zoom, Teams). Optional: a pairing
+   * that meets in the in-app room, or in person, leaves this null.
+   */
+  joinUrl?: string | null;
 }
 
 export interface AgendaItem {

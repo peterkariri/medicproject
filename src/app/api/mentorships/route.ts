@@ -10,6 +10,7 @@ import {
 } from '@/lib/db';
 import { computeHealth, riskSummary } from '@/lib/health';
 import type { Mentorship } from '@/lib/types';
+import { withStore } from '@/lib/api-scope';
 
 function decorate(m: Mentorship) {
   const health = computeHealth(m);
@@ -28,7 +29,7 @@ function decorate(m: Mentorship) {
  *   ?atRisk=true               only pairs below the intervention threshold
  *   ?limit=…                   cap the result set
  */
-export async function GET(request: Request) {
+export const GET = withStore(async (request: Request) => {
   const auth = await guard();
   if (!auth.ok) return auth.response;
 
@@ -51,4 +52,4 @@ export async function GET(request: Request) {
 
   const items = (limit > 0 ? rows.slice(0, limit) : rows).map(decorate);
   return ok({ items, total: rows.length, snapshot: programmeSnapshot() });
-}
+});

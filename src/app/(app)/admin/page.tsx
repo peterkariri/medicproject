@@ -23,10 +23,12 @@ export default async function AdminPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="System Health & Management"
-        description="Platform-wide usage, institutional coverage and service health."
+        description="Platform-wide usage, institutional coverage and mentorship integrity."
         eyebrow={
-          <Chip tone={stats.openIncidents === 0 ? 'success' : 'error'} icon="monitor_heart">
-            {stats.openIncidents === 0 ? 'All systems operational' : `${stats.openIncidents} open incidents`}
+          <Chip tone={snapshot.atRisk === 0 ? 'success' : 'error'} icon="monitor_heart">
+            {snapshot.atRisk === 0
+              ? 'No pairings below threshold'
+              : `${snapshot.atRisk} pairings need intervention`}
           </Chip>
         }
       />
@@ -36,14 +38,13 @@ export default async function AdminPage() {
           label="Total platform users"
           value={stats.totalUsers.toLocaleString()}
           icon="group"
-          caption={`${stats.mentors.toLocaleString()} mentors · ${stats.mentees.toLocaleString()} mentees · ${stats.admins.toLocaleString()} admins`}
+          caption={`${stats.mentors.toLocaleString()} mentors · ${stats.mentees.toLocaleString()} mentees · ${stats.staff.toLocaleString()} staff`}
         />
         <StatTile
           label="Active institutions"
           value={stats.activeInstitutions}
           icon="local_hospital"
           tone="info"
-          trend={{ text: `+${stats.institutionGrowthQuarter}% this quarter` }}
           caption={`${stats.hospitals} hospitals · ${stats.medSchools} medical schools`}
         />
         <StatTile
@@ -51,7 +52,9 @@ export default async function AdminPage() {
           value={compactNumber(stats.mau)}
           icon="trending_up"
           tone="success"
-          trend={{ text: `+${stats.mauGrowth}%` }}
+          {...(stats.mauGrowth === null
+            ? {}
+            : { trend: { text: `${stats.mauGrowth >= 0 ? '+' : ''}${stats.mauGrowth}%` } })}
         >
           <Sparkline
             data={analytics.mauSeries.map((p) => p.value)}
@@ -59,10 +62,10 @@ export default async function AdminPage() {
           />
         </StatTile>
         <StatTile
-          label="Uptime"
-          value={`${stats.uptime}%`}
-          icon="check_circle"
-          caption={`Median match time ${stats.medianMatchTimeHours}h · ${stats.storageUsedTb} TB stored`}
+          label="Sessions held"
+          value={stats.sessionsHeld.toLocaleString()}
+          icon="video_chat"
+          caption={`${stats.messagesExchanged.toLocaleString()} messages exchanged`}
         />
       </div>
 
@@ -73,12 +76,12 @@ export default async function AdminPage() {
           <CardHeader
             title="Monthly active users"
             icon="insights"
-            subtitle="Thousands of users, rolling six months"
+            subtitle="Distinct people active each month, rolling six months"
           />
           <AreaChart
             data={analytics.mauSeries}
             ariaLabel="Monthly active users"
-            valueFormatter={(v) => `${v}k`}
+            valueFormatter={(v) => v.toLocaleString()}
             height={220}
           />
         </Card>

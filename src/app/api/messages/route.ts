@@ -1,46 +1,50 @@
 import { badRequest, created, ok, readJson } from '@/lib/api';
-import { guard } from '@/lib/api-auth';
-import { getMentorship, getMessages, getThreadsFor, markThreadRead, sendMessage } from '@/lib/db';
+import { guard, guardMentorship } from '@/lib/api-auth';
+import { SETS } from '@/lib/data/hydrate';
+import { getMessages, getThreadsFor, markThreadRead, sendMessage } from '@/lib/db';
+import { withStore } from '@/lib/api-scope';
 
 /** GET /api/messages?mentorshipId=… — one thread, or every thread for the caller. */
-export async function GET(request: Request) {
-  const auth = await guard();
+export const GET = withStore(async (request: Request) => {
+  const auth = await guard(undefined, SETS.messaging);
   if (!auth.ok) return auth.response;
 
   const mentorshipId = new URL(request.url).searchParams.get('mentorshipId');
   if (!mentorshipId) return ok({ threads: getThreadsFor(auth.auth.user.id) });
 
-  const mentorship = getMentorship(mentorshipId);
-  if (!mentorship) return badRequest('Unknown mentorship.');
+  // Message bodies are private to the pairing — oversight roles do not get them.
+  const scoped = await guardMentorship(mentorshipId, { collections: SETS.messaging });
+  if (!scoped.ok) return scoped.response;
 
-  return ok({ items: getMessages(mentorshipId), mentorship });
-}
+  return ok({ items: getMessages(mentorshipId), mentorship: scoped.mentorship });
+});
 
 /** POST /api/messages — sends a message and lifts the pairing's engagement. */
-export async function POST(request: Request) {
-  const auth = await guard('workspace.participate');
-  if (!auth.ok) return auth.response;
-
+export const POST = withStore(async (request: Request) => {
   const body = await readJson<{ mentorshipId?: string; body?: string }>(request);
-  if (!body?.mentorshipId || !body?.body?.trim()) {
-    return badRequest('`mentorshipId` and a message body are required.');
-  }
+
+  const scoped = await guardMentorship(body?.mentorshipId, {
+    permission: 'workspace.participate',
+    collections: SETS.messaging,
+  });
+  if (!scoped.ok) return scoped.response;
+
+  if (!body?.body?.trim()) return badRequest('A message body is required.');
 
   const message = await sendMessage({
-    mentorshipId: body.mentorshipId,
-    authorId: auth.auth.user.id,
+    mentorshipId: scoped.mentorship.id,
+    authorId: scoped.auth.user.id,
     body: body.body.trim(),
   });
   return message ? created(message) : badRequest('Unknown mentorship.');
-}
+});
 
 /** PATCH /api/messages — marks a thread read for the caller. */
-export async function PATCH(request: Request) {
-  const auth = await guard();
-  if (!auth.ok) return auth.response;
-
+export const PATCH = withStore(async (request: Request) => {
   const body = await readJson<{ mentorshipId?: string }>(request);
-  if (!body?.mentorshipId) return badRequest('`mentorshipId` is required.');
 
-  return ok({ items: await markThreadRead(body.mentorshipId, auth.auth.user.id) });
-}
+  const scoped = await guardMentorship(body?.mentorshipId, { collections: SETS.messaging });
+  if (!scoped.ok) return scoped.response;
+
+  return ok({ items: await markThreadRead(scoped.mentorship.id, scoped.auth.user.id) });
+});

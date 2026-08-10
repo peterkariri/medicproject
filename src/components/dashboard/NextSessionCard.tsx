@@ -17,11 +17,22 @@ export function NextSessionCard({
   withWhom,
   startsAt,
   workspaceHref,
+  calendarHref,
+  googleCalendarHref,
+  joinUrl,
+  joinLabel,
 }: {
   title: string;
   withWhom: string;
   startsAt: string;
   workspaceHref: string;
+  /** `.ics` download for Apple Calendar, Outlook and the rest. */
+  calendarHref?: string;
+  /** Google Calendar event-template link. */
+  googleCalendarHref?: string;
+  /** External conferencing link, already host-validated on the server. */
+  joinUrl?: string | null;
+  joinLabel?: string | null;
 }) {
   const [now, setNow] = useState<number | null>(null);
 
@@ -90,13 +101,50 @@ export function NextSessionCard({
           {formatDateTime(startsAt)}
         </p>
 
-        <Link
-          href={workspaceHref}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-outline-variant/20 bg-surface-container-low py-2 text-label-sm font-medium text-primary transition-colors hover:bg-surface-container-high"
-        >
-          <Icon name="video_call" size={16} />
-          Join Workspace
-        </Link>
+        {joinUrl && joinLabel ? (
+          <a
+            href={joinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-2 text-label-sm font-medium text-on-primary shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-primary/90 hover:shadow-md"
+          >
+            <Icon name="videocam" size={16} />
+            Join {joinLabel}
+          </a>
+        ) : (
+          <Link
+            href={workspaceHref}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-outline-variant/20 bg-surface-container-low py-2 text-label-sm font-medium text-primary transition-all duration-200 hover:-translate-y-px hover:bg-surface-container-high"
+          >
+            <Icon name="video_call" size={16} />
+            Join Workspace
+          </Link>
+        )}
+
+        {(googleCalendarHref || calendarHref) && (
+          <div className="mt-2 flex gap-2">
+            {googleCalendarHref && (
+              <a
+                href={googleCalendarHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
+              >
+                <Icon name="calendar_month" size={14} />
+                Google Calendar
+              </a>
+            )}
+            {calendarHref && (
+              <a
+                href={calendarHref}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
+              >
+                <Icon name="download" size={14} />
+                .ics invite
+              </a>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

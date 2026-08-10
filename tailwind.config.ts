@@ -95,7 +95,8 @@ const config: Config = {
         'section-gap': '48px',
       },
       fontFamily: {
-        sans: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-mulish)', 'Mulish', 'system-ui', 'sans-serif'],
+        display: ['var(--font-montserrat)', 'Montserrat', 'system-ui', 'sans-serif'],
       },
       fontSize: {
         'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.02em', fontWeight: '700' }],
@@ -108,8 +109,8 @@ const config: Config = {
         'label-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }],
       },
       boxShadow: {
-        ambient: '0 20px 50px -12px rgb(15 23 42 / 0.10)',
-        'ambient-lg': '0 24px 60px -12px rgb(15 23 42 / 0.18)',
+        ambient: '0 20px 50px -12px rgb(13 38 126 / 0.12)',
+        'ambient-lg': '0 24px 60px -12px rgb(13 38 126 / 0.20)',
       },
       maxWidth: {
         content: '1400px',

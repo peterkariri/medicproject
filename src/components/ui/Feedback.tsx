@@ -82,8 +82,11 @@ export function Callout({
           <Icon name={icon} />
         </span>
         <div className="min-w-0">
+          {/* The badge uses `text-primary`, not `on-primary-container`: the
+              latter is the ink for an *opaque* container, and at 20% alpha the
+              surface behind wins, collapsing the pairing to 2.1:1. */}
           {eyebrow && (
-            <span className="mb-1 inline-block rounded bg-primary-container/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-on-primary-container">
+            <span className="mb-1 inline-block rounded bg-primary-container/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
               {eyebrow}
             </span>
           )}

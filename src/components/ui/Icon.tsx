@@ -62,6 +62,7 @@ export const ICON_NAMES = [
   'more_horiz',
   'more_vert',
   'notifications',
+  'open_in_new',
   'person',
   'picture_as_pdf',
   'pie_chart',

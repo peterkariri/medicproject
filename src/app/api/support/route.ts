@@ -1,17 +1,18 @@
 import { badRequest, created, ok, readJson } from '@/lib/api';
 import { guard } from '@/lib/api-auth';
 import { createTicket, getSupportArticles, getTickets } from '@/lib/db';
+import { withStore } from '@/lib/api-scope';
 
 /** GET /api/support — the caller's own tickets plus the help articles. */
-export async function GET() {
+export const GET = withStore(async () => {
   const auth = await guard();
   if (!auth.ok) return auth.response;
 
   return ok({ articles: getSupportArticles(), tickets: getTickets(auth.auth.user.id) });
-}
+});
 
 /** POST /api/support — files a support request against the caller's profile. */
-export async function POST(request: Request) {
+export const POST = withStore(async (request: Request) => {
   const auth = await guard();
   if (!auth.ok) return auth.response;
 
@@ -28,4 +29,4 @@ export async function POST(request: Request) {
   });
 
   return created(ticket);
-}
+});

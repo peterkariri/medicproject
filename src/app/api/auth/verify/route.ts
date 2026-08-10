@@ -1,9 +1,16 @@
 import { badRequest, ok, readJson } from '@/lib/api';
 import { hydrate } from '@/lib/data/hydrate';
 import { verifyChallenge } from '@/lib/auth/service';
+import { LIMITS, rateLimit } from '@/lib/auth/rate-limit';
+import { withStore } from '@/lib/api-scope';
 
 /** POST /api/auth/verify — exchanges an emailed code for a session. */
-export async function POST(request: Request) {
+export const POST = withStore(async (request: Request) => {
+  // A six-digit code is only 10^6 wide; the per-challenge attempt cap plus
+  // this per-caller cap keep brute force out of reach.
+  const limited = rateLimit(request, LIMITS.login, 'verify');
+  if (limited) return limited;
+
   await hydrate();
 
   const body = await readJson<{ challengeId?: string; code?: string }>(request);
@@ -13,4 +20,4 @@ export async function POST(request: Request) {
   if (!result.ok) return badRequest(result.error);
 
   return ok(result);
-}
+});

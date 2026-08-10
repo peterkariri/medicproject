@@ -9,6 +9,7 @@ import {
   programmeSnapshot,
 } from '@/lib/db';
 import { computeHealth, riskSummary } from '@/lib/health';
+import { withStore } from '@/lib/api-scope';
 
 /**
  * GET /api/export?type=programme|cv|roster
@@ -25,11 +26,16 @@ const escape = (value: string | number) => {
 const toCsv = (rows: (string | number)[][]) =>
   rows.map((row) => row.map(escape).join(',')).join('\n');
 
-export async function GET(request: Request) {
-  const auth = await guard();
+export const GET = withStore(async (request: Request) => {
+  const type = new URL(request.url).searchParams.get('type') ?? 'programme';
+
+  // `cv` is the caller's own record; `roster` and `programme` are the whole
+  // population — names, health scores and risk flags for every pairing — so
+  // they are programme-staff only. Without this split any signed-in mentee
+  // could download the entire cohort.
+  const auth = await guard(type === 'cv' ? undefined : 'programme.view');
   if (!auth.ok) return auth.response;
 
-  const type = new URL(request.url).searchParams.get('type') ?? 'programme';
   const stamp = new Date().toISOString().slice(0, 10);
 
   let filename = `ghmp-${type}-${stamp}.csv`;
@@ -111,4 +117,4 @@ export async function GET(request: Request) {
       'Cache-Control': 'no-store',
     },
   });
-}
+});

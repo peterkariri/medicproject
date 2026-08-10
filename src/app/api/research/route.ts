@@ -8,9 +8,10 @@ import {
   getPublications,
   getResearchProjects,
 } from '@/lib/db';
+import { withStore } from '@/lib/api-scope';
 
 /** GET /api/research?ownerId=… — the full portfolio for one researcher. */
-export async function GET(request: Request) {
+export const GET = withStore(async (request: Request) => {
   const auth = await guard();
   if (!auth.ok) return auth.response;
 
@@ -24,9 +25,9 @@ export async function GET(request: Request) {
     conferences: getConferences(),
     citations: ownerId ? getCitationCount(ownerId) : 0,
   });
-}
+});
 
-export async function POST(request: Request) {
+export const POST = withStore(async (request: Request) => {
   const auth = await guard('research.manage');
   if (!auth.ok) return auth.response;
 
@@ -35,4 +36,4 @@ export async function POST(request: Request) {
     return badRequest('`ownerId` and `title` are required.');
   }
   return created(await createResearchProject({ ownerId: body.ownerId, title: body.title.trim() }));
-}
+});

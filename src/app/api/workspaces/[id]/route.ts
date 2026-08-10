@@ -1,17 +1,21 @@
 import { badRequest, notFound, ok, readJson, type RouteContext } from '@/lib/api';
-import { guard } from '@/lib/api-auth';
-import { getMentorship, getPerson, getWorkspace, updateNotes } from '@/lib/db';
+import { guardMentorship } from '@/lib/api-auth';
+import { SETS } from '@/lib/data/hydrate';
+import { getPerson, getWorkspace, updateNotes } from '@/lib/db';
 import { computeHealth } from '@/lib/health';
+import { withStore } from '@/lib/api-scope';
 
-export async function GET(_request: Request, ctx: RouteContext<{ id: string }>) {
-  const auth = await guard();
-  if (!auth.ok) return auth.response;
-
+export const GET = withStore(async (_request: Request, ctx: RouteContext<{ id: string }>) => {
   const { id } = await ctx.params;
-  const workspace = getWorkspace(id);
-  const mentorship = getMentorship(id);
-  if (!workspace || !mentorship) return notFound('Workspace not found');
 
+  // Shared notes and session synthesis are private to the pairing.
+  const scoped = await guardMentorship(id, { collections: SETS.workspace });
+  if (!scoped.ok) return scoped.response;
+
+  const workspace = getWorkspace(id);
+  if (!workspace) return notFound('Workspace not found');
+
+  const { mentorship } = scoped;
   return ok({
     workspace,
     mentorship,
@@ -19,17 +23,21 @@ export async function GET(_request: Request, ctx: RouteContext<{ id: string }>) 
     mentor: getPerson(mentorship.mentorId) ?? null,
     mentee: getPerson(mentorship.menteeId) ?? null,
   });
-}
+});
 
 /** PATCH — persists the shared notes document. */
-export async function PATCH(request: Request, ctx: RouteContext<{ id: string }>) {
-  const auth = await guard('workspace.participate');
-  if (!auth.ok) return auth.response;
-
+export const PATCH = withStore(async (request: Request, ctx: RouteContext<{ id: string }>) => {
   const { id } = await ctx.params;
+
+  const scoped = await guardMentorship(id, {
+    permission: 'workspace.participate',
+    collections: SETS.workspace,
+  });
+  if (!scoped.ok) return scoped.response;
+
   const body = await readJson<{ notes?: string }>(request);
   if (typeof body?.notes !== 'string') return badRequest('`notes` must be a string.');
 
   const updated = await updateNotes(id, body.notes);
   return updated ? ok(updated) : notFound('Workspace not found');
-}
+});

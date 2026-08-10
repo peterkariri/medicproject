@@ -1,7 +1,8 @@
 import {
   getAtRiskMentorships,
+  getConferences,
   getGrants,
-  getIdentityFor,
+  getInstitutions,
   getMentorships,
   getMentorshipsForMentee,
   getMentorshipsForMentor,
@@ -10,10 +11,12 @@ import {
   getPerson,
   getUpcomingMeetings,
   getWorkspace,
+  platformStats,
   programmeSnapshot,
+  specialtyDistribution,
 } from './db';
 import { computeHealth, riskSummary, weakestFactor } from './health';
-import type { Role } from './types';
+import type { Person, Role } from './types';
 
 /**
  * The AI Coach.
@@ -23,6 +26,10 @@ import type { Role } from './types';
  * the user can see on screen, works offline, and costs nothing to run. The
  * shape of the interface is designed so an LLM-backed provider can be dropped
  * in behind `answer()` without touching any UI.
+ *
+ * Every entry point takes the signed-in `Person`. It used to resolve the
+ * subject from a fixed seed id per role, which meant the coach briefed on the
+ * demo account's mentorship no matter who was actually asking.
  */
 
 export interface CoachReply {
@@ -36,12 +43,18 @@ function pct(n: number) {
   return `${Math.round(n)}%`;
 }
 
+/** The high-need specialty with the least mentor supply, if any is short. */
+function shortestSpecialty() {
+  const rows = specialtyDistribution();
+  const short = rows.filter((r) => r.highNeed);
+  return (short.length ? short : rows).sort((a, b) => a.value - b.value)[0] ?? null;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Per-role briefings                                                          */
 /* -------------------------------------------------------------------------- */
 
-function menteeBriefing(): CoachReply {
-  const me = getIdentityFor('mentee');
+function menteeBriefing(me: Person): CoachReply {
   const pair = getMentorshipsForMentee(me.id)[0];
   if (!pair) {
     return {
@@ -76,8 +89,7 @@ function menteeBriefing(): CoachReply {
   };
 }
 
-function mentorBriefing(): CoachReply {
-  const me = getIdentityFor('mentor');
+function mentorBriefing(me: Person): CoachReply {
   const pairs = getMentorshipsForMentor(me.id);
   const scored = pairs.map((p) => ({ pair: p, health: computeHealth(p) }));
   const weakest = [...scored].sort((a, b) => a.health.score - b.health.score)[0];
@@ -120,39 +132,70 @@ function coordinatorBriefing(): CoachReply {
       `The most urgent pairing is ${mentor?.name} & ${mentee?.name} at ${worst.health.score}% — ${riskSummary(worst.mentorship, worst.health).toLowerCase()}.`,
     );
   }
-  lines.push('Neurology remains the thinnest specialty in the mentor pool at 9% of supply.');
+  const thinnest = shortestSpecialty();
+  if (thinnest) {
+    lines.push(
+      `${thinnest.label} is the thinnest specialty in the mentor pool at ${thinnest.value}% of supply.`,
+    );
+  }
 
   return {
     text: lines.join(' '),
-    suggestions: ['Who should I intervene with first?', 'Why is neurology short?', 'Export a programme report'],
+    suggestions: ['Who should I intervene with first?', 'Where is the specialty gap?', 'Export a programme report'],
   };
 }
 
-function institutionBriefing(): CoachReply {
+function institutionBriefing(me: Person): CoachReply {
+  const institution =
+    getInstitutions().find((i) => i.id === me.institutionId) ?? getInstitutions()[0];
+  if (!institution) {
+    return {
+      text: 'No institution is on record yet, so there are no cohort outcomes to report.',
+      suggestions: ['Show programme health'],
+    };
+  }
+
+  const m = institution.metrics;
+  const delta = m.programCompletion - m.programCompletionPrev;
   return {
-    text: 'Programme completion is 94.8%, up 2.4 points on the last cohort, and residency match rate holds at 98.2%. The lagging indicator is first-choice placement at 82% — earlier specialty exposure correlates most strongly with improvement there. Research output stands at 1,248 publications year to date.',
-    suggestions: ['How do we compare to peers?', 'Which departments lag?', 'Export cohort report'],
+    text:
+      `Programme completion at ${institution.shortName} is ${m.programCompletion}%, ` +
+      `${delta >= 0 ? 'up' : 'down'} ${Math.abs(delta).toFixed(1)} points on the last cohort, ` +
+      `and residency match rate holds at ${m.residencyMatchRate}%. ` +
+      `First-choice placement sits at ${m.firstChoicePlacement}%. ` +
+      `Research output stands at ${m.publicationsYtd.toLocaleString()} publications year to date ` +
+      `across ${m.activeMentors} mentors and ${m.activeMentees} mentees.`,
+    suggestions: ['How do we compare to peers?', 'Show programme health', 'Export cohort report'],
   };
 }
 
 function adminBriefing(): CoachReply {
   const snapshot = programmeSnapshot();
+  const stats = platformStats();
+  const growth =
+    stats.mauGrowth === null
+      ? ''
+      : ` Monthly actives are ${stats.mauGrowth >= 0 ? 'up' : 'down'} ${Math.abs(stats.mauGrowth)}% on the previous 30 days.`;
+
   return {
-    text: `Platform health is nominal: 99.98% uptime, no open incidents, and a median match time of 31 hours. There are ${snapshot.mentors.toLocaleString()} mentors and ${snapshot.mentees.toLocaleString()} mentees in this environment, with ${snapshot.atRisk} pairings flagged for intervention.`,
-    suggestions: ['Show me system risks', 'What is driving MAU growth?', 'Any moderation flags?'],
+    text:
+      `There are ${stats.mentors.toLocaleString()} mentors and ${stats.mentees.toLocaleString()} mentees ` +
+      `across ${stats.activeInstitutions} institutions, with ${snapshot.atRisk} pairings flagged for intervention. ` +
+      `${stats.mau.toLocaleString()} people were active in the last 30 days.${growth}`,
+    suggestions: ['Show me system risks', 'Where is the specialty gap?', 'Who needs intervention?'],
   };
 }
 
-export function briefingFor(role: Role): CoachReply {
+export function briefingFor(user: Person, role: Role): CoachReply {
   switch (role) {
     case 'mentee':
-      return menteeBriefing();
+      return menteeBriefing(user);
     case 'mentor':
-      return mentorBriefing();
+      return mentorBriefing(user);
     case 'coordinator':
       return coordinatorBriefing();
     case 'institution':
-      return institutionBriefing();
+      return institutionBriefing(user);
     case 'admin':
       return adminBriefing();
   }
@@ -162,24 +205,52 @@ export function briefingFor(role: Role): CoachReply {
 /* Question answering                                                          */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * One answerable intent.
+ *
+ * `patterns` are scored rather than tried in order. The previous version took
+ * the first regex that matched anywhere in the question, which made the rule
+ * list order-sensitive in ways nobody could see: `/short/` claimed "what
+ * should I do", `/down/` claimed "download my CV", and the perfectly ordinary
+ * question "how is my mentorship doing?" matched nothing at all and fell
+ * through to "I don't have a specific answer for that yet".
+ *
+ * Scoring by number of distinct pattern hits, with word boundaries, means the
+ * best-fitting intent wins regardless of where it sits in the list.
+ */
 interface Rule {
-  match: RegExp;
-  reply: (role: Role) => CoachReply;
+  id: string;
+  patterns: RegExp[];
+  /** Restricts an intent to the roles it makes sense for. */
+  roles?: Role[];
+  reply: (user: Person, role: Role) => CoachReply;
 }
-
 const RULES: Rule[] = [
   {
-    match: /health score|calculated|how.*score/i,
+    id: 'health-explainer',
+    patterns: [
+      /\bhealth score\b/i,
+      /\b(how|what).{0,20}\b(score|health)\b.{0,20}\b(work|calculat|derive|mean|made up)/i,
+      /\bcalculated\b/i,
+      /\bscoring\b/i,
+    ],
     reply: () => ({
       text: 'Mentorship health blends five signals: meeting cadence (30%), goal completion (25%), message engagement (20%), recency of activity (15%) and reliability — missed meetings and flags (10%). Anything below 43% enters the coordinator intervention queue; above 80% is healthy.',
       suggestions: ['What is dragging my score down?', 'How do I improve cadence?'],
     }),
   },
   {
-    match: /drag|lower|down|weakest|improve my score/i,
-    reply: (role) => {
-      const id = getIdentityFor(role).id;
-      const pairs = role === 'mentor' ? getMentorshipsForMentor(id) : getMentorshipsForMentee(id);
+    id: 'weakest-factor',
+    patterns: [
+      /\bdragging\b/i,
+      /\bweakest\b/i,
+      /\b(lower|hurting|pulling)\b.{0,15}\b(score|health)\b/i,
+      /\bimprove\b.{0,15}\b(score|health)\b/i,
+      /\bwhy\b.{0,20}\b(low|down|falling|dropped)\b/i,
+    ],
+    reply: (user, role) => {
+      const pairs =
+        role === 'mentor' ? getMentorshipsForMentor(user.id) : getMentorshipsForMentee(user.id);
       const pair = pairs[0];
       if (!pair) {
         return { text: 'There is no active pairing to analyse yet.', suggestions: ['Find me a mentor'] };
@@ -193,7 +264,16 @@ const RULES: Rule[] = [
     },
   },
   {
-    match: /intervene|intervention|at risk|at-risk|urgent/i,
+    id: 'at-risk',
+    roles: ['coordinator', 'institution', 'admin'],
+    patterns: [
+      /\bintervene\b/i,
+      /\bintervention\b/i,
+      /\bat[- ]risk\b/i,
+      /\burgent\b/i,
+      /\b(who|which).{0,25}\b(need|attention|first|struggling|failing)\b/i,
+      /\bstruggling\b/i,
+    ],
     reply: () => {
       const rows = getAtRiskMentorships().slice(0, 3);
       if (!rows.length) {
@@ -213,21 +293,53 @@ const RULES: Rule[] = [
     },
   },
   {
-    match: /match|mentor for|find me|pair/i,
+    id: 'matching',
+    patterns: [
+      /\bmatching\b/i,
+      /\bmatched?\b/i,
+      /\bfind me\b.{0,20}\bmentor\b/i,
+      /\b(new|another|a)\s+mentor\b/i,
+      /\bpair(ing|ed)?\b.{0,20}\b(work|algorithm|how)\b/i,
+      /\bhow\b.{0,20}\bmentors?\b.{0,20}\b(chosen|picked|selected|recommend)/i,
+    ],
     reply: () => ({
       text: 'The matching engine ranks mentors on specialty alignment (30%), shared interests (25%), remaining capacity (20%), shared languages (15%) and geography (10%). Open the Matching Engine to see the ranked shortlist with the reasoning behind each score.',
       suggestions: ['Open matching engine', 'Why is neurology short?'],
     }),
   },
   {
-    match: /neurolog|specialty gap|short|supply/i,
-    reply: () => ({
-      text: 'Neurology accounts for only 9% of mentor supply against a materially higher share of mentee demand, which is why the platform predicts a 15% deficit for the upcoming residency cycle. Recruiting attending neurologists is the highest-leverage fix; re-weighting existing neurology mentors toward capacity is the fastest.',
-      suggestions: ['Who should I intervene with first?', 'Start a recruitment campaign'],
-    }),
+    id: 'specialty-supply',
+    roles: ['coordinator', 'institution', 'admin'],
+    patterns: [
+      /\bspecialty gap\b/i,
+      /\bshortage\b/i,
+      /\bunder[- ]?supplied\b/i,
+      /\bsupply\b/i,
+      /\bthinnest\b/i,
+      /\b(which|what)\b.{0,25}\bspecialt/i,
+      /\brecruit/i,
+    ],
+    reply: () => {
+      const rows = specialtyDistribution();
+      const short = rows.filter((r) => r.highNeed);
+      if (!short.length) {
+        return {
+          text: rows.length
+            ? `No specialty is currently under-supplied: mentor supply meets or exceeds mentee demand in all of ${rows.map((r) => r.label).join(', ')}.`
+            : 'There are no mentors on the platform yet, so there is no supply to analyse.',
+          suggestions: ['Who should I intervene with first?', 'Start a recruitment campaign'],
+        };
+      }
+      const list = short.map((r) => `${r.label} (${r.value}% of supply)`).join(', ');
+      return {
+        text: `Mentee demand outruns mentor supply in ${list}. Recruiting attendings in those specialties is the highest-leverage fix; re-weighting existing mentors toward spare capacity is the fastest.`,
+        suggestions: ['Who should I intervene with first?', 'Start a recruitment campaign'],
+      };
+    },
   },
   {
-    match: /grant|funding|money|award/i,
+    id: 'funding',
+    patterns: [/\bgrants?\b/i, /\bfunding\b/i, /\bfunded\b/i, /\bawards?\b/i, /\bfellowships?\b.{0,15}\bfund/i],
     reply: () => {
       const top = getGrants().sort((a, b) => b.matchScore - a.matchScore)[0];
       return {
@@ -239,10 +351,18 @@ const RULES: Rule[] = [
     },
   },
   {
-    match: /agenda|prepare|next session|meeting/i,
-    reply: (role) => {
-      const id = getIdentityFor(role).id;
-      const pairs = role === 'mentor' ? getMentorshipsForMentor(id) : getMentorshipsForMentee(id);
+    id: 'session-prep',
+    patterns: [
+      /\bagenda\b/i,
+      /\bprepare\b/i,
+      /\bnext session\b/i,
+      /\bnext meeting\b/i,
+      /\bwhat.{0,20}\b(bring|cover|discuss)\b/i,
+      /\baction items?\b/i,
+    ],
+    reply: (user, role) => {
+      const pairs =
+        role === 'mentor' ? getMentorshipsForMentor(user.id) : getMentorshipsForMentee(user.id);
       const pair = pairs[0];
       const ws = pair ? getWorkspace(pair.id) : undefined;
       const open = ws?.agenda.filter((a) => !a.done) ?? [];
@@ -260,16 +380,24 @@ const RULES: Rule[] = [
     },
   },
   {
-    match: /impact score/i,
+    id: 'impact-score',
+    patterns: [/\bimpact score\b/i, /\bimpact\b.{0,20}\b(measure|calculat|mean)/i],
     reply: () => ({
       text: 'Mentor impact aggregates mentee outcome trajectories, session reliability, goal approval turnaround and research co-authorship. It is a relative measure — 98 places a mentor in roughly the top 5% of the platform.',
       suggestions: ['Who needs intervention?'],
     }),
   },
   {
-    match: /focus|advice|what should i/i,
-    reply: (role) => {
-      const brief = briefingFor(role);
+    id: 'focus',
+    patterns: [
+      /\bfocus\b/i,
+      /\badvice\b/i,
+      /\bwhat should i\b/i,
+      /\bpriorit/i,
+      /\bwhat.{0,15}\bnext\b/i,
+    ],
+    reply: (user, role) => {
+      const brief = briefingFor(user, role);
       return {
         text: `Here is where I would put your attention. ${brief.text}`,
         suggestions: brief.suggestions,
@@ -277,25 +405,255 @@ const RULES: Rule[] = [
     },
   },
   {
-    match: /conference|present|abstract/i,
-    reply: () => ({
-      text: 'You have an accepted oral presentation at AHA Scientific Sessions (Nov 10–14, Philadelphia) and an abstract due for ACC on 15 January. The WHO Global Health Summit in Geneva is not yet booked and early-bird registration closes in 12 days.',
-      suggestions: ['Show funding matches', 'What should I prepare for my next session?'],
+    id: 'conferences',
+    patterns: [/\bconferences?\b/i, /\bpresent(ing|ation)?\b/i, /\babstracts?\b/i, /\bsymposi/i],
+    reply: () => {
+      const conferences = getConferences();
+      if (!conferences.length) {
+        return {
+          text: 'No conferences are on your calendar right now.',
+          suggestions: ['Show funding matches', 'What should I prepare for my next session?'],
+        };
+      }
+      const describe = (c: (typeof conferences)[number]) =>
+        `${c.name} (${c.dateLabel}, ${c.location}) — ${c.status.replace('-', ' ')}`;
+      return {
+        text: `On your calendar: ${conferences.map(describe).join('; ')}.`,
+        suggestions: ['Show funding matches', 'What should I prepare for my next session?'],
+      };
+    },
+  },
+  {
+    // The single most obvious thing anyone asks, and the one the coach used to
+    // have no answer for.
+    id: 'mentorship-status',
+    roles: ['mentee', 'mentor'],
+    patterns: [
+      /\bhow\b.{0,25}\b(mentorship|pairing|relationship|things|it)\b.{0,15}\b(doing|going|progress)/i,
+      /\bhow\b.{0,15}\b(am|are)\b.{0,10}\b(i|we)\b.{0,15}\bdoing\b/i,
+      /\bstatus\b/i,
+      /\bmy (mentorship|pairing|progress)\b/i,
+      /\bon track\b/i,
+    ],
+    reply: (user, role) => {
+      const pair = (
+        role === 'mentor' ? getMentorshipsForMentor(user.id) : getMentorshipsForMentee(user.id)
+      )[0];
+      if (!pair) {
+        return {
+          text: 'You have no active mentorship yet, so there is nothing to report on. The matching engine can propose a mentor aligned with your specialty whenever you are ready.',
+          suggestions: ['Find me a mentor', 'What should I focus on?'],
+        };
+      }
+
+      const health = computeHealth(pair);
+      const counterpart = getPerson(role === 'mentor' ? pair.menteeId : pair.mentorId);
+      const weakest = weakestFactor(health);
+      const next = getUpcomingMeetings([pair.id], 1)[0];
+
+      return {
+        text: [
+          `Your mentorship with ${counterpart?.name ?? 'your counterpart'} is at ${health.score}% — ${health.label.toLowerCase()}.`,
+          `You have completed ${pair.sessionsCompleted} of ${pair.sessionsPlanned} planned sessions and ${pair.goalsCompleted} of ${pair.goalsTotal} goals.`,
+          weakest
+            ? // `detail` is a fragment and is not always punctuated, so close it.
+              `The signal with the most room is ${weakest.label.toLowerCase()} — ${weakest.detail.replace(/\.?$/, '.')}`
+            : 'Every health signal is in good shape.',
+          next
+            ? `Next session: ${next.title}, ${formatWhen(next.startsAt)}.`
+            : 'Nothing is scheduled — booking the next session is the fastest way to lift the score.',
+        ].join(' '),
+        suggestions: [
+          'What is dragging my score down?',
+          'What should I prepare for my next session?',
+          'How is my health score calculated?',
+        ],
+      };
+    },
+  },
+  {
+    id: 'sessions',
+    roles: ['mentee', 'mentor'],
+    patterns: [
+      /\bsessions?\b/i,
+      /\bcadence\b/i,
+      /\bhow often\b/i,
+      /\bmeet(ing)?\b.{0,15}\b(often|frequency|schedule)\b/i,
+      /\bwhen\b.{0,20}\bnext\b/i,
+    ],
+    reply: (user, role) => {
+      const pair = (
+        role === 'mentor' ? getMentorshipsForMentor(user.id) : getMentorshipsForMentee(user.id)
+      )[0];
+      if (!pair) {
+        return {
+          text: 'You have no active pairing, so no sessions are scheduled yet.',
+          suggestions: ['Find me a mentor'],
+        };
+      }
+      const next = getUpcomingMeetings([pair.id], 3);
+      const remaining = Math.max(0, pair.sessionsPlanned - pair.sessionsCompleted);
+      return {
+        text: [
+          `${pair.sessionsCompleted} of ${pair.sessionsPlanned} sessions are booked against the plan, leaving ${remaining}.`,
+          next.length
+            ? `Coming up: ${next.map((m) => `${m.title} (${formatWhen(m.startsAt)})`).join('; ')}.`
+            : 'Nothing is on the calendar — meeting cadence is 30% of the health score, so this is the highest-value thing to fix.',
+        ].join(' '),
+        suggestions: ['What should I prepare for my next session?', 'What is dragging my score down?'],
+      };
+    },
+  },
+  {
+    id: 'goals',
+    roles: ['mentee', 'mentor'],
+    patterns: [/\bgoals?\b/i, /\bobjectives?\b/i, /\bapprovals?\b/i, /\bpending\b/i],
+    reply: (user, role) => {
+      if (role === 'mentor') {
+        const pending = getPendingGoalsForMentor(user.id);
+        return {
+          text: pending.length
+            ? `${pending.length} goal${pending.length === 1 ? '' : 's'} are waiting on your review: ${pending.map((g) => g.title).join('; ')}. Goal completion is 25% of each pairing's health score, so turnaround here moves the number directly.`
+            : 'No goals are waiting on your review — your queue is clear.',
+          suggestions: ['Who needs my attention?', 'What should I focus on?'],
+        };
+      }
+      const pair = getMentorshipsForMentee(user.id)[0];
+      if (!pair) {
+        return { text: 'No goals are tracked yet — those open up once you are paired.', suggestions: ['Find me a mentor'] };
+      }
+      return {
+        text: `You have completed ${pair.goalsCompleted} of ${pair.goalsTotal} goals. Goal completion carries 25% of your health score — the largest single component after meeting cadence.`,
+        suggestions: ['What should I focus on?', 'How is my health score calculated?'],
+      };
+    },
+  },
+  {
+    id: 'roadmap',
+    roles: ['mentee', 'mentor'],
+    patterns: [/\bmilestones?\b/i, /\broadmap\b/i, /\bcareer\b.{0,15}\b(path|plan|progress)\b/i, /\bcertification\b/i],
+    reply: (user) => {
+      const milestones = getMilestones(user.id);
+      const current = milestones.find((m) => m.status === 'current');
+      const done = milestones.filter((m) => m.status === 'completed').length;
+      if (!milestones.length) {
+        return {
+          text: 'Your career roadmap has no milestones on it yet. Adding one gives the coach something concrete to track against.',
+          suggestions: ['What should I focus on?'],
+        };
+      }
+      return {
+        text: current
+          ? `You have completed ${done} of ${milestones.length} milestones. Current: "${current.title}" at ${current.progress}%, ${current.dueLabel.toLowerCase()}.`
+          : `You have completed ${done} of ${milestones.length} milestones and none is currently in progress — worth starting the next one.`,
+        suggestions: ['What should I focus on?', 'Show funding matches'],
+      };
+    },
+  },
+  {
+    id: 'programme-health',
+    roles: ['coordinator', 'institution', 'admin'],
+    patterns: [
+      /\bprogramme\b/i,
+      /\bprogram\b/i,
+      /\boverall\b/i,
+      /\bplatform\b/i,
+      /\bhow\b.{0,20}\b(things|we|it)\b.{0,10}\b(doing|going)\b/i,
+      /\bsummary\b/i,
+    ],
+    reply: () => {
+      const snapshot = programmeSnapshot();
+      return {
+        text: `${snapshot.activePairs} active pairings: ${snapshot.healthy} healthy, ${snapshot.atRisk} at risk, averaging ${snapshot.averageHealth}%. ${snapshot.mentors} mentors are supporting ${snapshot.mentees} mentees.`,
+        suggestions: ['Who should I intervene with first?', 'Which specialty is short?'],
+      };
+    },
+  },
+  {
+    id: 'capabilities',
+    patterns: [
+      /\bwhat can you\b/i,
+      /\bhelp\b/i,
+      /\bwho are you\b/i,
+      /\bwhat do you (do|know)\b/i,
+      /\bcommands?\b/i,
+    ],
+    reply: (user, role) => ({
+      text: capabilityBlurb(role),
+      suggestions: openingSuggestions(role),
     }),
   },
 ];
 
-export function answer(question: string, role: Role): CoachReply {
+/** "Thursday 10:00" — the phrasing the briefings already use. */
+function formatWhen(iso: string): string {
+  const date = new Date(iso);
+  return `${date.toLocaleDateString('en-GB', { weekday: 'long' })} ${date
+    .toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+function capabilityBlurb(role: Role): string {
+  const common =
+    'I read the same live data the screens do, so anything I tell you matches what you can see.';
+  if (role === 'coordinator' || role === 'admin') {
+    return `${common} Ask me which pairings need intervention, how the programme is tracking overall, which specialties are under-supplied, or how the health score is calculated.`;
+  }
+  if (role === 'institution') {
+    return `${common} Ask me how the programme is tracking, which specialties are under-supplied, or how mentorship health is scored.`;
+  }
+  if (role === 'mentor') {
+    return `${common} Ask me how your mentorships are doing, which goals are waiting on your review, what to prepare for the next session, or how the health score works.`;
+  }
+  return `${common} Ask me how your mentorship is doing, what is dragging your score down, what to prepare for your next session, or what funding matches your work.`;
+}
+
+/** The starter chips shown before the user has asked anything. */
+function openingSuggestions(role: Role): string[] {
+  if (role === 'coordinator' || role === 'admin') {
+    return ['Who should I intervene with first?', 'How is the programme tracking?', 'Which specialty is short?'];
+  }
+  if (role === 'institution') {
+    return ['How is the programme tracking?', 'Which specialty is short?'];
+  }
+  if (role === 'mentor') {
+    return ['Which goals need my review?', 'How are my mentorships doing?', 'What should I prepare?'];
+  }
+  return ['How is my mentorship doing?', 'What is dragging my score down?', 'Show funding matches'];
+}
+
+/**
+ * Picks the best-fitting intent rather than the first one that matches.
+ *
+ * Score is the number of distinct patterns a rule hits, so a question that
+ * lands two signals for one intent and one for another resolves to the former
+ * no matter how the list is ordered. Ties keep list order, which puts the more
+ * specific intents first.
+ */
+function bestRule(question: string, role: Role): Rule | null {
+  let best: { rule: Rule; score: number } | null = null;
+
+  for (const rule of RULES) {
+    if (rule.roles && !rule.roles.includes(role)) continue;
+
+    const score = rule.patterns.reduce((n, p) => (p.test(question) ? n + 1 : n), 0);
+    if (score > 0 && (!best || score > best.score)) best = { rule, score };
+  }
+
+  return best?.rule ?? null;
+}
+
+export function answer(question: string, user: Person, role: Role): CoachReply {
   const trimmed = question.trim();
-  if (!trimmed) return briefingFor(role);
+  if (!trimmed) return briefingFor(user, role);
 
-  const rule = RULES.find((r) => r.match.test(trimmed));
-  if (rule) return rule.reply(role);
+  const rule = bestRule(trimmed, role);
+  if (rule) return rule.reply(user, role);
 
-  const brief = briefingFor(role);
+  // An honest miss, but a useful one: say what the coach *can* answer instead
+  // of restating the briefing and leaving the user to guess.
   return {
-    text: `I don't have a specific answer for that yet, so here is your current picture. ${brief.text}`,
-    suggestions: brief.suggestions,
+    text: `I can't answer that one from the platform data. ${capabilityBlurb(role)}`,
+    suggestions: openingSuggestions(role),
   };
 }
 
@@ -303,9 +661,9 @@ export function answer(question: string, role: Role): CoachReply {
 /* Contextual nudge shown in the floating widget                               */
 /* -------------------------------------------------------------------------- */
 
-export function nudgeFor(role: Role): string {
+export function nudgeFor(user: Person, role: Role): string {
   if (role === 'mentor') {
-    const pending = getPendingGoalsForMentor(getIdentityFor('mentor').id);
+    const pending = getPendingGoalsForMentor(user.id);
     if (pending.length) {
       return `${pending.length} goal${pending.length === 1 ? '' : 's'} are waiting on your review.`;
     }
@@ -315,7 +673,7 @@ export function nudgeFor(role: Role): string {
     if (count) return `${count} mentorship pairs are below the intervention threshold.`;
   }
   if (role === 'mentee') {
-    const pair = getMentorshipsForMentee(getIdentityFor('mentee').id)[0];
+    const pair = getMentorshipsForMentee(user.id)[0];
     const ws = pair ? getWorkspace(pair.id) : undefined;
     const due = ws?.actionItems.find((a) => !a.done);
     if (due) return `Action item outstanding: ${due.text}.`;

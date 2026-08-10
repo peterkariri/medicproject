@@ -31,3 +31,28 @@ export const ROLE_HOME: Record<Role, string> = {
   institution: '/institution',
   admin: '/admin',
 };
+
+/**
+ * Resolves the post-sign-in destination from an untrusted `?next=` parameter.
+ *
+ * A bare `startsWith('/')` test is not enough: `//evil.com` and `/\evil.com`
+ * both pass it, and the browser reads them as protocol-relative URLs, so an
+ * attacker could send `/login?next=//evil.com` and land the user on a cloned
+ * site *after* a genuine sign-in. Anything that is not a single-slash relative
+ * path falls back to the role's own console.
+ */
+export function safeNextPath(next: string | undefined | null, role: Role): string {
+  if (!next) return ROLE_HOME[role];
+  // Reject scheme-relative ("//host"), backslash variants that browsers
+  // normalise to "//", control characters, and anything with a scheme.
+  const isRelative =
+    next.startsWith('/') &&
+    !next.startsWith('//') &&
+    !next.startsWith('/\\') &&
+    // Browsers strip tabs and newlines before parsing a URL, so a value
+    // like "/\t/evil.com" collapses to "//evil.com".
+    // eslint-disable-next-line no-control-regex
+    !/[\u0000-\u001f\u007f]/.test(next);
+
+  return isRelative ? next : ROLE_HOME[role];
+}

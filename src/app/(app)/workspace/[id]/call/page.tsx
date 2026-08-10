@@ -8,17 +8,21 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { getCalls, getMentorship, getPerson, getWorkspace } from '@/lib/db';
 import { formatDateTime } from '@/lib/format';
 import { getSession } from '@/lib/session';
+import { canReadPrivate } from '@/lib/auth/access';
 import type { Person } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Session room' };
 
 export default async function CallPage({ params }: { params: Promise<{ id: string }> }) {
-  await getSession();
+  const { user, role } = await getSession();
   const { id } = await params;
 
   const mentorship = getMentorship(id);
   const workspace = getWorkspace(id);
   if (!mentorship) notFound();
+
+  // Only the pair may open their session room.
+  if (!canReadPrivate({ role, user }, mentorship)) notFound();
 
   const participants = [getPerson(mentorship.menteeId), getPerson(mentorship.mentorId)].filter(
     (p): p is Person => Boolean(p),

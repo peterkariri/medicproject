@@ -29,6 +29,7 @@ export default async function CoordinatorPage() {
   await requireRole(['coordinator', 'admin']);
 
   const snapshot = programmeSnapshot();
+  const programme = analytics.programmeStats;
   const rows = interventionRows();
   const insight = getInsights('coordinator')[0];
   const mentorships = getMentorships();
@@ -54,17 +55,19 @@ export default async function CoordinatorPage() {
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
           label="Total mentors"
-          value={analytics.programmeStats.totalMentors.toLocaleString()}
+          value={programme.totalMentors.toLocaleString()}
           icon="group"
-          trend={{ text: `+${analytics.programmeStats.mentorGrowthMonth}% this month` }}
+          caption={`${programme.startedThisMonth} pairing${
+            programme.startedThisMonth === 1 ? '' : 's'
+          } started this month`}
         />
         <StatTile
           label="Active mentorships"
-          value={analytics.programmeStats.activeMentorships.toLocaleString()}
+          value={programme.activeMentorships.toLocaleString()}
           icon="handshake"
           tone="success"
           trend={{
-            text: `${analytics.programmeStats.engagementRate}% engagement rate`,
+            text: `${programme.engagementRate}% active in last 30 days`,
             icon: 'check_circle',
           }}
         />
@@ -112,7 +115,7 @@ export default async function CoordinatorPage() {
           <ol className="flex flex-col gap-4">
             {topMentors.map(({ mentor, load }, index) => (
               <li key={mentor.id} className="flex items-center gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-fixed/40 text-label-sm text-on-primary-fixed-variant">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-fixed/40 text-label-sm text-on-surface-variant">
                   {index + 1}
                 </span>
                 <Avatar name={mentor.name} id={mentor.id} size="sm" />

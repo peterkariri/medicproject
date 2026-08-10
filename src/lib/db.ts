@@ -1,9 +1,12 @@
 import * as seed from './seed';
+import * as analyticsSource from './analytics';
 import { computeHealth } from './health';
+import { safeJoinUrl } from './meeting-links';
 import { nextId, store, resetStore } from './data/store';
 import {
   persistDelete,
   persistInsert,
+  persistInsertTolerant,
   persistUpdate,
   persistUpdateMany,
 } from './data/persist';
@@ -86,8 +89,21 @@ export async function createPerson(input: {
   return person;
 }
 
-export const getIdentityFor = (role: Role): Person =>
-  requirePerson(seed.roleIdentity[role]);
+/**
+ * The profile an admin sees when previewing another console.
+ *
+ * Prefers the well-known demo profile for the role, but falls back to any
+ * person holding it: the preferred row is a seeded id, and once a deployment is
+ * running on real data there is no guarantee it still exists. Throwing here
+ * would take down every page for the impersonating admin.
+ */
+export function getIdentityFor(role: Role): Person {
+  return (
+    getPerson(seed.roleIdentity[role]) ??
+    getPeopleByRole(role)[0] ??
+    requirePerson(seed.roleIdentity[role])
+  );
+}
 
 /* -------------------------------------------------------------------------- */
 /* Mentorships                                                                 */
@@ -155,6 +171,7 @@ export const getInterventions = () => store.interventions;
 /* -------------------------------------------------------------------------- */
 
 export const getMeetings = () => store.meetings;
+export const getMeeting = (id: string) => store.meetings.find((m) => m.id === id);
 
 export function getUpcomingMeetings(mentorshipIds: string[], limit = 5): Meeting[] {
   const now = Date.now();
@@ -174,6 +191,7 @@ export async function scheduleMeeting(input: {
   title: string;
   startsAt: string;
   durationMin?: number;
+  joinUrl?: string | null;
 }): Promise<Meeting | null> {
   if (!getMentorship(input.mentorshipId)) return null;
   const meeting: Meeting = {
@@ -184,9 +202,17 @@ export async function scheduleMeeting(input: {
     durationMin: input.durationMin ?? 30,
     status: 'scheduled',
     modality: 'video',
+    // Never store an unvalidated link: it is rendered as an href, so a
+    // `javascript:` value would be stored XSS.
+    joinUrl: safeJoinUrl(input.joinUrl),
   };
   store.meetings.push(meeting);
-  await persistInsert(TABLES.meetings, meeting);
+
+  // `joinUrl` arrived with a migration, so tolerate a database that has not had
+  // it applied yet: the session is still scheduled, just without the link.
+  const { dropped } = await persistInsertTolerant(TABLES.meetings, meeting, ['joinUrl']);
+  if (dropped.length) meeting.joinUrl = null;
+
   return meeting;
 }
 
@@ -572,6 +598,8 @@ export async function markThreadRead(mentorshipId: string, personId: string) {
 export const getCalls = (mentorshipId?: string) =>
   mentorshipId ? store.calls.filter((c) => c.mentorshipId === mentorshipId) : store.calls;
 
+export const getCall = (callId: string) => store.calls.find((c) => c.id === callId);
+
 export async function startCall(
   mentorshipId: string,
   startedBy: string,
@@ -827,17 +855,48 @@ export function search(query: string, limit = 24): SearchHit[] {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Analytics passthrough                                                       */
+/* Analytics                                                                   */
 /* -------------------------------------------------------------------------- */
 
+export {
+  cohortOutcomeSeries,
+  engagementSeries,
+  mauSeries,
+  mentorHoursSeries,
+  platformStats,
+  programmeStats,
+  specialtyDistribution,
+} from './analytics';
+
+/**
+ * Every series and aggregate the consoles render, computed on access from the
+ * rows `hydrate()` loaded out of Postgres.
+ *
+ * These are getters rather than plain values because the module is evaluated
+ * once per worker while the store is refilled on every request — a snapshot
+ * taken at import time would freeze the first request's numbers for the life of
+ * the instance. `mentorHoursSeries` is not here: it is per-mentor, so callers
+ * import it directly and pass an id.
+ */
 export const analytics = {
-  engagementSeries: seed.engagementSeries,
-  mentorHoursSeries: seed.mentorHoursSeries,
-  mauSeries: seed.mauSeries,
-  cohortOutcomeSeries: seed.cohortOutcomeSeries,
-  specialtyDistribution: seed.specialtyDistribution,
-  platformStats: seed.platformStats,
-  programmeStats: seed.programmeStats,
+  get engagementSeries() {
+    return analyticsSource.engagementSeries();
+  },
+  get mauSeries() {
+    return analyticsSource.mauSeries();
+  },
+  get cohortOutcomeSeries() {
+    return analyticsSource.cohortOutcomeSeries();
+  },
+  get specialtyDistribution() {
+    return analyticsSource.specialtyDistribution();
+  },
+  get platformStats() {
+    return analyticsSource.platformStats();
+  },
+  get programmeStats() {
+    return analyticsSource.programmeStats();
+  },
 };
 
 /** Live counts derived from the store rather than hard-coded. */

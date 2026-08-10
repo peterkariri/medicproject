@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import * as seed from '../seed';
 import type {
   ArchiveEntry,
@@ -130,18 +131,86 @@ function resolveStore(): Store {
   return existing;
 }
 
-export const store: Store = resolveStore();
+/** The process-wide fallback: seeded data, and what tests and scripts use. */
+const baseStore: Store = resolveStore();
+
+/**
+ * Per-request isolation.
+ *
+ * `hydrate()` replaces whole collections, and route handlers mutate them. With
+ * a single module-level object that is a data race the moment two requests
+ * overlap: request A's hydrate swaps `store.messages` out from under request
+ * B mid-render, and a write made by B can be discarded by A's refetch. On a
+ * serverless host with one instance per concurrent request that mostly hides;
+ * on a long-lived Node server under real traffic it does not.
+ *
+ * Each request now runs inside `runWithStore()`, which gives it its own Store
+ * object. `store` below is a proxy that resolves to whichever store belongs to
+ * the currently executing request — so the ~900 lines of `db.ts` that read
+ * `store.people` keep working untouched, and anything outside a request (tests,
+ * seed scripts) transparently gets the process-wide one.
+ */
+interface RequestScope {
+  store: Store;
+  /** Collections already fetched during this request. */
+  loaded: Set<keyof Store>;
+}
+
+const requestScope = new AsyncLocalStorage<RequestScope>();
+
+const activeStore = (): Store => requestScope.getStore()?.store ?? baseStore;
+
+/** Runs `fn` with a store private to this request. */
+export function runWithStore<T>(fn: () => Promise<T>): Promise<T> {
+  // Starts from the seeded shape; `hydrate()` then fills it from Postgres.
+  return requestScope.run({ store: createStore(), loaded: new Set() }, fn);
+}
+
+/** True when the caller is inside a request-scoped store. */
+export const hasRequestStore = () => requestScope.getStore() !== undefined;
+
+/**
+ * Narrows a hydration request to the collections this request has not fetched
+ * yet, and records them as fetched.
+ *
+ * A handler routinely guards twice — once for the session, once for the record
+ * — and each guard hydrates. Without this, `/api/messages` paid for its three
+ * tables twice over. Outside a request scope nothing is remembered, so tests
+ * and scripts always get a fresh read.
+ */
+export function claimUnloaded(collections: (keyof Store)[]): (keyof Store)[] {
+  const scope = requestScope.getStore();
+  if (!scope) return collections;
+
+  const pending = collections.filter((name) => !scope.loaded.has(name));
+  pending.forEach((name) => scope.loaded.add(name));
+  return pending;
+}
+
+export const store: Store = new Proxy({} as Store, {
+  get: (_target, key) => activeStore()[key as keyof Store],
+  set: (_target, key, value) => {
+    Object.assign(activeStore(), { [key as string]: value });
+    return true;
+  },
+  has: (_target, key) => key in activeStore(),
+  ownKeys: () => Reflect.ownKeys(activeStore()),
+  getOwnPropertyDescriptor: (_target, key) =>
+    Reflect.getOwnPropertyDescriptor(activeStore(), key),
+});
 
 /** Replaces one collection wholesale — used by `hydrate()`. */
 export function setCollection<K extends keyof Store>(key: K, rows: Store[K]) {
-  store[key] = rows;
+  activeStore()[key] = rows;
 }
 
 export const nextId = (prefix: string) =>
   `${prefix}-${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-4)}`;
 
-/** Test-only: restores the seeded state. */
+/** Test-only: restores the seeded state on whichever store is active. */
 export function resetStore() {
-  globalStore.__ghmpStore = createStore();
-  Object.assign(store, globalStore.__ghmpStore);
+  const fresh = createStore();
+  const target = activeStore();
+  if (target === baseStore) globalStore.__ghmpStore = target;
+  Object.assign(target, fresh);
 }

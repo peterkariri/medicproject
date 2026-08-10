@@ -16,10 +16,21 @@ const GLOW: Record<StatTone, string> = {
   error: 'bg-error-container/50',
 };
 
+/**
+ * A note on the `-fixed` palette.
+ *
+ * `on-*-fixed` and `on-*-fixed-variant` are *fixed* dark inks: they do not flip
+ * with the theme. They are only legible on a *fully opaque* `*-fixed`
+ * background, which stays light in both themes. Put them on a translucent one
+ * — `bg-primary-fixed/20` and friends — and in dark mode the background
+ * composites down toward the dark surface underneath while the ink stays dark,
+ * which measured at 1.1:1 here. Anything drawn on a translucent surface uses an
+ * adaptive token instead.
+ */
 const ICON_CHIP: Record<StatTone, string> = {
   neutral: 'bg-surface-container-high text-on-surface-variant',
   success: 'bg-secondary-container/30 text-secondary',
-  info: 'bg-tertiary-fixed/60 text-on-tertiary-fixed-variant',
+  info: 'bg-tertiary-fixed/60 text-on-surface-variant',
   error: 'bg-error-container text-error',
 };
 
@@ -97,7 +108,7 @@ export function StatTile({
               className={cn(
                 'mt-2 inline-flex w-fit items-center gap-1 rounded-md px-2 py-1 text-label-sm',
                 tone === 'success' && 'bg-secondary-container/20 text-on-secondary-container',
-                tone === 'info' && 'bg-tertiary-fixed/30 text-on-tertiary-fixed-variant',
+                tone === 'info' && 'bg-tertiary-fixed/30 text-on-surface-variant',
                 tone === 'neutral' && 'bg-surface-container-high text-on-surface-variant',
                 tone === 'error' && 'bg-error-container text-on-error-container',
               )}

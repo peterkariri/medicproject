@@ -63,9 +63,38 @@ function transporter(): { transport: Transporter; kind: 'gmail' | 'smtp' } | nul
 
 export const mailerConfigured = () => transporter() !== null;
 
+const LOOKS_LIKE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/**
+ * Resolves the From header.
+ *
+ * `SMTP_USER` is only a usable fallback when the provider's username *is* the
+ * mailbox, which is true for Gmail and most classic SMTP hosts. It is not true
+ * for the API-key-style providers: on Resend the username is the literal string
+ * `resend`, on Postmark it is a server token, on SES it is an IAM key id. Using
+ * those verbatim produces `GHMP Career Intelligence <resend>`, which every
+ * server rejects with an opaque "invalid sender" error that looks nothing like
+ * a configuration mistake.
+ *
+ * So the fallback is only taken when it actually parses as an address, and
+ * otherwise we say plainly what is missing.
+ */
 function fromAddress(): string {
-  const address = process.env.MAIL_FROM ?? process.env.GMAIL_USER ?? process.env.SMTP_USER;
-  return address ? `GHMP Career Intelligence <${address}>` : 'GHMP Career Intelligence';
+  const explicit = process.env.MAIL_FROM?.trim();
+  if (explicit) return `GHMP Career Intelligence <${explicit}>`;
+
+  const inferred = (process.env.GMAIL_USER ?? process.env.SMTP_USER)?.trim();
+  if (inferred && LOOKS_LIKE_EMAIL.test(inferred)) {
+    return `GHMP Career Intelligence <${inferred}>`;
+  }
+
+  if (inferred) {
+    console.warn(
+      `[mailer] SMTP_USER ("${inferred}") is not an email address, so it cannot be the sender. ` +
+        'Set MAIL_FROM to an address on a domain you have verified with your provider.',
+    );
+  }
+  return 'GHMP Career Intelligence';
 }
 
 export async function sendMail(message: MailMessage): Promise<DeliveryResult> {

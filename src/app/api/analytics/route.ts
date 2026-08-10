@@ -1,10 +1,16 @@
 import { ok } from '@/lib/api';
 import { guard } from '@/lib/api-auth';
 import { analytics, getInstitution, programmeSnapshot } from '@/lib/db';
+import { withStore } from '@/lib/api-scope';
 
-/** GET /api/analytics?institutionId=… — every chart series the app renders. */
-export async function GET(request: Request) {
-  const auth = await guard();
+/**
+ * GET /api/analytics?institutionId=… — every chart series the app renders.
+ *
+ * Programme-wide aggregates and the institution breakdown are oversight data,
+ * not something an individual mentee or mentor is entitled to.
+ */
+export const GET = withStore(async (request: Request) => {
+  const auth = await guard('programme.view');
   if (!auth.ok) return auth.response;
 
   const url = new URL(request.url);
@@ -15,4 +21,4 @@ export async function GET(request: Request) {
     snapshot: programmeSnapshot(),
     institution: institutionId ? (getInstitution(institutionId) ?? null) : null,
   });
-}
+});

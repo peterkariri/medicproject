@@ -97,7 +97,10 @@ create table meetings (
   "startsAt"     timestamptz not null,
   "durationMin"  integer not null default 30,
   status         text not null check (status in ('scheduled','completed','cancelled')),
-  modality       text not null check (modality in ('video','in-person'))
+  modality       text not null check (modality in ('video','in-person')),
+  -- External conferencing link (Google Meet, Zoom, Teams). Validated against an
+  -- allow-list of hosts in the application before it is ever stored.
+  "joinUrl"      text
 );
 
 create index meetings_mentorship_idx on meetings("mentorshipId");

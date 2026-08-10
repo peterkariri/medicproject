@@ -8,28 +8,35 @@ import { Chip, HealthChip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/Feedback';
 import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { getMentorship, getMessages, getPerson, markThreadRead } from '@/lib/db';
+import { getMentorship, getPerson, markThreadRead } from '@/lib/db';
 import { formatDateTime } from '@/lib/format';
 import { computeHealth } from '@/lib/health';
 import { cn } from '@/lib/cn';
+import { canReadPrivate, isParticipant } from '@/lib/auth/access';
 import { getSession } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Conversation' };
 
 export default async function ThreadPage({ params }: { params: Promise<{ id: string }> }) {
-  const { user } = await getSession();
+  const { user, role } = await getSession();
   const { id } = await params;
 
   const mentorship = getMentorship(id);
   if (!mentorship) notFound();
 
+  // A thread is private to the pairing. This page used to fall back to showing
+  // the messages to non-participants, which let anyone signed in read any
+  // conversation by guessing the URL. `notFound()` rather than a 403 so the
+  // page cannot be used to confirm which ids are real.
+  if (!canReadPrivate({ role, user }, mentorship)) notFound();
+
   const counterpart = getPerson(
     mentorship.mentorId === user.id ? mentorship.menteeId : mentorship.mentorId,
   );
-  const participant = mentorship.mentorId === user.id || mentorship.menteeId === user.id;
+  const participant = isParticipant(mentorship, user.id);
 
   // Opening your own thread clears its unread badge.
-  const messages = participant ? await markThreadRead(id, user.id) : getMessages(id);
+  const messages = await markThreadRead(id, user.id);
   const health = computeHealth(mentorship);
 
   return (

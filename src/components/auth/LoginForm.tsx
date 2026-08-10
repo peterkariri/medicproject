@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/Icon';
 import { api, ApiError } from '@/lib/api-client';
-import { ROLE_HOME } from '@/lib/roles';
+import { safeNextPath } from '@/lib/roles';
 import type { Role } from '@/lib/types';
 import { CodeStep, type Challenge } from './CodeStep';
 
@@ -26,7 +26,7 @@ export function LoginForm({ next, demoEmail }: { next?: string; demoEmail?: stri
   const router = useRouter();
 
   function land(role: Role) {
-    router.push(next && next.startsWith('/') ? next : ROLE_HOME[role]);
+    router.push(safeNextPath(next, role));
     router.refresh();
   }
 

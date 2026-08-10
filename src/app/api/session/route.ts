@@ -2,9 +2,10 @@ import { badRequest, ok, readJson } from '@/lib/api';
 import { guard } from '@/lib/api-auth';
 import { setViewAs } from '@/lib/auth/store';
 import { isRole } from '@/lib/roles';
+import { withStore } from '@/lib/api-scope';
 
 /** GET /api/session — who am I, and which console am I looking at. */
-export async function GET() {
+export const GET = withStore(async () => {
   const auth = await guard();
   if (!auth.ok) return auth.response;
 
@@ -22,7 +23,7 @@ export async function GET() {
       lastLoginAt: account.lastLoginAt,
     },
   });
-}
+});
 
 /**
  * PUT /api/session — admin-only console preview.
@@ -31,7 +32,7 @@ export async function GET() {
  * console, the underlying account never changes, and `{ role: null }` returns
  * the admin to their own console.
  */
-export async function PUT(request: Request) {
+export const PUT = withStore(async (request: Request) => {
   const auth = await guard('impersonate');
   if (!auth.ok) return auth.response;
 
@@ -46,4 +47,4 @@ export async function PUT(request: Request) {
   if (!session) return badRequest('That session has expired. Sign in again.');
 
   return ok({ role: session.viewAs ?? auth.auth.account.role, viewAs: session.viewAs });
-}
+});

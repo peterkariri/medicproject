@@ -165,11 +165,35 @@ resend cooldown, single-use.
   at a server-side session record, so sign-out and password changes revoke
   access immediately.
 - **Middleware** — `src/middleware.ts` keeps anonymous traffic out of the app.
-- **Policy** — `src/lib/auth/policy.ts` is the single table mapping roles to
-  permissions and routes. It backs the page guards (`requireRole`) and the API
-  guards (`guard('permission')`).
+- **Rate limiting** — `src/lib/auth/rate-limit.ts` caps attempts per caller on
+  every unauthenticated endpoint. Account lockout only protects one account at a
+  time; this is what stops password spraying, signup flooding and mail-bombing a
+  third party through the reset endpoint. It is an in-memory fixed window, so
+  across horizontally scaled instances the effective limit is `limit ×
+  instances` — move the counter to Redis when the deployment spans instances.
+- **Policy (role)** — `src/lib/auth/policy.ts` is the single table mapping roles
+  to permissions and routes. It backs the page guards (`requireRole`) and the
+  API guards (`guard('permission')`).
+- **Access (record)** — `src/lib/auth/access.ts` answers the separate question
+  of *which records* a caller may touch. Role permissions alone are not enough:
+  they say a mentee may read messages, not *whose*. Any route taking a
+  mentorship, workspace or message id must go through `guardMentorship()`.
+
+  Two levels, because oversight is not the same right as being in the room:
+
+  | Level | Who | Sees |
+  | --- | --- | --- |
+  | `participant` | the mentor and mentee of that pairing | message bodies, shared notes, agenda, action items, session room, calendar invite |
+  | `oversight` | coordinator, institution, admin | pairing metadata only — health, cadence, risk — so at-risk pairs can be triaged |
+
+  A coordinator does not need to read a resident's private messages to see that
+  a pairing has gone quiet, so they cannot. Denied and non-existent records both
+  answer `404`, so the endpoints cannot be used to enumerate real ids.
 - **Admin preview** — admins can view another console (`View as` in the account
   menu). The underlying account never changes and a banner stays on screen.
+- **Headers** — CSP, HSTS, `X-Frame-Options`, `Referrer-Policy` and
+  `Permissions-Policy` are set in `next.config.mjs` so they apply to SSR
+  responses and API routes, not only to CDN-served static assets.
 
 | Route | Roles |
 | --- | --- |
@@ -199,6 +223,42 @@ everywhere.
 | Start a recruitment campaign | Records a target that stays on the coordinator console |
 | Export report / CV | Downloads a CSV generated from live state |
 | File a support request | Creates a ticket visible on the support page |
+| Add a session to a calendar | Google Calendar template link, or an `.ics` invite with a 30-minute reminder |
+
+### Sessions, calendars and video — what is and is not integrated
+
+Being precise about this, because the names are easy to over-claim:
+
+- **Calendar reminders — working, no setup.** Every scheduled session offers
+  *Add to Google Calendar* (Google's own public event-template URL) and
+  *Download invite* (`/api/meetings/[id]/calendar`, a real RFC 5545 VEVENT with
+  a `VALARM`). The reminder is then owned by the user's own calendar, which is
+  why this needs no Google account access, no OAuth consent screen and no API
+  key. The `.ics` is participant-only.
+- **Video calls — two separate things.** A session can carry an external
+  `joinUrl` (Google Meet, Zoom, Teams, Whereby, Webex); the workspace and
+  dashboard render a *Join* button for it. The link is validated server-side
+  against an allow-list of hosts and `https` before it is stored, because it is
+  rendered as an `href` — a `javascript:` value would otherwise be stored XSS,
+  and an arbitrary host would be a phishing link inside a genuine invite.
+
+  Separately, `/workspace/[id]/call` is an **in-app session room with no media
+  server behind it**. It does not carry audio or video. What it is for is the
+  bookkeeping: opening it records a session and ending it books that session
+  against the plan, completes the scheduled meeting and moves the health score.
+  For an actual call, attach a `joinUrl`.
+- **Not built:** two-way Google Calendar sync — reading a mentor's availability,
+  writing events server-side, auto-creating a Meet conference per session. That
+  needs a Google Cloud project, an OAuth client and a verified consent screen.
+
+### The AI Coach
+
+`src/lib/ai-coach.ts` answers from live platform state, not a language model.
+Intents are **scored** (best match wins) rather than tried in list order, which
+is what stopped `/short/` claiming "what should I do" and `/down/` claiming
+"download my CV". It cannot hallucinate a figure, works offline and costs
+nothing to run — which matters in a clinical product. `answer()` is the seam if
+an LLM-backed provider is ever wanted behind it.
 
 ---
 
@@ -210,7 +270,8 @@ npm run build      # production build
 npm start          # serve the production build
 npm run lint       # eslint
 npm run typecheck  # tsc --noEmit
-npm test           # vitest (health, matching, store, auth, collaboration)
+npm test           # vitest — health, matching, store, auth, collaboration,
+                   #   access control, rate limiting, AI coach, calendar links
 npm run db:seed    # load the demo programme into Supabase
 npm run db:reset   # wipe, then reload it
 ```
@@ -249,5 +310,80 @@ src/
 fine for local exploration, but accounts created through sign-up vanish on
 restart. Only those two modules plus `src/lib/data/` talk to storage.
 
-Design tokens come from `medic/clinical_precision/DESIGN.md` and are mirrored
-one-for-one in `tailwind.config.ts` and `globals.css`.
+**Design language.** Structure, spacing and type scale come from
+`medic/clinical_precision/DESIGN.md`, mirrored in `tailwind.config.ts` and
+`globals.css`. The hues and typefaces are matched to
+[globalhealthlearning.org](https://globalhealthlearning.org) so the platform
+reads as part of the same family:
+
+| Token | Value | Role |
+| --- | --- | --- |
+| `primary` | `#0D267E` | deep brand navy — headings, filled surfaces |
+| `primary-container` | `#043464` | deeper navy |
+| `tertiary` | `#3F6AF7` | action blue — calls to action |
+| `on-surface` | `#191919` | body text |
+| `on-surface-variant` | `#525A65` | muted text — GHLC's `#69727D` darkened to clear 4.5:1 |
+| body / UI | Mulish | |
+| headings, buttons | Montserrat | |
+
+Two constraints worth keeping:
+
+- **Only the design language is shared.** The GHLC logo, wordmark and
+  organisation name are that organisation's marks. This platform ships under
+  its own name and does not reproduce them — matching palette and type gives
+  the family resemblance without presenting the app as an official GHLC
+  property.
+- **Dark mode cannot take the brand navy directly.** At `#0D267E` it fails
+  contrast as text on a dark surface, so the dark ramp keeps the tuned
+  lightness of the original palette and shifts only the hue toward the brand
+  blue.
+
+**Theming caveat.** The `on-*-fixed` and `on-*-fixed-variant` inks do **not**
+flip with the theme. They are legible only on a *fully opaque* `*-fixed`
+background. On a translucent one (`bg-primary-fixed/20`) the background
+composites toward the dark surface underneath in dark mode while the ink stays
+dark — that combination measured 1.1:1 against a 4.5:1 requirement. The same
+trap applies to `on-primary-container` used on `bg-primary-container/20`. Use an
+adaptive token (`text-on-surface-variant`, `text-primary`) on any translucent
+surface.
+
+---
+
+## Scaling
+
+Where this actually stands, rather than a number.
+
+**Per-request cost is dominated by the round trip to Postgres.** Measured
+against a remote Supabase region, one trivial query is ~300ms and twelve
+parallel ones ~1.1s — the count barely matters because they run concurrently.
+Deploying the app in the same region as the database is worth more than any
+query tuning in this repo.
+
+What has been done:
+
+- **Scoped hydration.** Routes declare the collections they read
+  (`hydrate(SETS.messaging)`) instead of pulling all twenty-four tables. This
+  barely moves latency; what it cuts is *database load* — 3 queries per request
+  instead of 24 is an eight-fold reduction in QPS against Postgres, which is
+  what saturates first as the user count grows.
+- **Row caps.** Every collection has an explicit `limit`. This is the real
+  scaling fix: an unbounded `select *` returns a payload that grows with the
+  size of the *platform* rather than the request — fine at fifty pairings,
+  fatal at fifty thousand.
+- **Request-scoped store.** Each request runs inside `withStore()`
+  (`AsyncLocalStorage`), so a concurrent request's `hydrate()` can no longer
+  swap collections out from under a handler mid-render. It also lets repeated
+  guards in one handler fetch each collection once.
+- **Indexes** for every ordered, row-capped read
+  (`supabase/migrations/20260810120000_*.sql`).
+- **Partial-failure tolerance.** One flaky table read no longer 500s the page;
+  that collection keeps its seeded shape and the request completes. Only a
+  total failure throws.
+
+The remaining structural limit, stated plainly: reads are scoped by *table* and
+capped by *row count*, but not by *user*. A mentee's dashboard still loads up to
+5,000 people rather than the handful their own pairing touches. That is fine
+into the low tens of thousands of accounts. Going beyond that means pushing the
+filters into the query (`.eq('menteeId', me)`), which makes the `db.ts`
+accessors async — a change of a different size. The row caps above are what
+ensure that day arrives as a planned refactor rather than an outage.

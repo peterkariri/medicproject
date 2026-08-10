@@ -25,7 +25,7 @@ export function Card({ children, tone = 'surface', className, as, interactive }:
         tone === 'surface' && 'surface-1 shadow-sm',
         tone === 'glass' && 'glass-panel shadow-sm',
         tone === 'plain' && 'bg-surface-container-lowest border border-outline-variant/40',
-        interactive && 'transition-shadow hover:shadow-md',
+        interactive && 'lift cursor-pointer hover:border-primary/30 hover:shadow-md',
         className,
       )}
     >
@@ -61,8 +61,17 @@ export function CardHeader({
             size === 'md' ? 'text-headline-md' : 'text-body-lg font-semibold',
           )}
         >
-          {icon && <Icon name={icon} className="text-outline" size={size === 'md' ? 24 : 20} />}
-          <span className="truncate">{title}</span>
+          {icon && (
+            <Icon
+              name={icon}
+              className="shrink-0 text-outline"
+              size={size === 'md' ? 24 : 20}
+            />
+          )}
+          {/* Wraps rather than truncates: card titles are short, and clipping
+              "Career Roadmap" to "Career Road…" in a narrow column reads as a
+              bug. Two lines is the ceiling. */}
+          <span className="line-clamp-2 min-w-0">{title}</span>
         </h3>
         {subtitle && <p className="mt-1 text-label-sm text-on-surface-variant">{subtitle}</p>}
       </div>

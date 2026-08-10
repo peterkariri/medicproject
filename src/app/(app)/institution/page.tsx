@@ -8,7 +8,13 @@ import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ProgressRing } from '@/components/ui/ProgressRing';
 import { StatTile } from '@/components/ui/StatTile';
-import { analytics, getInstitution, getInstitutions, programmeSnapshot } from '@/lib/db';
+import {
+  analytics,
+  cohortOutcomeSeries,
+  getInstitution,
+  getInstitutions,
+  programmeSnapshot,
+} from '@/lib/db';
 import { getSession } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Institution' };
@@ -77,7 +83,7 @@ export default async function InstitutionPage() {
             subtitle="Programme completion rate by graduating cohort"
           />
           <AreaChart
-            data={analytics.cohortOutcomeSeries}
+            data={cohortOutcomeSeries(institution.id)}
             ariaLabel="Programme completion by cohort"
             valueFormatter={(v) => `${v}%`}
             height={220}

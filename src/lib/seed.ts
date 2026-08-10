@@ -16,7 +16,6 @@ import type {
   Person,
   Publication,
   ResearchProject,
-  SeriesPoint,
   SupportArticle,
   Workspace,
 } from './types';
@@ -1473,80 +1472,3 @@ export const insights: Insight[] = [
     dismissed: false,
   },
 ];
-
-/* -------------------------------------------------------------------------- */
-/* Analytics                                                                   */
-/* -------------------------------------------------------------------------- */
-
-/** Coordinator engagement: sessions vs messages. */
-export const engagementSeries: SeriesPoint[] = [
-  { label: 'Jan', value: 4000, secondary: 2000 },
-  { label: 'Feb', value: 4500, secondary: 3000 },
-  { label: 'Mar', value: 3500, secondary: 2500 },
-  { label: 'Apr', value: 6000, secondary: 4000 },
-  { label: 'May', value: 5500, secondary: 5000 },
-  { label: 'Jun', value: 7500, secondary: 6500 },
-];
-
-/** Mentor hours contributed, year to date. */
-export const mentorHoursSeries: SeriesPoint[] = [
-  { label: 'Jan', value: 18 },
-  { label: 'Mar', value: 22 },
-  { label: 'May', value: 12 },
-  { label: 'Jul', value: 34 },
-  { label: 'Sep', value: 26 },
-  { label: 'Nov', value: 40 },
-];
-
-/** Admin monthly active users, in thousands. */
-export const mauSeries: SeriesPoint[] = [
-  { label: 'Jan', value: 12.4 },
-  { label: 'Feb', value: 13.1 },
-  { label: 'Mar', value: 14.0 },
-  { label: 'Apr', value: 15.6 },
-  { label: 'May', value: 16.9 },
-  { label: 'Jun', value: 18.2 },
-];
-
-/** Institution cohort outcomes. */
-export const cohortOutcomeSeries: SeriesPoint[] = [
-  { label: '2020', value: 91.2 },
-  { label: '2021', value: 92.0 },
-  { label: '2022', value: 92.4 },
-  { label: '2023', value: 93.6 },
-  { label: '2024', value: 94.8 },
-];
-
-export const specialtyDistribution = [
-  { label: 'Internal Medicine', value: 32, tone: 'primary' as const, highNeed: false },
-  { label: 'Surgery (General)', value: 24, tone: 'info' as const, highNeed: false },
-  { label: 'Pediatrics', value: 18, tone: 'secondary' as const, highNeed: false },
-  { label: 'Psychiatry', value: 17, tone: 'outline' as const, highNeed: false },
-  { label: 'Neurology', value: 9, tone: 'error' as const, highNeed: true },
-];
-
-/** Platform-wide aggregates shown on the admin console. */
-export const platformStats = {
-  totalUsers: 24592,
-  mentors: 8230,
-  mentees: 15102,
-  admins: 1260,
-  activeInstitutions: 483,
-  hospitals: 312,
-  medSchools: 171,
-  institutionGrowthQuarter: 12,
-  mau: 18200,
-  mauGrowth: 4.2,
-  uptime: 99.98,
-  medianMatchTimeHours: 31,
-  openIncidents: 0,
-  storageUsedTb: 42.6,
-};
-
-/** Coordinator programme-level aggregates. */
-export const programmeStats = {
-  totalMentors: 1492,
-  mentorGrowthMonth: 12,
-  activeMentorships: 3845,
-  engagementRate: 89,
-};

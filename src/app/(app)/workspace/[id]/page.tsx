@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ActionItemsPanel } from '@/components/workspace/ActionItemsPanel';
 import { AgendaPanel } from '@/components/workspace/AgendaPanel';
+import { SessionActions } from '@/components/workspace/SessionActions';
 import { SharedNotes } from '@/components/workspace/SharedNotes';
 import { AvatarGroup } from '@/components/ui/Avatar';
 import { LinkButton } from '@/components/ui/Button';
@@ -14,6 +15,8 @@ import { ProgressRing } from '@/components/ui/ProgressRing';
 import { getMentorship, getPerson, getUpcomingMeetings, getWorkspace } from '@/lib/db';
 import { formatDate, formatDateTime, relativeTime } from '@/lib/format';
 import { computeHealth } from '@/lib/health';
+import { canReadPrivate } from '@/lib/auth/access';
+import { getSession } from '@/lib/session';
 import type { FileKind, Person } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Meeting Workspace' };
@@ -26,10 +29,16 @@ const FILE_ICON: Record<FileKind, IconName> = {
 };
 
 export default async function WorkspacePage({ params }: { params: Promise<{ id: string }> }) {
+  const { user, role } = await getSession();
   const { id } = await params;
   const mentorship = getMentorship(id);
   const workspace = getWorkspace(id);
   if (!mentorship || !workspace) notFound();
+
+  // Shared notes, agenda and uploaded files belong to the pair. This page had
+  // no ownership check at all, so any signed-in user could read any workspace
+  // by URL.
+  if (!canReadPrivate({ role, user }, mentorship)) notFound();
 
   const mentor = getPerson(mentorship.mentorId);
   const mentee = getPerson(mentorship.menteeId);
@@ -148,6 +157,13 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
               title="Next Session Agenda"
               subtitle={nextMeeting ? formatDateTime(nextMeeting.startsAt) : 'Nothing scheduled yet'}
             />
+            {nextMeeting && (
+              <SessionActions
+                meeting={nextMeeting}
+                track={mentorship.track}
+                className="mb-5 border-b border-outline-variant/20 pb-5"
+              />
+            )}
             <AgendaPanel mentorshipId={mentorship.id} items={workspace.agenda} />
           </Card>
 

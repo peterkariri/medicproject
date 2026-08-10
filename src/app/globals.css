@@ -3,139 +3,178 @@
 @tailwind utilities;
 
 /* ------------------------------------------------------------------------- */
-/* Design tokens — Clinical Precision                                        */
-/* Light values are taken verbatim from medic/clinical_precision/DESIGN.md.   */
-/* `primary` uses the documented brand navy #0F172A.                          */
+/* Design tokens — Clinical Precision, toned to the Global Health palette     */
+/*                                                                           */
+/* Structure and scale still come from medic/clinical_precision/DESIGN.md.    */
+/* The hues are matched to globalhealthlearning.org so this platform reads as */
+/* part of the same family:                                                   */
+/*                                                                           */
+/*   #0D267E  deep brand navy — primary, headings, filled surfaces           */
+/*   #043464  secondary navy — deeper headings                               */
+/*   #3F6AF7  action blue — calls to action                                  */
+/*   #191919  body text                                                       */
+/*   #69727D  muted text                                                      */
+/*                                                                           */
+/* Only the design language is shared. The GHLC logo, wordmark and name are   */
+/* that organisation's marks and are deliberately not reproduced here.        */
+/*                                                                           */
+/* Dark mode cannot take the brand navy directly — at #0D267E it fails        */
+/* contrast as text on a dark surface. It keeps the tuned lightness of the    */
+/* original ramp and shifts only the hue toward the brand blue.               */
 /* ------------------------------------------------------------------------- */
 
 :root {
-  --surface: 252 248 250;
-  --surface-dim: 220 217 219;
-  --surface-bright: 252 248 250;
+  --surface: 255 255 255;
+  --surface-dim: 224 227 233;
+  --surface-bright: 255 255 255;
   --surface-container-lowest: 255 255 255;
-  --surface-container-low: 246 243 245;
-  --surface-container: 240 237 239;
-  --surface-container-high: 234 231 233;
-  --surface-container-highest: 228 226 228;
-  --surface-variant: 228 226 228;
-  --on-surface: 27 27 29;
-  --on-surface-variant: 69 70 77;
+  --surface-container-low: 247 249 252;
+  --surface-container: 241 244 249;
+  --surface-container-high: 234 238 245;
+  --surface-container-highest: 226 231 240;
+  --surface-variant: 226 231 240;
+  --on-surface: 25 25 25;
+  /* GHLC's muted grey is #69727D, which measures ~4.2:1 on our tinted
+     containers — just under AA for small text. Same hue, darkened enough to
+     clear 4.5:1 everywhere it is used. */
+  --on-surface-variant: 82 90 101;
   --inverse-surface: 48 48 50;
   --inverse-on-surface: 243 240 242;
-  --outline: 118 119 125;
-  --outline-variant: 198 198 205;
-  --surface-tint: 86 94 116;
+  --outline: 118 126 137;
+  --outline-variant: 199 206 217;
+  --surface-tint: 13 38 126;
 
-  --primary: 15 23 42;
+  --primary: 13 38 126;
   --on-primary: 255 255 255;
-  --primary-container: 19 27 46;
-  --on-primary-container: 124 131 155;
-  --inverse-primary: 190 198 224;
+  --primary-container: 4 52 100;
+  --on-primary-container: 152 173 226;
+  --inverse-primary: 174 194 255;
 
   --secondary: 0 108 73;
   --on-secondary: 255 255 255;
   --secondary-container: 108 248 187;
   --on-secondary-container: 0 113 77;
 
-  --tertiary: 15 23 42;
+  /* The action blue: primary buttons and anything asking to be clicked. */
+  --tertiary: 63 106 247;
   --on-tertiary: 255 255 255;
-  --tertiary-container: 0 26 66;
-  --on-tertiary-container: 57 128 244;
+  --tertiary-container: 4 52 100;
+  --on-tertiary-container: 63 106 247;
 
   --error: 186 26 26;
   --on-error: 255 255 255;
   --error-container: 255 218 214;
   --on-error-container: 147 0 10;
 
-  --primary-fixed: 218 226 253;
-  --primary-fixed-dim: 190 198 224;
-  --on-primary-fixed: 19 27 46;
-  --on-primary-fixed-variant: 63 70 92;
+  --primary-fixed: 219 228 253;
+  --primary-fixed-dim: 186 201 240;
+  --on-primary-fixed: 13 38 126;
+  --on-primary-fixed-variant: 4 52 100;
   --secondary-fixed: 111 251 190;
   --secondary-fixed-dim: 78 222 163;
   --on-secondary-fixed: 0 33 19;
   --on-secondary-fixed-variant: 0 82 54;
-  --tertiary-fixed: 216 226 255;
-  --tertiary-fixed-dim: 173 198 255;
-  --on-tertiary-fixed: 0 26 66;
-  --on-tertiary-fixed-variant: 0 67 149;
+  --tertiary-fixed: 219 228 253;
+  --tertiary-fixed-dim: 174 194 255;
+  --on-tertiary-fixed: 4 52 100;
+  --on-tertiary-fixed-variant: 13 38 126;
 
-  --background: 252 248 250;
-  --on-background: 27 27 29;
+  --background: 255 255 255;
+  --on-background: 25 25 25;
 
   /* Extensions used across the mockups */
-  --card: 248 250 252;
-  --card-border: 226 232 240;
+  --card: 249 251 254;
+  --card-border: 224 230 240;
   --risk: 245 158 11;
   --risk-container: 255 244 229;
   --on-risk-container: 176 96 0;
-  --info: 59 130 246;
+  --info: 63 106 247;
   --success: 16 185 129;
 
   /* Glass + elevation */
   --glass-bg: 255 255 255;
   --glass-alpha: 0.8;
-  --glass-border: 226 232 240;
+  --glass-border: 224 230 240;
 }
 
 .dark {
-  --surface: 18 19 22;
-  --surface-dim: 18 19 22;
-  --surface-bright: 56 57 60;
-  --surface-container-lowest: 13 14 17;
-  --surface-container-low: 26 27 30;
-  --surface-container: 30 31 34;
-  --surface-container-high: 40 42 45;
-  --surface-container-highest: 51 52 56;
-  --surface-variant: 69 70 77;
-  --on-surface: 228 226 228;
-  --on-surface-variant: 198 198 205;
-  --inverse-surface: 228 226 228;
-  --inverse-on-surface: 48 48 50;
-  --outline: 144 145 154;
-  --outline-variant: 69 70 77;
-  --surface-tint: 190 198 224;
+  /* Surfaces carry a slight blue cast so the navy brand sits on them naturally
+     rather than looking dropped onto neutral grey. */
+  --surface: 16 18 24;
+  --surface-dim: 16 18 24;
+  --surface-bright: 54 58 68;
+  --surface-container-lowest: 11 13 18;
+  --surface-container-low: 24 27 34;
+  --surface-container: 28 32 40;
+  --surface-container-high: 38 43 53;
+  --surface-container-highest: 49 55 66;
+  --surface-variant: 66 72 84;
+  --on-surface: 228 230 235;
+  --on-surface-variant: 196 200 210;
+  --inverse-surface: 228 230 235;
+  --inverse-on-surface: 46 50 58;
+  --outline: 142 148 160;
+  --outline-variant: 66 72 84;
+  --surface-tint: 199 214 255;
 
-  --primary: 218 226 253;
-  --on-primary: 19 27 46;
-  --primary-container: 63 70 92;
-  --on-primary-container: 218 226 253;
-  --inverse-primary: 86 94 116;
+  /* Brand navy is unreadable as text on a dark surface, so dark mode keeps the
+     tuned lightness and moves only the hue toward #0D267E / #3F6AF7. */
+  --primary: 199 214 255;
+  --on-primary: 8 24 78;
+  --primary-container: 36 58 130;
+  --on-primary-container: 199 214 255;
+  --inverse-primary: 13 38 126;
 
   --secondary: 78 222 163;
   --on-secondary: 0 56 37;
   --secondary-container: 0 82 54;
   --on-secondary-container: 111 251 190;
 
-  --tertiary: 173 198 255;
-  --on-tertiary: 0 48 110;
-  --tertiary-container: 0 67 149;
-  --on-tertiary-container: 216 226 255;
+  --tertiary: 138 170 255;
+  --on-tertiary: 4 30 96;
+  --tertiary-container: 25 60 168;
+  --on-tertiary-container: 213 224 255;
 
   --error: 255 180 171;
   --on-error: 105 0 5;
   --error-container: 147 0 10;
   --on-error-container: 255 218 214;
 
-  --background: 18 19 22;
-  --on-background: 228 226 228;
+  --background: 16 18 24;
+  --on-background: 228 230 235;
 
-  --card: 22 24 28;
-  --card-border: 42 45 51;
+  --card: 21 24 32;
+  --card-border: 40 45 58;
   --risk: 251 191 36;
   --risk-container: 61 44 10;
   --on-risk-container: 252 211 77;
-  --info: 96 165 250;
+  --info: 138 170 255;
   --success: 52 211 153;
 
-  --glass-bg: 24 26 30;
+  --glass-bg: 22 26 34;
   --glass-alpha: 0.72;
-  --glass-border: 55 59 66;
+  --glass-border: 52 58 72;
 }
 
 @layer base {
   * {
     border-color: rgb(var(--outline-variant) / 0.3);
+  }
+
+  /*
+   * Montserrat for headings and buttons, Mulish for everything else — the
+   * split globalhealthlearning.org uses. Applied here on the elements rather
+   * than sprinkled through components, so a new heading inherits it for free.
+   */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  button {
+    font-family:
+      var(--font-montserrat), Montserrat, system-ui, sans-serif;
   }
 
   html {
@@ -224,6 +263,56 @@
 
   .pb-safe {
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  }
+
+  /*
+   * Staggered entrance for a group of cards.
+   *
+   * Pure CSS on purpose: the consoles are server components, and the marketing
+   * page's scroll-triggered `Reveal` would mean shipping an
+   * IntersectionObserver to every dashboard just to fade in content that is
+   * already above the fold. Applied to a container, each direct child settles
+   * 60ms after the one before it.
+   *
+   * The global `prefers-reduced-motion` rule collapses these to ~0s, and
+   * because the end state is the default (opacity 1, no offset) a browser that
+   * ignores the animation still shows everything.
+   */
+  .stagger-in > * {
+    animation: stagger-rise 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .stagger-in > *:nth-child(1) { animation-delay: 0ms; }
+  .stagger-in > *:nth-child(2) { animation-delay: 60ms; }
+  .stagger-in > *:nth-child(3) { animation-delay: 120ms; }
+  .stagger-in > *:nth-child(4) { animation-delay: 180ms; }
+  .stagger-in > *:nth-child(5) { animation-delay: 240ms; }
+  .stagger-in > *:nth-child(6) { animation-delay: 300ms; }
+  /* Anything past the sixth card arrives together — a longer ladder starts to
+     feel like the page is loading slowly rather than settling. */
+  .stagger-in > *:nth-child(n + 7) { animation-delay: 340ms; }
+
+  /* Lift used by interactive cards and tiles. */
+  .lift {
+    transition:
+      transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 200ms ease;
+  }
+
+  .lift:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes stagger-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

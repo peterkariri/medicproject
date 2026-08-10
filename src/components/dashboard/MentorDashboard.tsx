@@ -10,7 +10,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { ProgressBar } from '@/components/ui/ProgressRing';
 import { GoalQueue, type QueuedGoal } from './GoalQueue';
 import {
-  analytics,
+  mentorHoursSeries,
   getMentorshipsForMentor,
   getPendingGoalsForMentor,
   getPerson,
@@ -59,7 +59,7 @@ export function MentorDashboard({ user }: { user: Person }) {
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="stagger-in grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Impact score */}
         <Card className="relative overflow-hidden bg-primary text-on-primary lg:col-span-2">
           <div
@@ -170,7 +170,7 @@ export function MentorDashboard({ user }: { user: Person }) {
         )}
       </Card>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="stagger-in grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Upcoming sessions */}
         <Card>
           <CardHeader size="sm" icon="event" title="Upcoming Sessions" />
@@ -219,11 +219,11 @@ export function MentorDashboard({ user }: { user: Person }) {
             size="sm"
             icon="timer"
             title="Mentorship Hours"
-            subtitle="Year-to-date trajectory"
+            subtitle="Hours in session, rolling six months"
           />
           <AreaChart
-            data={analytics.mentorHoursSeries}
-            ariaLabel="Mentorship hours contributed year to date"
+            data={mentorHoursSeries(user.id)}
+            ariaLabel="Mentorship hours contributed, rolling six months"
             valueFormatter={(v) => `${v}h`}
             height={170}
           />

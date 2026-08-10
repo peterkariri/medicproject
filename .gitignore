@@ -10,3 +10,4 @@ coverage/
 
 # Local Claude Code settings
 .claude/settings.local.json
+netlify-env.txt

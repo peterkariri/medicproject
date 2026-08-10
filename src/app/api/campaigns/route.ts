@@ -2,20 +2,21 @@ import { badRequest, created, ok, readJson } from '@/lib/api';
 import { guard } from '@/lib/api-auth';
 import { closeCampaign, createCampaign, getCampaigns, getPerson } from '@/lib/db';
 import type { Specialty } from '@/lib/types';
+import { withStore } from '@/lib/api-scope';
 
 const decorate = (id: string) => getPerson(id)?.name ?? 'Programme office';
 
 /** GET /api/campaigns — recruitment drives opened from coordinator insights. */
-export async function GET() {
+export const GET = withStore(async () => {
   const auth = await guard('programme.view');
   if (!auth.ok) return auth.response;
 
   return ok({
     items: getCampaigns().map((c) => ({ ...c, createdByName: decorate(c.createdBy) })),
   });
-}
+});
 
-export async function POST(request: Request) {
+export const POST = withStore(async (request: Request) => {
   const auth = await guard('programme.intervene');
   if (!auth.ok) return auth.response;
 
@@ -37,9 +38,9 @@ export async function POST(request: Request) {
   });
 
   return created({ ...campaign, createdByName: decorate(campaign.createdBy) });
-}
+});
 
-export async function PATCH(request: Request) {
+export const PATCH = withStore(async (request: Request) => {
   const auth = await guard('programme.intervene');
   if (!auth.ok) return auth.response;
 
@@ -48,4 +49,4 @@ export async function PATCH(request: Request) {
 
   const campaign = await closeCampaign(body.id);
   return campaign ? ok(campaign) : badRequest('Unknown campaign.');
-}
+});
