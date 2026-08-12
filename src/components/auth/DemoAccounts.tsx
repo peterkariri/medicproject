@@ -35,10 +35,10 @@ export function DemoAccounts() {
         aria-expanded={open}
         className="flex w-full items-center justify-between gap-3 text-left"
       >
-        <span className="flex items-center gap-2 text-label-md font-semibold text-primary">
-          <Icon name="switch_account" size={18} />
-          Demo accounts
-        </span>
+        {/* The leading glyph was decoration; the label carries it on its own,
+            and the logged-out surface is deliberately icon-free. The chevron
+            below stays — it reports whether the panel is open. */}
+        <span className="text-label-md font-semibold text-primary">Demo accounts</span>
         <Icon
           name="expand_more"
           size={18}

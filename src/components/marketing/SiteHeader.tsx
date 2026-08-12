@@ -3,17 +3,25 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { LinkButton } from '@/components/ui/Button';
-import { Icon } from '@/components/ui/Icon';
-import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { cn } from '@/lib/cn';
+import { BrandMark } from './BrandMark';
+import { ThemeSwitch } from './ThemeSwitch';
 
 const LINKS = [
   { label: 'Platform', href: '#platform' },
   { label: 'Outcomes', href: '#outcomes' },
+  { label: 'Programmes', href: '#programmes' },
   { label: 'Consoles', href: '#consoles' },
 ];
 
-/** Public marketing header: utility strip, brand, sections, and the account CTAs. */
+/**
+ * Public marketing header: utility strip, brand, sections, and the account CTAs.
+ *
+ * Deliberately free of the Material Symbols icon font that the signed-in app
+ * uses. On the marketing surface the only glyphs are typographic — the menu
+ * control is drawn with three CSS bars rather than a font glyph, so the header
+ * paints correctly before the icon font has loaded.
+ */
 export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string }) {
   const [open, setOpen] = useState(false);
 
@@ -21,19 +29,13 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
     <header className="sticky top-0 z-50">
       <div className="hidden bg-primary text-on-primary md:block">
         <div className="mx-auto flex max-w-content items-center justify-between gap-6 px-container-margin py-2 text-label-sm">
-          <p className="flex items-center gap-2">
-            <Icon name="local_hospital" size={16} filled />
-            Career intelligence for clinicians, programmes and teaching institutions
-          </p>
-          <div className="flex items-center gap-5">
-            <a className="flex items-center gap-1.5 hover:underline" href="mailto:hello@ghmp.health">
-              <Icon name="send" size={14} />
+          <p>Career intelligence for clinicians, programmes and teaching institutions</p>
+          <div className="flex items-center gap-4">
+            <a className="hover:underline" href="mailto:hello@ghmp.health">
               hello@ghmp.health
             </a>
-            <span className="flex items-center gap-1.5">
-              <Icon name="public" size={14} />
-              Nairobi · Boston · Geneva
-            </span>
+            <span aria-hidden className="h-1 w-1 rounded-full bg-on-primary/50" />
+            <span>Nairobi · Boston · Geneva</span>
           </div>
         </div>
       </div>
@@ -41,9 +43,7 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
       <div className="border-b border-outline-variant/30 bg-surface/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-content items-center gap-4 px-gutter py-3 md:px-container-margin">
           <Link href="/" className="flex shrink-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary">
-              <Icon name="local_hospital" filled />
-            </span>
+            <BrandMark />
             {/* The full wordmark needs room; small screens get the short form. */}
             <span className="hidden leading-tight sm:block">
               <span className="block whitespace-nowrap text-body-lg font-bold tracking-tight text-primary">
@@ -58,31 +58,42 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
             </span>
           </Link>
 
-          <nav className="ml-auto hidden items-center gap-1 lg:flex" aria-label="Sections">
+          {/* The pill nav is the anchor of the composition — centred on wide
+              screens, and the reason the bar reads as a control rather than
+              a rule across the page. */}
+          <nav
+            className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full border border-outline-variant/40 bg-surface-container-low/80 p-1 lg:flex"
+            aria-label="Sections"
+          >
             {LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                className="rounded-lg px-3 py-2 text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
+                className="rounded-full px-4 py-2 text-label-md text-on-surface-variant transition-colors hover:bg-surface hover:text-primary"
               >
                 {link.label}
               </a>
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2 lg:ml-0">
-            <ThemeToggle />
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeSwitch />
             {signedIn ? (
-              <LinkButton href={home} size="sm">
+              <LinkButton href={home} size="sm" className="rounded-full px-5">
                 Open dashboard
-                <Icon name="arrow_forward" size={16} />
+                <span aria-hidden>→</span>
               </LinkButton>
             ) : (
               <>
-                <LinkButton href="/login" variant="outline" size="sm" className="hidden sm:inline-flex">
+                <LinkButton
+                  href="/login"
+                  variant="outline"
+                  size="sm"
+                  className="hidden rounded-full px-5 sm:inline-flex"
+                >
                   Sign in
                 </LinkButton>
-                <LinkButton href="/signup" size="sm">
+                <LinkButton href="/signup" size="sm" className="rounded-full px-5">
                   Get started
                 </LinkButton>
               </>
@@ -92,9 +103,30 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-label="Toggle navigation"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high lg:hidden"
+              className="inline-flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded-full text-on-surface-variant transition-colors hover:bg-surface-container-high lg:hidden"
             >
-              <Icon name={open ? 'close' : 'menu'} />
+              {/* Three bars that fold into a cross — no icon font involved. */}
+              <span
+                aria-hidden
+                className={cn(
+                  'block h-0.5 w-5 rounded-full bg-current transition-transform duration-200',
+                  open && 'translate-y-2 rotate-45',
+                )}
+              />
+              <span
+                aria-hidden
+                className={cn(
+                  'block h-0.5 w-5 rounded-full bg-current transition-opacity duration-200',
+                  open && 'opacity-0',
+                )}
+              />
+              <span
+                aria-hidden
+                className={cn(
+                  'block h-0.5 w-5 rounded-full bg-current transition-transform duration-200',
+                  open && '-translate-y-2 -rotate-45',
+                )}
+              />
             </button>
           </div>
         </div>

@@ -166,8 +166,35 @@ create table approved_matches (
   "menteeId"  text not null references people(id) on delete cascade,
   "mentorId"  text not null references people(id) on delete cascade,
   score       integer not null default 0,
-  "createdAt" timestamptz not null
+  "createdAt" timestamptz not null,
+  -- Decision provenance. Without these a pairing cannot be explained after the
+  -- weights change, and an override cannot be told apart from bias.
+  "policyId"           text,
+  "policyVersion"      integer,
+  "contributions"      jsonb,
+  "recommendationRank" integer,
+  "decisionType"       text check ("decisionType" is null or "decisionType" in ('accepted-recommendation','manual-override')),
+  "decidedBy"          text references people(id) on delete set null,
+  "overrideReason"     text
 );
+
+create index approved_matches_policy_idx on approved_matches("policyId", "policyVersion");
+create index approved_matches_decided_by_idx on approved_matches("decidedBy");
+create index approved_matches_decision_type_idx on approved_matches("decisionType");
+
+-- The weightings themselves, so a policy referenced by a decision can still be
+-- read back after it is superseded.
+create table matching_policies (
+  id              text primary key,
+  version         integer not null,
+  label           text not null,
+  weights         jsonb not null,
+  scope           text,
+  "effectiveFrom" timestamptz not null,
+  rationale       text not null
+);
+
+create index matching_policies_scope_idx on matching_policies(scope, "effectiveFrom" desc);
 
 /* -------------------------------------------------------------------------- */
 /* Career progression                                                         */

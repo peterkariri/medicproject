@@ -2,6 +2,7 @@ import * as seed from './seed';
 import * as analyticsSource from './analytics';
 import { computeHealth } from './health';
 import { safeJoinUrl } from './meeting-links';
+import { DEFAULT_POLICY, recommendationRank, scoreMatch } from './matching';
 import { nextId, store, resetStore } from './data/store';
 import {
   persistDelete,
@@ -24,6 +25,9 @@ import type {
   Grant,
   Insight,
   Institution,
+  MatchDecision,
+  MatchDecisionType,
+  MatchingPolicy,
   Meeting,
   Mentorship,
   Message,
@@ -45,9 +49,37 @@ import type {
 /* People                                                                      */
 /* -------------------------------------------------------------------------- */
 
-export const getPeople = () => store.people;
+/**
+ * Reads every programme at once.
+ *
+ * Only two callers are entitled to it: the platform admin console, and the
+ * public marketing page which reports platform-wide totals to nobody in
+ * particular. Everything else must pass a real programme id — `grep` for this
+ * constant to audit who sees across the tenant boundary.
+ */
+export const ALL_PROGRAMMES = '*all-programmes*';
+
+/** A programme id, or {@link ALL_PROGRAMMES}. */
+export type ProgrammeScope = string;
+
+const inScope = (scope: ProgrammeScope, programmeId: string) =>
+  scope === ALL_PROGRAMMES || scope === programmeId;
+
+/**
+ * The programme a signed-in viewer reads within.
+ *
+ * Platform admins are the one role that legitimately spans tenants. When an
+ * admin is previewing another console this is handed the *previewed* person,
+ * so the preview shows that programme rather than everything at once.
+ */
+export const scopeOf = (viewer: { role: Role; programmeId: string }): ProgrammeScope =>
+  viewer.role === 'admin' ? ALL_PROGRAMMES : viewer.programmeId;
+
+export const getPeople = (scope: ProgrammeScope) =>
+  store.people.filter((p) => inScope(scope, p.programmeId));
 export const getPerson = (id: string) => store.people.find((p) => p.id === id);
-export const getPeopleByRole = (role: Role) => store.people.filter((p) => p.role === role);
+export const getPeopleByRole = (scope: ProgrammeScope, role: Role) =>
+  store.people.filter((p) => p.role === role && inScope(scope, p.programmeId));
 
 export function requirePerson(id: string): Person {
   const person = getPerson(id);
@@ -59,6 +91,8 @@ export function requirePerson(id: string): Person {
 export async function createPerson(input: {
   name: string;
   role: Role;
+  /** The programme this account joins — see {@link Programme}. */
+  programmeId: string;
   title?: string;
   specialty?: Person['specialty'];
   stage?: string;
@@ -72,6 +106,7 @@ export async function createPerson(input: {
     id: nextId('p'),
     name: input.name,
     role: input.role,
+    programmeId: input.programmeId,
     title: input.title?.trim() || (input.role === 'mentor' ? 'Attending Physician' : 'Clinician'),
     specialty: input.specialty ?? 'Internal Medicine',
     stage: input.stage?.trim() || (input.role === 'mentee' ? 'PGY-1' : '—'),
@@ -100,7 +135,7 @@ export async function createPerson(input: {
 export function getIdentityFor(role: Role): Person {
   return (
     getPerson(seed.roleIdentity[role]) ??
-    getPeopleByRole(role)[0] ??
+    getPeopleByRole(ALL_PROGRAMMES, role)[0] ??
     requirePerson(seed.roleIdentity[role])
   );
 }
@@ -109,7 +144,8 @@ export function getIdentityFor(role: Role): Person {
 /* Mentorships                                                                 */
 /* -------------------------------------------------------------------------- */
 
-export const getMentorships = () => store.mentorships;
+export const getMentorships = (scope: ProgrammeScope) =>
+  store.mentorships.filter((m) => inScope(scope, m.programmeId));
 export const getMentorship = (id: string) => store.mentorships.find((m) => m.id === id);
 export const getMentorshipsForMentor = (mentorId: string) =>
   store.mentorships.filter((m) => m.mentorId === mentorId && m.status === 'active');
@@ -124,9 +160,9 @@ export function getPrimaryMentorship(menteeId: string): Mentorship | undefined {
 }
 
 /** Every active pair below the risk threshold, worst first. */
-export function getAtRiskMentorships() {
+export function getAtRiskMentorships(scope: ProgrammeScope) {
   return store.mentorships
-    .filter((m) => m.status === 'active')
+    .filter((m) => m.status === 'active' && inScope(scope, m.programmeId))
     .map((m) => ({ mentorship: m, health: computeHealth(m) }))
     .filter((row) => row.health.band === 'at-risk')
     .sort((a, b) => a.health.score - b.health.score);
@@ -472,22 +508,70 @@ export async function updateConnection(id: string, status: NetworkConnection['st
 
 export const getApprovedMatches = () => store.approvedMatches;
 
-export async function approveMatch(menteeId: string, mentorId: string, score: number) {
+/**
+ * Approves a pairing and opens the mentorship.
+ *
+ * The decision is recorded with full provenance rather than as a bare score:
+ * which policy produced it, what each feature contributed, where the chosen
+ * mentor placed in the ranking, who signed it off, and — when a coordinator
+ * goes against the engine — why. That record is what makes a pairing made
+ * today still explainable after the weights change, and what lets the
+ * programme measure how often the engine agrees with the human judgement it
+ * is replacing.
+ */
+export async function approveMatch(
+  menteeId: string,
+  mentorId: string,
+  score: number,
+  provenance: {
+    decidedBy: string;
+    overrideReason?: string | null;
+    policy?: MatchingPolicy;
+  },
+) {
   const mentee = getPerson(menteeId);
   const mentor = getPerson(mentorId);
   if (!mentee || !mentor) return null;
 
-  const record = {
+  // Pairing across programmes would join two tenants' data through the
+  // mentorship, and every downstream read (sessions, notes, messages) would
+  // follow it. Refuse rather than repair after the fact.
+  if (mentee.programmeId !== mentor.programmeId) return null;
+
+  const policy = provenance.policy ?? DEFAULT_POLICY;
+  const scored = scoreMatch(mentee, mentor, store.mentorships, policy);
+  const rank = recommendationRank(
+    mentee,
+    mentorId,
+    getPeopleByRole(mentee.programmeId, 'mentor'),
+    store.mentorships,
+    policy,
+  );
+
+  // "Accepted the recommendation" means the engine's own top pick. Anything
+  // else is an override, including picking the number two — the distinction is
+  // what makes the agreement rate meaningful.
+  const decisionType: MatchDecisionType = rank === 1 ? 'accepted-recommendation' : 'manual-override';
+
+  const record: MatchDecision = {
     id: nextId('am'),
     menteeId,
     mentorId,
     score,
+    policyId: policy.id,
+    policyVersion: policy.version,
+    contributions: scored.contributions,
+    recommendationRank: rank,
+    decisionType,
+    decidedBy: provenance.decidedBy,
+    overrideReason: provenance.overrideReason ?? null,
     createdAt: new Date().toISOString(),
   };
   store.approvedMatches.push(record);
 
   const mentorship: Mentorship = {
     id: nextId('ms'),
+    programmeId: mentee.programmeId,
     mentorId,
     menteeId,
     track: `${mentor.specialty} Mentorship Track`,
@@ -506,7 +590,18 @@ export async function approveMatch(menteeId: string, mentorId: string, score: nu
   };
   store.mentorships.push(mentorship);
 
-  await persistInsert(TABLES.approvedMatches, record);
+  // Provenance arrived with a migration. Until it is applied the pairing is
+  // still recorded — losing the match itself because the audit columns do not
+  // exist yet would be the worse failure — and the dropped fields are logged.
+  await persistInsertTolerant(TABLES.approvedMatches, record, [
+    'policyId',
+    'policyVersion',
+    'contributions',
+    'recommendationRank',
+    'decisionType',
+    'decidedBy',
+    'overrideReason',
+  ]);
   await persistInsert(TABLES.mentorships, mentorship);
 
   return { record, mentorship };
@@ -900,11 +995,14 @@ export const analytics = {
 };
 
 /** Live counts derived from the store rather than hard-coded. */
-export function programmeSnapshot() {
-  const active = store.mentorships.filter((m) => m.status === 'active');
+export function programmeSnapshot(scope: ProgrammeScope) {
+  const active = store.mentorships.filter(
+    (m) => m.status === 'active' && inScope(scope, m.programmeId),
+  );
   const scored = active.map((m) => computeHealth(m).score);
   const atRisk = scored.filter((s) => s < 43).length;
   const healthy = scored.filter((s) => s >= 80).length;
+  const people = store.people.filter((p) => inScope(scope, p.programmeId));
   return {
     activePairs: active.length,
     atRisk,
@@ -912,8 +1010,8 @@ export function programmeSnapshot() {
     averageHealth: scored.length
       ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length)
       : 0,
-    mentors: store.people.filter((p) => p.role === 'mentor').length,
-    mentees: store.people.filter((p) => p.role === 'mentee').length,
+    mentors: people.filter((p) => p.role === 'mentor').length,
+    mentees: people.filter((p) => p.role === 'mentee').length,
   };
 }
 

@@ -9,11 +9,19 @@ import { cn } from '@/lib/cn';
  * outlined tertiary, all on `rounded-lg` for a precise, tool-like feel.
  */
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'inverse';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-on-primary hover:bg-primary/90 shadow-sm',
+  /**
+   * For buttons sitting on a filled `bg-primary` surface — the closing CTA and
+   * the footer. This has to be a variant rather than a `className` override:
+   * `bg-on-primary` and the default `bg-primary` have equal specificity, so
+   * which one wins comes down to their order in the compiled stylesheet, and
+   * the override lost — leaving a navy button on a navy band.
+   */
+  inverse: 'bg-on-primary text-primary hover:bg-on-primary/90 shadow-sm',
   secondary:
     'bg-surface-container text-primary hover:bg-surface-container-high border border-outline-variant/20',
   outline:

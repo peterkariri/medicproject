@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { THEME_STORAGE_KEY, type Theme } from '@/lib/theme';
 
 /**
  * Light/dark theme, persisted to localStorage and defaulting to the OS setting.
@@ -16,9 +17,7 @@ import {
  * paint so there is no flash of the wrong theme.
  */
 
-export type Theme = 'light' | 'dark';
-
-export const THEME_STORAGE_KEY = 'ghmp-theme';
+export { THEME_STORAGE_KEY, type Theme } from '@/lib/theme';
 
 interface ThemeContextValue {
   theme: Theme;

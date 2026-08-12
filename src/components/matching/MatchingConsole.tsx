@@ -120,7 +120,15 @@ export function MatchingConsole({
     if (!mentee || !overrideMentorId) return;
     setApproving(true);
     try {
-      await api.post('/api/matches', { menteeId: mentee.id, mentorId: overrideMentorId, score: 0 });
+      await api.post('/api/matches', {
+        menteeId: mentee.id,
+        mentorId: overrideMentorId,
+        score: 0,
+        // Recorded against the decision. The field was already collected here
+        // and then discarded, which meant every override looked unexplained in
+        // the audit trail.
+        overrideReason: overrideNote.trim(),
+      });
       const mentor = mentors.find((m) => m.id === overrideMentorId);
       push(
         `${mentee.name} paired with ${mentor?.name ?? 'the selected mentor'} by manual override`,
@@ -350,8 +358,9 @@ export function MatchingConsole({
                   }))}
                 />
                 <Input
-                  label="Reason for the override"
+                  label="Reason for the override (required)"
                   showLabel
+                  required
                   value={overrideNote}
                   onChange={(event) => setOverrideNote(event.target.value)}
                   placeholder="e.g. mentee requested this mentor after a rotation"
@@ -362,7 +371,14 @@ export function MatchingConsole({
                   starts health tracking immediately.
                 </p>
                 <div className="flex gap-2">
-                  <Button type="submit" loading={approving} disabled={!overrideMentorId}>
+                  <Button
+                    type="submit"
+                    loading={approving}
+                    // A reason is required, not optional: an unexplained
+                    // override is indistinguishable from bias when the
+                    // programme is audited.
+                    disabled={!overrideMentorId || !overrideNote.trim()}
+                  >
                     Create pairing
                   </Button>
                   <Button type="button" variant="ghost" onClick={() => setOverrideOpen(false)}>

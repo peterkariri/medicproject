@@ -12,8 +12,8 @@ function summaryIcon(summary: string): IconName {
 }
 
 /** Shapes the at-risk pairs into rows for the shared intervention queue. */
-export function interventionRows(limit?: number): QueueRow[] {
-  const rows = getAtRiskMentorships().map(({ mentorship, health }) => {
+export function interventionRows(scope: ProgrammeScope, limit?: number): QueueRow[] {
+  const rows = getAtRiskMentorships(scope).map(({ mentorship, health }) => {
     const mentor = getPerson(mentorship.mentorId);
     const mentee = getPerson(mentorship.menteeId);
     const summary = riskSummary(mentorship, health);

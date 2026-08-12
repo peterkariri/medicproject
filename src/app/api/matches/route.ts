@@ -34,11 +34,32 @@ export const POST = withStore(async (request: Request) => {
   const auth = await guard('matching.approve');
   if (!auth.ok) return auth.response;
 
-  const body = await readJson<{ menteeId?: string; mentorId?: string; score?: number }>(request);
+  const body = await readJson<{
+    menteeId?: string;
+    mentorId?: string;
+    score?: number;
+    overrideReason?: string;
+  }>(request);
   if (!body?.menteeId || !body?.mentorId) {
     return badRequest('`menteeId` and `mentorId` are required.');
   }
 
-  const result = await approveMatch(body.menteeId, body.mentorId, body.score ?? 0);
-  return result ? created(result) : badRequest('Unknown mentee or mentor.');
+  // The approver is taken from the session, never from the request body — a
+  // decision record whose author the caller can set is not an audit trail.
+  const result = await approveMatch(body.menteeId, body.mentorId, body.score ?? 0, {
+    decidedBy: auth.auth.user.id,
+    overrideReason: body.overrideReason?.trim() || null,
+  });
+
+  if (!result) return badRequest('Unknown mentee or mentor.');
+
+  // Overriding the engine is allowed, but it has to be justified: an
+  // unexplained override is indistinguishable from bias when the programme is
+  // audited later. The record is written first so nothing is lost, and the
+  // response tells the client what is missing.
+  return created({
+    ...result,
+    requiresJustification:
+      result.record.decisionType === 'manual-override' && !result.record.overrideReason,
+  });
 });

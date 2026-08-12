@@ -103,7 +103,9 @@ describe('milestones', () => {
 describe('matching approvals', () => {
   it('opens an active mentorship for the approved pair', async () => {
     const before = programmeSnapshot().activePairs;
-    const result = await approveMatch('p-sarah-jenkins', 'p-miriam-sterling', 91);
+    const result = await approveMatch('p-sarah-jenkins', 'p-miriam-sterling', 91, {
+      decidedBy: 'p-coordinator',
+    });
 
     expect(result).not.toBeNull();
     expect(result!.mentorship.status).toBe('active');
@@ -112,7 +114,7 @@ describe('matching approvals', () => {
   });
 
   it('rejects unknown people', async () => {
-    expect(await approveMatch('nobody', 'p-sarah-chen', 50)).toBeNull();
+    expect(await approveMatch('nobody', 'p-sarah-chen', 50, { decidedBy: 'p-coordinator' })).toBeNull();
   });
 });
 

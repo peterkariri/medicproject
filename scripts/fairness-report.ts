@@ -2,11 +2,13 @@
 import { MATCH_WEIGHTS } from '../src/lib/matching';
 import {
   FEATURE_INFLUENCE,
+  auditAgreement,
   auditByAttribute,
   auditMentorExposure,
   groupBy,
 } from '../src/lib/fairness';
 import * as seed from '../src/lib/seed';
+import type { MatchDecision } from '../src/lib/types';
 
 /**
  * Bias audit of the matching engine.
@@ -101,6 +103,29 @@ exposure.groups.forEach((g) => {
   );
 });
 console.log(`\n  largest deviation from proportional representation: ${exposure.maxDeviation}`);
+
+rule('6. Algorithm / human agreement');
+// The seeded programme carries no decision history — approvals are made at
+// runtime. Point SUPABASE_URL at a live database and read `approved_matches`
+// to populate this from the real record.
+const decisions: MatchDecision[] = [];
+if (decisions.length === 0) {
+  console.log('  No decision history in this dataset.');
+  console.log('');
+  console.log('  Once the programme\'s existing pairings are imported, this section');
+  console.log('  reports how often coordinators took the engine\'s first choice —');
+  console.log('  the agreement rate between the engine and the manual judgement it');
+  console.log('  replaces. That is validation by measurement rather than assertion,');
+  console.log('  and it is also how the engine is checked for inheriting the biases');
+  console.log('  of the process being automated.');
+} else {
+  const a = auditAgreement(decisions);
+  console.log(`  decisions analysed        ${a.decisions}`);
+  console.log(`  took the engine's top pick ${a.acceptedTopPick} (${pct(a.agreementRate)})`);
+  console.log(`  chosen mentor in top three ${pct(a.topThreeRate)}`);
+  console.log(`  median rank chosen         ${a.medianChosenRank ?? 'n/a'}`);
+  console.log(`  overrides with no reason   ${a.unexplainedOverrides}`);
+}
 
 rule('Known limits');
 console.log('- No demographic attributes are collected, so this cannot speak to');

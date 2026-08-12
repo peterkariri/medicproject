@@ -16,6 +16,53 @@ export type Specialty =
   | 'Psychiatry'
   | 'Global Health';
 
+/**
+ * A mentorship programme — the tenant boundary of the platform.
+ *
+ * A coordinator creates one when they register, and everyone else reaches it
+ * by redeeming an invite. Every `Person` and `Mentorship` belongs to exactly
+ * one, and the programme id is what separates one customer's data from
+ * another's: without it a new coordinator would open their console onto every
+ * pairing on the platform.
+ *
+ * An institution can run several — a teaching hospital typically has one per
+ * cohort or department — which is why this is its own entity rather than
+ * `institutionId` doing double duty.
+ */
+export interface Programme {
+  id: string;
+  name: string;
+  /** The coordinator who created it. */
+  ownerId: string;
+  institutionId: string;
+  createdAt: string;
+}
+
+export type InviteRole = Extract<Role, 'mentor' | 'mentee' | 'coordinator'>;
+
+/**
+ * A pending seat in a programme.
+ *
+ * The code is what a recipient types at sign-up to land inside the right
+ * programme. Invites are single-use and bound to one address, so a forwarded
+ * code cannot be redeemed by somebody else.
+ */
+export interface Invite {
+  id: string;
+  programmeId: string;
+  /** Lower-cased at creation; the address that may redeem this invite. */
+  email: string;
+  role: InviteRole;
+  code: string;
+  createdBy: string;
+  createdAt: string;
+  expiresAt: string;
+  acceptedAt: string | null;
+  /** The person created when the invite was redeemed. */
+  acceptedBy: string | null;
+  revokedAt: string | null;
+}
+
 export interface Person {
   id: string;
   name: string;
@@ -25,6 +72,8 @@ export interface Person {
   specialty: Specialty;
   /** Training stage — "PGY-2", "M4", "Attending", "—". */
   stage: string;
+  /** The programme this person belongs to — see {@link Programme}. */
+  programmeId: string;
   institutionId: string;
   location: string;
   languages: string[];
@@ -42,6 +91,8 @@ export type MentorshipStatus = 'active' | 'paused' | 'completed';
 
 export interface Mentorship {
   id: string;
+  /** The programme both parties belong to — see {@link Programme}. */
+  programmeId: string;
   mentorId: string;
   menteeId: string;
   track: string;
@@ -362,6 +413,32 @@ export interface MatchReason {
   weight: number;
 }
 
+/** The five declared features. No other input reaches a score. */
+export type MatchFeature = 'specialty' | 'interests' | 'capacity' | 'language' | 'geography';
+
+export type MatchWeights = Record<MatchFeature, number>;
+
+/**
+ * A versioned set of weights.
+ *
+ * Weights are not a constant because different programmes need different ones —
+ * language carries more in Francophone contexts, geography less where cohorts
+ * are remote. More importantly, a decision made under one weighting must stay
+ * explainable after the weighting changes, so every decision records the policy
+ * that produced it rather than the app assuming today's weights applied.
+ */
+export interface MatchingPolicy {
+  id: string;
+  version: number;
+  label: string;
+  weights: MatchWeights;
+  /** Which programme or country this applies to; null is the platform default. */
+  scope: string | null;
+  effectiveFrom: string;
+  /** Why these weights — read by auditors, so it is required. */
+  rationale: string;
+}
+
 export interface MatchResult {
   mentorId: string;
   menteeId: string;
@@ -371,4 +448,43 @@ export interface MatchResult {
   capacityUsed: number;
   capacityTotal: number;
   projectedUplift: number;
+  /** The policy this score was computed under. */
+  policyId: string;
+  policyVersion: number;
+  /** Weighted points each feature contributed. Sums to `score` before rounding. */
+  contributions: MatchWeights;
+}
+
+/** Whether a coordinator took the engine's advice or went their own way. */
+export type MatchDecisionType = 'accepted-recommendation' | 'manual-override';
+
+/**
+ * A recorded pairing decision, with enough provenance to reconstruct it later.
+ *
+ * The bare `{ mentee, mentor, score }` this replaces could not answer the
+ * questions an audit actually asks: under which weights, was this what the
+ * engine suggested, who signed it off, and if they overrode the engine, why.
+ *
+ * `recommendationRank` and `decisionType` together also measure something the
+ * programme needs on its own terms: how often the engine agrees with the
+ * coordinators whose manual judgement it is replacing. High agreement is
+ * evidence the automation is faithful; systematic disagreement is a finding
+ * about the weights, the humans, or both.
+ */
+export interface MatchDecision {
+  id: string;
+  menteeId: string;
+  mentorId: string;
+  score: number;
+  policyId: string;
+  policyVersion: number;
+  contributions: MatchWeights;
+  /** 1-based position in the ranked list, or null if never recommended. */
+  recommendationRank: number | null;
+  decisionType: MatchDecisionType;
+  /** Person id of the coordinator or admin who approved it. */
+  decidedBy: string;
+  /** Required when overriding the engine, so the reason survives the decision. */
+  overrideReason: string | null;
+  createdAt: string;
 }

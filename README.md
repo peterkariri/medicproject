@@ -337,6 +337,39 @@ attribute later is a one-line call rather than a rewrite. The committed numbers
 also come from a small, US-centric seed set — rerun against production data
 before quoting them anywhere.
 
+### Decision provenance
+
+A bias audit of *today's* configuration is not enough: weights change, and a
+pairing approved last year has to stay explainable. Every approval therefore
+records how it was reached, not just what was decided.
+
+| Recorded | Why |
+| --- | --- |
+| `policyId`, `policyVersion` | Which weighting produced the score. Without it a past decision becomes unexplainable the moment weights change. |
+| `contributions` | Weighted points per feature, stored verbatim so the arithmetic reconstructs exactly rather than being re-derived under today's weights. |
+| `recommendationRank` | Where the chosen mentor placed across the **whole** pool, so picking someone outside the visible shortlist is recorded with their true position. |
+| `decisionType` | `accepted-recommendation` (the engine's top pick) or `manual-override`. |
+| `decidedBy` | Taken from the session, never the request body — a record whose author the caller can set is not an audit trail. |
+| `overrideReason` | Required in the UI to submit an override. An unexplained override is indistinguishable from bias after the fact. |
+
+Weights live in a versioned `MatchingPolicy` rather than a source constant, so a
+programme or country can run its own weighting — language matters more in
+Francophone cohorts, geography less where cohorts are remote — without any past
+decision losing its explanation.
+
+**Algorithm/human agreement.** `auditAgreement()` reports how often coordinators
+took the engine's first choice, how often the chosen mentor was in the top
+three, the median rank chosen, and how many overrides carry no justification.
+
+This is the measurement that matters when a validated manual process is
+automated. A high agreement rate is evidence the engine is faithful to expert
+judgement that already works — validation by measurement rather than assertion.
+A low one is a finding, not necessarily a failure: it may mean the weights are
+wrong, or that the engine is correcting a human bias. The real risk in
+automating a manual process is silently inheriting its biases at scale, and
+recording rank and reason on every decision is what makes that checkable instead
+of assumed.
+
 ---
 
 ## Scripts

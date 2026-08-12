@@ -18,6 +18,8 @@ import type {
   NetworkEvent,
   Notification,
   Person,
+  Programme,
+  Invite,
   Publication,
   ResearchProject,
   SupportArticle,
@@ -51,6 +53,9 @@ export interface ApprovedMatch {
 }
 
 export interface Store {
+  /** Tenants. Every person and mentorship belongs to exactly one. */
+  programmes: Programme[];
+  invites: Invite[];
   people: Person[];
   mentorships: Mentorship[];
   meetings: Meeting[];
@@ -79,6 +84,8 @@ export interface Store {
 
 export function createStore(): Store {
   return {
+    programmes: [...seed.programmes],
+    invites: [],
     people: [...seed.people, ...seed.generatedPeople],
     mentorships: [...seed.mentorships, ...seed.generatedMentorships],
     meetings: [...seed.meetings],

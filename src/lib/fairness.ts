@@ -1,5 +1,5 @@
 import { MATCH_WEIGHTS, rankMentors, scoreMatch } from './matching';
-import type { Mentorship, Person } from './types';
+import type { MatchDecision, Mentorship, Person } from './types';
 
 /**
  * Bias audit for the matching engine.
@@ -224,6 +224,77 @@ export function auditMentorExposure(
     : 0;
 
   return { attribute: options.attribute ?? 'group', groups, maxDeviation };
+}
+
+export interface AgreementReport {
+  decisions: number;
+  /** Decisions where the engine's top pick was taken. */
+  acceptedTopPick: number;
+  /** Share of decisions where the coordinator took the engine's first choice. */
+  agreementRate: number;
+  /** Share where the chosen mentor was anywhere in the engine's top three. */
+  topThreeRate: number;
+  /** Overrides with no recorded justification — an audit finding, not a stat. */
+  unexplainedOverrides: number;
+  /** Median rank of the chosen mentor, over decisions the engine ranked. */
+  medianChosenRank: number | null;
+}
+
+/**
+ * How often the engine agrees with the humans it is replacing.
+ *
+ * This is the measurement that matters when a manual process is automated. A
+ * high agreement rate is evidence the engine is faithful to expert judgement
+ * that already works — validation by comparison rather than by assertion. A low
+ * one is not automatically a failure: it may mean the weights are wrong, or
+ * that the engine is correcting a human bias. Either way it is a finding, and
+ * the point is that it becomes measurable at all.
+ *
+ * The danger in automating a validated manual process is silently inheriting
+ * its biases at scale. Recording rank and override reason on every decision is
+ * what lets that be checked instead of assumed.
+ */
+export function auditAgreement(decisions: MatchDecision[]): AgreementReport {
+  const n = decisions.length;
+  if (n === 0) {
+    return {
+      decisions: 0,
+      acceptedTopPick: 0,
+      agreementRate: 0,
+      topThreeRate: 0,
+      unexplainedOverrides: 0,
+      medianChosenRank: null,
+    };
+  }
+
+  const acceptedTopPick = decisions.filter((d) => d.recommendationRank === 1).length;
+  const topThree = decisions.filter(
+    (d) => d.recommendationRank !== null && d.recommendationRank <= 3,
+  ).length;
+
+  const unexplainedOverrides = decisions.filter(
+    (d) => d.decisionType === 'manual-override' && !d.overrideReason,
+  ).length;
+
+  const ranks = decisions
+    .map((d) => d.recommendationRank)
+    .filter((r): r is number => r !== null)
+    .sort((a, b) => a - b);
+
+  const medianChosenRank = ranks.length
+    ? ranks.length % 2
+      ? ranks[(ranks.length - 1) / 2]!
+      : (ranks[ranks.length / 2 - 1]! + ranks[ranks.length / 2]!) / 2
+    : null;
+
+  return {
+    decisions: n,
+    acceptedTopPick,
+    agreementRate: +(acceptedTopPick / n).toFixed(3),
+    topThreeRate: +(topThree / n).toFixed(3),
+    unexplainedOverrides,
+    medianChosenRank,
+  };
 }
 
 /**

@@ -3,7 +3,7 @@ import { Montserrat, Mulish } from 'next/font/google';
 import { ICON_NAMES } from '@/components/ui/Icon';
 import { ThemeProvider } from '@/components/layout/ThemeProvider';
 import { ToastProvider } from '@/components/ui/Toast';
-import { THEME_STORAGE_KEY } from '@/components/layout/ThemeProvider';
+import { THEME_STORAGE_KEY } from '@/lib/theme';
 import './globals.css';
 
 /**

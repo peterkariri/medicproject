@@ -14,6 +14,7 @@ import type {
   NetworkEvent,
   Notification,
   Person,
+  Programme,
   Publication,
   ResearchProject,
   SupportArticle,
@@ -104,10 +105,46 @@ export const institutions: Institution[] = [
 ];
 
 /* -------------------------------------------------------------------------- */
+/* Programmes                                                                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The programme every seeded record belongs to.
+ *
+ * All of the fixture data — the named clinicians, the generated cohort, the
+ * mentorships between them — lives inside this one programme, and the demo
+ * logins are the only accounts that can reach it. A coordinator who registers
+ * for real gets a programme of their own and therefore an empty console, which
+ * is the correct first-run experience: they have not recruited anybody yet.
+ */
+export const DEMO_PROGRAMME_ID = 'prog-demo';
+
+export const programmes: Programme[] = [
+  {
+    id: DEMO_PROGRAMME_ID,
+    name: 'Demo Teaching Programme',
+    ownerId: 'p-priya-raman',
+    institutionId: 'inst-jhu',
+    createdAt: daysAgo(540),
+  },
+];
+
+/**
+ * The fixture arrays below are written without a `programmeId` and stamped with
+ * one at the end of this file. Repeating the same constant across a hundred-odd
+ * literals would be noise, and a single omission would silently leak a record
+ * into every programme on the platform.
+ */
+type Unstamped<T> = Omit<T, 'programmeId'>;
+
+const inDemoProgramme = <T>(row: Unstamped<T>): T =>
+  ({ ...row, programmeId: DEMO_PROGRAMME_ID }) as T;
+
+/* -------------------------------------------------------------------------- */
 /* People                                                                      */
 /* -------------------------------------------------------------------------- */
 
-export const people: Person[] = [
+const seedPeople: Unstamped<Person>[] = [
   // --- Mentors -------------------------------------------------------------
   {
     id: 'p-sarah-chen',
@@ -425,7 +462,7 @@ export const roleIdentity = {
 /* Mentorships                                                                 */
 /* -------------------------------------------------------------------------- */
 
-export const mentorships: Mentorship[] = [
+const seedMentorships: Unstamped<Mentorship>[] = [
   {
     id: 'ms-jenkins-chen',
     mentorId: 'p-sarah-chen',
@@ -636,8 +673,8 @@ const TRACKS = [
  */
 function generateCohort() {
   const rand = mulberry32(20240517);
-  const extraPeople: Person[] = [];
-  const extraMentorships: Mentorship[] = [];
+  const extraPeople: Unstamped<Person>[] = [];
+  const extraMentorships: Unstamped<Mentorship>[] = [];
 
   const pick = <T,>(arr: readonly T[]) => arr[Math.floor(rand() * arr.length)]!;
 
@@ -711,8 +748,16 @@ function generateCohort() {
 }
 
 const cohort = generateCohort();
-export const generatedPeople = cohort.extraPeople;
-export const generatedMentorships = cohort.extraMentorships;
+
+/* -------------------------------------------------------------------------- */
+/* Programme stamping                                                          */
+/* -------------------------------------------------------------------------- */
+
+export const people: Person[] = seedPeople.map(inDemoProgramme<Person>);
+export const mentorships: Mentorship[] = seedMentorships.map(inDemoProgramme<Mentorship>);
+export const generatedPeople: Person[] = cohort.extraPeople.map(inDemoProgramme<Person>);
+export const generatedMentorships: Mentorship[] =
+  cohort.extraMentorships.map(inDemoProgramme<Mentorship>);
 
 /* -------------------------------------------------------------------------- */
 /* Meetings                                                                    */

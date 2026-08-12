@@ -1,5 +1,12 @@
 import { computeHealth } from './health';
-import type { MatchReason, MatchResult, Mentorship, Person } from './types';
+import type {
+  MatchReason,
+  MatchResult,
+  MatchWeights,
+  MatchingPolicy,
+  Mentorship,
+  Person,
+} from './types';
 
 /**
  * Mentor/mentee compatibility scoring.
@@ -7,14 +14,42 @@ import type { MatchReason, MatchResult, Mentorship, Person } from './types';
  * Every recommendation the product shows must be explainable, so the engine
  * returns the weighted reasons that produced the score alongside the number
  * itself — that payload drives the "Synthesis" panel on the matching screens.
+ *
+ * The engine is a transparent weighted sum over five declared features with no
+ * learned parameters. That is a deliberate design choice, not a limitation: it
+ * is what allows a recommendation to be decomposed into named contributions,
+ * a feature's maximum influence to be stated as a bound rather than estimated,
+ * and the whole system to be audited for bias. See `fairness.ts`.
  */
-export const MATCH_WEIGHTS = {
+export const MATCH_WEIGHTS: MatchWeights = {
   specialty: 30,
   interests: 25,
   capacity: 20,
   language: 15,
   geography: 10,
-} as const;
+};
+
+/**
+ * The platform default policy.
+ *
+ * Programmes may run their own; every decision records which one applied, so
+ * changing these weights never invalidates the explanation of a past decision.
+ */
+export const DEFAULT_POLICY: MatchingPolicy = {
+  id: 'policy-default',
+  version: 1,
+  label: 'GHMP default weighting',
+  weights: MATCH_WEIGHTS,
+  scope: null,
+  effectiveFrom: '2026-01-01T00:00:00.000Z',
+  rationale:
+    'Clinical specialty and shared research interests lead because they drive the ' +
+    'substance of a mentorship. Capacity is weighted third but has the widest ' +
+    'range, dropping to zero for a full mentor, so an unavailable mentor cannot ' +
+    'head a shortlist. Geography is weighted last and deliberately bounded to a ' +
+    '4.5-point swing so that being at the same institution cannot route mentees ' +
+    'toward better-resourced centres.',
+};
 
 const overlap = <T,>(a: T[], b: T[]) => a.filter((x) => b.includes(x));
 
@@ -64,7 +99,9 @@ export function scoreMatch(
   mentee: Person,
   mentor: Person,
   mentorships: Mentorship[],
+  policy: MatchingPolicy = DEFAULT_POLICY,
 ): MatchResult {
+  const weights = policy.weights;
   const sharedInterests = overlap(mentee.interests, mentor.interests);
   const sharedLanguages = overlap(mentee.languages, mentor.languages);
   const sharedNonEnglish = sharedLanguages.filter((l) => l !== 'English');
@@ -81,11 +118,18 @@ export function scoreMatch(
     geography: geographyScore(mentee, mentor),
   };
 
+  // Kept as a per-feature breakdown rather than only a total: this is what
+  // makes a recommendation explainable after the fact, and it is recorded
+  // verbatim on the decision so an auditor can reconstruct the arithmetic.
+  const contributions = Object.fromEntries(
+    (Object.keys(parts) as (keyof typeof parts)[]).map((key) => [
+      key,
+      +((parts[key] * weights[key]) / 100).toFixed(2),
+    ]),
+  ) as MatchWeights;
+
   const score = Math.round(
-    (Object.keys(parts) as (keyof typeof parts)[]).reduce(
-      (sum, key) => sum + (parts[key] * MATCH_WEIGHTS[key]) / 100,
-      0,
-    ),
+    Object.values(contributions).reduce((sum, points) => sum + points, 0),
   );
 
   const reasons: MatchReason[] = [];
@@ -97,7 +141,7 @@ export function scoreMatch(
         mentee.specialty === mentor.specialty
           ? `Direct alignment in ${mentor.specialty}, matching ${mentee.name.split(' ').slice(-1)[0]}'s current training focus.`
           : `${mentor.name} practises ${mentor.specialty}, the specialty ${mentee.name.split(' ').slice(-1)[0]} is actively targeting.`,
-      weight: MATCH_WEIGHTS.specialty,
+      weight: weights.specialty,
     });
   }
 
@@ -110,7 +154,7 @@ export function scoreMatch(
       detail: `Both list ${sharedInterests.slice(0, 2).join(' and ')}${
         sharedInterests.length > 2 ? ` (+${sharedInterests.length - 2} more)` : ''
       } among their focus areas.`,
-      weight: MATCH_WEIGHTS.interests,
+      weight: weights.interests,
     });
   }
 
@@ -118,7 +162,7 @@ export function scoreMatch(
     reasons.push({
       title: 'Language Proficiency',
       detail: `Both operate fluently in ${sharedNonEnglish.join(' and ')}, critical for field placements.`,
-      weight: MATCH_WEIGHTS.language,
+      weight: weights.language,
     });
   }
 
@@ -129,7 +173,7 @@ export function scoreMatch(
         mentee.location === mentor.location
           ? `Both based in ${mentor.location}, enabling in-person clinical shadowing.`
           : 'Same institution, so shadowing and joint rounds are straightforward to arrange.',
-      weight: MATCH_WEIGHTS.geography,
+      weight: weights.geography,
     });
   }
 
@@ -161,6 +205,9 @@ export function scoreMatch(
     capacityUsed,
     capacityTotal,
     projectedUplift,
+    policyId: policy.id,
+    policyVersion: policy.version,
+    contributions,
   };
 }
 
@@ -170,10 +217,34 @@ export function rankMentors(
   mentors: Person[],
   mentorships: Mentorship[],
   limit = 5,
+  policy: MatchingPolicy = DEFAULT_POLICY,
 ): MatchResult[] {
   return mentors
     .filter((m) => m.role === 'mentor')
-    .map((mentor) => scoreMatch(mentee, mentor, mentorships))
+    .map((mentor) => scoreMatch(mentee, mentor, mentorships, policy))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
+}
+
+/**
+ * Where a specific mentor placed in the ranking for a mentee.
+ *
+ * Recorded on every decision so the programme can measure how often
+ * coordinators take the engine's advice — the agreement rate between the
+ * automated engine and the manual judgement it is replacing.
+ *
+ * Ranks over the *whole* mentor pool, not a truncated shortlist, so a
+ * coordinator picking someone outside the visible top five is still recorded
+ * with their true position rather than as "not recommended".
+ */
+export function recommendationRank(
+  mentee: Person,
+  mentorId: string,
+  mentors: Person[],
+  mentorships: Mentorship[],
+  policy: MatchingPolicy = DEFAULT_POLICY,
+): number | null {
+  const ranked = rankMentors(mentee, mentors, mentorships, mentors.length, policy);
+  const index = ranked.findIndex((r) => r.mentorId === mentorId);
+  return index === -1 ? null : index + 1;
 }
