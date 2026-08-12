@@ -13,6 +13,7 @@ import {
   getWorkspace,
   platformStats,
   programmeSnapshot,
+  ALL_PROGRAMMES,
   specialtyDistribution,
 } from './db';
 import { computeHealth, riskSummary, weakestFactor } from './health';
@@ -120,8 +121,8 @@ function mentorBriefing(me: Person): CoachReply {
 }
 
 function coordinatorBriefing(): CoachReply {
-  const snapshot = programmeSnapshot();
-  const atRisk = getAtRiskMentorships().slice(0, 3);
+  const snapshot = programmeSnapshot(ALL_PROGRAMMES);
+  const atRisk = getAtRiskMentorships(ALL_PROGRAMMES).slice(0, 3);
   const lines = [
     `Across ${snapshot.activePairs} active pairs, ${snapshot.atRisk} are below the 43% intervention threshold and ${snapshot.healthy} are healthy. Average health is ${snapshot.averageHealth}%.`,
   ];
@@ -171,7 +172,7 @@ function institutionBriefing(me: Person): CoachReply {
 }
 
 function adminBriefing(): CoachReply {
-  const snapshot = programmeSnapshot();
+  const snapshot = programmeSnapshot(ALL_PROGRAMMES);
   const stats = platformStats();
   const growth =
     stats.mauGrowth === null
@@ -276,7 +277,7 @@ const RULES: Rule[] = [
       /\bstruggling\b/i,
     ],
     reply: () => {
-      const rows = getAtRiskMentorships().slice(0, 3);
+      const rows = getAtRiskMentorships(ALL_PROGRAMMES).slice(0, 3);
       if (!rows.length) {
         return { text: 'No pairings are currently below the intervention threshold.', suggestions: ['Show programme health'] };
       }
@@ -563,7 +564,7 @@ const RULES: Rule[] = [
       /\bsummary\b/i,
     ],
     reply: () => {
-      const snapshot = programmeSnapshot();
+      const snapshot = programmeSnapshot(ALL_PROGRAMMES);
       return {
         text: `${snapshot.activePairs} active pairings: ${snapshot.healthy} healthy, ${snapshot.atRisk} at risk, averaging ${snapshot.averageHealth}%. ${snapshot.mentors} mentors are supporting ${snapshot.mentees} mentees.`,
         suggestions: ['Who should I intervene with first?', 'Which specialty is short?'],
@@ -677,7 +678,7 @@ export function nudgeFor(user: Person, role: Role): string {
     }
   }
   if (role === 'coordinator' || role === 'admin') {
-    const count = getAtRiskMentorships().length;
+    const count = getAtRiskMentorships(ALL_PROGRAMMES).length;
     if (count) return `${count} mentorship pairs are below the intervention threshold.`;
   }
   if (role === 'mentee') {
@@ -686,6 +687,6 @@ export function nudgeFor(user: Person, role: Role): string {
     const due = ws?.actionItems.find((a) => !a.done);
     if (due) return `Action item outstanding: ${due.text}.`;
   }
-  const total = getMentorships().filter((m) => m.status === 'active').length;
+  const total = getMentorships(ALL_PROGRAMMES).filter((m) => m.status === 'active').length;
   return `Tracking ${total} active mentorships. Ask me anything about them.`;
 }

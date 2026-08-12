@@ -8,15 +8,15 @@ import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { LinkButton } from '@/components/ui/Button';
 import { readAuth } from '@/lib/auth/session';
 import { cn } from '@/lib/cn';
-import { analytics, getInstitutions, programmeSnapshot } from '@/lib/db';
+import { analytics, getInstitutions, programmeSnapshot, ALL_PROGRAMMES } from '@/lib/db';
 import { compactNumber } from '@/lib/format';
 import { FACES, PHOTOS, type Photo } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
 
 export const metadata: Metadata = {
-  title: 'GHMP — Mentorship you can measure',
+  title: 'Global Health Mentorships — Mentoring for students & young professionals',
   description:
-    'Mentorship health scoring, explainable matching and career roadmaps for clinical training programmes.',
+    'We provide an online mentorship program which facilitates focused engagement between students and young professionals and experienced global health professionals.',
 };
 
 /**
@@ -86,7 +86,7 @@ export default async function LandingPage() {
   await hydrate();
 
   const auth = await readAuth();
-  const snapshot = programmeSnapshot();
+  const snapshot = programmeSnapshot(ALL_PROGRAMMES);
   const stats = analytics.platformStats;
   const programme = analytics.programmeStats;
   const institutions = getInstitutions();
@@ -116,21 +116,13 @@ export default async function LandingPage() {
             </p>
 
             <h1 className="font-display text-[40px] font-bold leading-[1.06] tracking-tight text-primary md:text-[60px]">
-              Mentorship
-              <br />
-              you can{' '}
-              <span className="relative whitespace-nowrap text-secondary">
-                measure
-                <span
-                  className="absolute inset-x-0 -bottom-1 h-2.5 rounded-full bg-secondary-container/70"
-                  aria-hidden
-                />
-              </span>
+              Global Health Mentorships
             </h1>
 
             <p className="mt-6 max-w-md text-body-lg text-on-surface-variant">
-              Score every pairing. Match with reasoning you can read. Track the career that follows
-              — from first rotation to fellowship.
+              “Every great achiever is inspired by a great mentor.” — Lailah Gifty Akita.
+              We provide an online mentorship programme that facilitates focused engagement
+              between students and young professionals and experienced global health professionals.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
@@ -223,6 +215,34 @@ export default async function LandingPage() {
                 of {snapshot.activePairs} active pairs
               </p>
             </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* GHMe content: What / Vision / Mission --------------------------- */}
+      <section className="mx-auto max-w-content px-gutter py-12 md:px-container-margin bg-surface-container-low">
+        <div className="mx-auto max-w-3xl">
+          <Reveal>
+            <h2 className="text-center font-display text-[28px] font-bold text-primary">What is Global Health Mentorships?</h2>
+            <p className="mt-4 text-center text-body-md text-on-surface-variant">WHAT WE DO</p>
+            <p className="mt-2 text-center text-body-md text-on-surface-variant">
+              We provide an online mentorship programme which facilitates focused engagement
+              between students and young professionals (SYPs) and experienced global health
+              professionals (Mentors).
+            </p>
+
+            <h3 className="mt-6 font-display text-body-lg font-bold text-primary">Our Vision</h3>
+            <p className="text-body-md text-on-surface-variant">
+              To make mentoring more visible at the individual, national and global levels; and to
+              provide equitable access to mentoring.
+            </p>
+
+            <h3 className="mt-4 font-display text-body-lg font-bold text-primary">Our Mission</h3>
+            <p className="text-body-md text-on-surface-variant">
+              To create and nurture mutually beneficial SYP and Mentor working relationships
+              through active facilitation, knowledge exchange and promotion of international
+              networking.
+            </p>
           </Reveal>
         </div>
       </section>

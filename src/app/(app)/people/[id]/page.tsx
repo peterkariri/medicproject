@@ -19,10 +19,11 @@ import {
   getPerson,
   getPublications,
   getResearchProjects,
+  getMentorships,
+  ALL_PROGRAMMES,
 } from '@/lib/db';
 import { computeHealth } from '@/lib/health';
 import { activeLoad } from '@/lib/matching';
-import { getMentorships } from '@/lib/db';
 import { getSession } from '@/lib/session';
 
 export async function generateMetadata({
@@ -90,7 +91,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           icon="handshake"
           caption={
             isMentor
-              ? `${activeLoad(person.id, getMentorships())} of ${person.capacity ?? 4} capacity used`
+                    ? `${activeLoad(person.id, getMentorships(ALL_PROGRAMMES))} of ${person.capacity ?? 4} capacity used`
               : 'Currently running'
           }
         />

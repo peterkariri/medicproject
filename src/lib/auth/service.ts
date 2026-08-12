@@ -1,4 +1,5 @@
 import { createPerson, getPerson } from '../db';
+import { DEMO_PROGRAMME_ID } from '../seed';
 import type { Role, Specialty } from '../types';
 import { codeMatches, generateCode, hashCode, verifyPassword } from './crypto';
 import { mailerConfigured, sendMail, verificationEmail, welcomeEmail } from './mailer';
@@ -133,6 +134,7 @@ export async function register(input: SignupInput): Promise<AuthResult<Challenge
   const person = await createPerson({
     name: input.name.trim(),
     role: input.role,
+    programmeId: DEMO_PROGRAMME_ID,
     email,
     specialty: input.specialty,
     stage: input.stage,

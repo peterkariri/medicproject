@@ -1,6 +1,6 @@
 import { badRequest, created, ok, readJson } from '@/lib/api';
 import { guard } from '@/lib/api-auth';
-import { approveMatch, getMentorships, getPeopleByRole, getPerson } from '@/lib/db';
+import { approveMatch, getMentorships, getPeopleByRole, getPerson, ALL_PROGRAMMES } from '@/lib/db';
 import { rankMentors } from '@/lib/matching';
 import { withStore } from '@/lib/api-scope';
 
@@ -21,7 +21,7 @@ export const GET = withStore(async (request: Request) => {
   const mentee = getPerson(menteeId);
   if (!mentee) return badRequest(`Unknown mentee: ${menteeId}`);
 
-  const results = rankMentors(mentee, getPeopleByRole('mentor'), getMentorships(), limit);
+  const results = rankMentors(mentee, getPeopleByRole(ALL_PROGRAMMES, 'mentor'), getMentorships(ALL_PROGRAMMES), limit);
 
   return ok({
     mentee,

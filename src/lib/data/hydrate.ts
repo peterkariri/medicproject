@@ -46,7 +46,7 @@ type Loader = {
 /** Rows to fetch for the high-volume, append-only collections. */
 const RECENT = 500;
 
-const LOADERS: Record<keyof Store, Loader> = {
+const LOADERS: Partial<Record<keyof Store, Loader>> = {
   institutions: { key: 'institutions', table: TABLES.institutions, limit: 1_000 },
   people: { key: 'people', table: TABLES.people, limit: 5_000 },
   mentorships: { key: 'mentorships', table: TABLES.mentorships, limit: 5_000 },

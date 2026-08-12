@@ -7,6 +7,7 @@ import {
   getMentorshipsForMentor,
   getPerson,
   programmeSnapshot,
+  ALL_PROGRAMMES,
 } from '@/lib/db';
 import { computeHealth, riskSummary } from '@/lib/health';
 import type { Mentorship } from '@/lib/types';
@@ -41,15 +42,15 @@ export const GET = withStore(async (request: Request) => {
 
   let rows: Mentorship[];
   if (atRisk) {
-    rows = getAtRiskMentorships().map((r) => r.mentorship);
+    rows = getAtRiskMentorships(ALL_PROGRAMMES).map((r) => r.mentorship);
   } else if (mentorId) {
     rows = getMentorshipsForMentor(mentorId);
   } else if (menteeId) {
     rows = getMentorshipsForMentee(menteeId);
   } else {
-    rows = getMentorships().filter((m) => m.status === 'active');
+    rows = getMentorships(ALL_PROGRAMMES).filter((m) => m.status === 'active');
   }
 
   const items = (limit > 0 ? rows.slice(0, limit) : rows).map(decorate);
-  return ok({ items, total: rows.length, snapshot: programmeSnapshot() });
+  return ok({ items, total: rows.length, snapshot: programmeSnapshot(ALL_PROGRAMMES) });
 });

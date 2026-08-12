@@ -6,7 +6,7 @@ import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/Feedback';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatTile } from '@/components/ui/StatTile';
-import { getInterventions, getMentorship, getPerson, programmeSnapshot } from '@/lib/db';
+import { getInterventions, getMentorship, getPerson, programmeSnapshot, ALL_PROGRAMMES } from '@/lib/db';
 import { formatDateTime } from '@/lib/format';
 import { interventionRows } from '@/lib/queue';
 
@@ -15,8 +15,8 @@ export const metadata: Metadata = { title: 'Interventions' };
 export default async function InterventionsPage() {
   await requireRole(['coordinator', 'admin']);
 
-  const rows = interventionRows();
-  const snapshot = programmeSnapshot();
+  const rows = interventionRows(ALL_PROGRAMMES);
+  const snapshot = programmeSnapshot(ALL_PROGRAMMES);
   const log = getInterventions().slice().reverse();
 
   return (

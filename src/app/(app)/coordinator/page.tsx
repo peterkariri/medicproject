@@ -19,6 +19,7 @@ import {
   getPeopleByRole,
   getPerson,
   programmeSnapshot,
+  ALL_PROGRAMMES,
 } from '@/lib/db';
 import { activeLoad } from '@/lib/matching';
 import { interventionRows } from '@/lib/queue';
@@ -28,17 +29,17 @@ export const metadata: Metadata = { title: 'Coordinator' };
 export default async function CoordinatorPage() {
   await requireRole(['coordinator', 'admin']);
 
-  const snapshot = programmeSnapshot();
+  const snapshot = programmeSnapshot(ALL_PROGRAMMES);
   const programme = analytics.programmeStats;
-  const rows = interventionRows();
+  const rows = interventionRows(ALL_PROGRAMMES);
   const insight = getInsights('coordinator')[0];
-  const mentorships = getMentorships();
+  const mentorships = getMentorships(ALL_PROGRAMMES);
   const campaigns = getCampaigns().map((c) => ({
     ...c,
     createdByName: getPerson(c.createdBy)?.name ?? 'Programme office',
   }));
 
-  const topMentors = getPeopleByRole('mentor')
+  const topMentors = getPeopleByRole(ALL_PROGRAMMES, 'mentor')
     .slice()
     .sort((a, b) => (b.impactScore ?? 0) - (a.impactScore ?? 0))
     .slice(0, 3)

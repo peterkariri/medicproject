@@ -14,6 +14,7 @@ import {
   getInstitution,
   getInstitutions,
   programmeSnapshot,
+  ALL_PROGRAMMES,
 } from '@/lib/db';
 import { getSession } from '@/lib/session';
 
@@ -26,7 +27,7 @@ export default async function InstitutionPage() {
   const institution = getInstitution(user.institutionId) ?? getInstitutions()[0]!;
   const { metrics } = institution;
   const delta = metrics.programCompletion - metrics.programCompletionPrev;
-  const snapshot = programmeSnapshot();
+  const snapshot = programmeSnapshot(ALL_PROGRAMMES);
   const peers = getInstitutions().filter((i) => i.id !== institution.id);
 
   return (

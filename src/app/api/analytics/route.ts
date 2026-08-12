@@ -1,6 +1,6 @@
 import { ok } from '@/lib/api';
 import { guard } from '@/lib/api-auth';
-import { analytics, getInstitution, programmeSnapshot } from '@/lib/db';
+import { analytics, getInstitution, programmeSnapshot, ALL_PROGRAMMES } from '@/lib/db';
 import { withStore } from '@/lib/api-scope';
 
 /**
@@ -18,7 +18,7 @@ export const GET = withStore(async (request: Request) => {
 
   return ok({
     ...analytics,
-    snapshot: programmeSnapshot(),
+    snapshot: programmeSnapshot(ALL_PROGRAMMES),
     institution: institutionId ? (getInstitution(institutionId) ?? null) : null,
   });
 });

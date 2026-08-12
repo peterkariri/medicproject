@@ -14,6 +14,7 @@ import {
   getPeople,
   getPerson,
   getPrimaryMentorship,
+  ALL_PROGRAMMES,
 } from '@/lib/db';
 import { getSession } from '@/lib/session';
 import type { Person } from '@/lib/types';
@@ -24,7 +25,7 @@ export const metadata: Metadata = { title: 'Career Roadmap' };
 function resolveSubject(user: Person, requestedId?: string): Person | undefined {
   if (requestedId) return getPerson(requestedId);
   if (getMilestones(user.id).length > 0) return user;
-  return getPeople().find((p) => getMilestones(p.id).length > 0);
+  return getPeople(ALL_PROGRAMMES).find((p) => getMilestones(p.id).length > 0);
 }
 
 export default async function RoadmapPage({

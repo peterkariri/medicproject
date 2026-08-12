@@ -7,6 +7,7 @@ import {
   getPublications,
   getResearchProjects,
   programmeSnapshot,
+  ALL_PROGRAMMES,
 } from '@/lib/db';
 import { computeHealth, riskSummary } from '@/lib/health';
 import { withStore } from '@/lib/api-scope';
@@ -69,7 +70,7 @@ export const GET = withStore(async (request: Request) => {
   } else if (type === 'roster') {
     rows = [
       ['Mentor', 'Mentee', 'Track', 'Status', 'Sessions', 'Goals', 'Health', 'Band'],
-      ...getMentorships().map((m) => {
+      ...getMentorships(ALL_PROGRAMMES).map((m) => {
         const health = computeHealth(m);
         return [
           getPerson(m.mentorId)?.name ?? m.mentorId,
@@ -84,7 +85,7 @@ export const GET = withStore(async (request: Request) => {
       }),
     ];
   } else {
-    const snapshot = programmeSnapshot();
+    const snapshot = programmeSnapshot(ALL_PROGRAMMES);
     rows = [
       ['Metric', 'Value'],
       ['Active pairings', snapshot.activePairs],
@@ -95,7 +96,7 @@ export const GET = withStore(async (request: Request) => {
       ['Mentees', snapshot.mentees],
       [],
       ['Mentor', 'Mentee', 'Track', 'Health', 'Risk'],
-      ...getMentorships()
+      ...getMentorships(ALL_PROGRAMMES)
         .filter((m) => m.status === 'active')
         .map((m) => {
           const health = computeHealth(m);

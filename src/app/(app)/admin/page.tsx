@@ -6,7 +6,7 @@ import { AreaChart, Sparkline } from '@/components/ui/Charts';
 import { Chip } from '@/components/ui/Chip';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatTile } from '@/components/ui/StatTile';
-import { analytics, getInsights, getInstitutions, programmeSnapshot } from '@/lib/db';
+import { analytics, getInsights, getInstitutions, programmeSnapshot, ALL_PROGRAMMES } from '@/lib/db';
 import { compactNumber } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'System Health' };
@@ -15,7 +15,7 @@ export default async function AdminPage() {
   await requireRole(['admin']);
 
   const stats = analytics.platformStats;
-  const snapshot = programmeSnapshot();
+  const snapshot = programmeSnapshot(ALL_PROGRAMMES);
   const institutions = getInstitutions();
   const insight = getInsights('admin')[0];
 

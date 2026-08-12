@@ -10,6 +10,7 @@ import {
   getPeopleByRole,
   getPerson,
   getPrimaryMentorship,
+  ALL_PROGRAMMES,
 } from '@/lib/db';
 import { activeLoad, rankMentors } from '@/lib/matching';
 import { computeHealth } from '@/lib/health';
@@ -25,10 +26,10 @@ function poolOrder(entry: PoolEntry): number {
 }
 
 export default async function MatchingPage() {
-  const mentorships = getMentorships();
-  const mentors = getPeopleByRole('mentor');
+  const mentorships = getMentorships(ALL_PROGRAMMES);
+  const mentors = getPeopleByRole(ALL_PROGRAMMES, 'mentor');
 
-  const pool: PoolEntry[] = getPeopleByRole('mentee')
+  const pool: PoolEntry[] = getPeopleByRole(ALL_PROGRAMMES, 'mentee')
     .map((person) => {
       const mentorship = getPrimaryMentorship(person.id);
       const health = mentorship ? computeHealth(mentorship) : null;

@@ -1,5 +1,5 @@
 import type { QueueRow } from '@/components/programme/InterventionQueue';
-import { getAtRiskMentorships, getPerson } from './db';
+import { getAtRiskMentorships, getPerson, type ProgrammeScope } from './db';
 import { riskSummary } from './health';
 import type { IconName } from '@/components/ui/Icon';
 
