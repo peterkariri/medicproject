@@ -26,7 +26,7 @@ export const MATCH_WEIGHTS: MatchWeights = {
   interests: 25,
   capacity: 20,
   language: 15,
-  geography: 10,
+  timezone: 10,
 };
 
 /**
@@ -72,10 +72,20 @@ function languageScore(sharedNonEnglish: number, sharedAny: number): number {
   return 20;
 }
 
-function geographyScore(mentee: Person, mentor: Person): number {
-  if (mentee.location === mentor.location) return 100;
-  if (mentee.institutionId === mentor.institutionId) return 90;
-  return 55;
+function timezoneScore(mentee: Person, mentor: Person): number {
+  // Prefer mentors with similar timezone offsets. If either side omits an
+  // explicit offset, fall back to a neutral mid score so lack of data does not
+  // unduly penalise a pairing.
+  const a = mentee.timezoneOffset;
+  const b = mentor.timezoneOffset;
+  if (a === undefined || b === undefined) return 70;
+  const diff = Math.abs(a - b);
+  if (diff === 0) return 100;
+  if (diff <= 2) return 90;
+  if (diff <= 4) return 80;
+  if (diff <= 6) return 60;
+  if (diff <= 9) return 40;
+  return 20;
 }
 
 function capacityScore(remaining: number): number {
@@ -115,7 +125,7 @@ export function scoreMatch(
     interests: interestScore(sharedInterests.length),
     capacity: capacityScore(remaining),
     language: languageScore(sharedNonEnglish.length, sharedLanguages.length),
-    geography: geographyScore(mentee, mentor),
+    timezone: timezoneScore(mentee, mentor),
   };
 
   // Kept as a per-feature breakdown rather than only a total: this is what
@@ -166,14 +176,14 @@ export function scoreMatch(
     });
   }
 
-  if (parts.geography >= 90) {
+  if (parts.timezone >= 90) {
     reasons.push({
-      title: 'Geographic Proximity',
+      title: 'Time zone compatibility',
       detail:
-        mentee.location === mentor.location
-          ? `Both based in ${mentor.location}, enabling in-person clinical shadowing.`
-          : 'Same institution, so shadowing and joint rounds are straightforward to arrange.',
-      weight: weights.geography,
+        mentee.timezoneOffset === mentor.timezoneOffset
+          ? `Both in the same UTC offset (${mentor.timezoneOffset}), easing scheduling across time zones.`
+          : `Similar time zone offsets (${mentee.timezoneOffset} vs ${mentor.timezoneOffset}), good for synchronous meetings.`,
+      weight: weights.timezone,
     });
   }
 

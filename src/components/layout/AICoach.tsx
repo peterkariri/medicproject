@@ -40,7 +40,7 @@ export function AICoach({
   const [busy, setBusy] = useState(false);
   const [loadedBriefing, setLoadedBriefing] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Keep the floating nudge in step with server state after mutations.
   useEffect(() => setNudge(initialNudge), [initialNudge]);
@@ -163,14 +163,20 @@ export function AICoach({
               <label htmlFor="coach-input" className="sr-only">
                 Ask the AI Coach a question about mentorship, courses or resources
               </label>
-              <input
+              <textarea
                 id="coach-input"
                 ref={inputRef}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder="Ask about mentors, courses, health scores…"
-                className="input-minimal flex-1"
+                className="input-minimal flex-1 min-h-[48px] resize-none"
                 autoComplete="off"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    void ask(draft);
+                  }
+                }}
               />
               <Button type="submit" disabled={!draft.trim() || busy} aria-label="Send message">
                 <Icon name="send" size={18} />
@@ -222,7 +228,11 @@ export function AICoach({
                 <button
                   key={suggestion}
                   type="button"
-                  onClick={() => void ask(suggestion)}
+                  onClick={() => {
+                    // Populate the draft so the user can edit the suggestion before sending
+                    setDraft(suggestion);
+                    setTimeout(() => inputRef.current?.focus(), 0);
+                  }}
                   className={cn(
                     'rounded-full border border-outline-variant/60 px-3 py-1.5 text-label-sm',
                     'text-on-surface-variant transition-colors hover:border-primary hover:text-primary',

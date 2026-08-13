@@ -76,6 +76,8 @@ export interface Person {
   programmeId: string;
   institutionId: string;
   location: string;
+  /** Optional numeric timezone offset in hours from UTC (e.g. -5, 1). */
+  timezoneOffset?: number;
   languages: string[];
   interests: string[];
   email: string;
@@ -414,7 +416,7 @@ export interface MatchReason {
 }
 
 /** The five declared features. No other input reaches a score. */
-export type MatchFeature = 'specialty' | 'interests' | 'capacity' | 'language' | 'geography';
+export type MatchFeature = 'specialty' | 'interests' | 'capacity' | 'language' | 'timezone';
 
 export type MatchWeights = Record<MatchFeature, number>;
 

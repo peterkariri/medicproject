@@ -86,8 +86,11 @@ export function createStore(): Store {
   return {
     programmes: [...seed.programmes],
     invites: [],
-    people: [...seed.people, ...seed.generatedPeople],
-    mentorships: [...seed.mentorships, ...seed.generatedMentorships],
+    // Use only curated seed people/mentorships by default; generated demo data
+    // can be enabled explicitly in testing or development scripts.
+    // No default people or mentorships: real data only after users register.
+    people: [],
+    mentorships: [],
     meetings: [...seed.meetings],
     workspaces: seed.workspaces.map((w) => ({
       ...w,

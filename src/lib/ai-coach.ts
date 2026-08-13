@@ -305,7 +305,7 @@ const RULES: Rule[] = [
       /\bhow\b.{0,20}\bmentors?\b.{0,20}\b(chosen|picked|selected|recommend)/i,
     ],
     reply: () => ({
-      text: 'The matching engine ranks mentors on specialty alignment (30%), shared interests (25%), remaining capacity (20%), shared languages (15%) and geography (10%). Open the Matching Engine to see the ranked shortlist with the reasoning behind each score.',
+      text: 'The matching engine ranks mentors on specialty alignment (30%), shared interests (25%), remaining capacity (20%), shared languages (15%) and time zone compatibility (10%). Open the Matching Engine to see the ranked shortlist with the reasoning behind each score.',
       suggestions: ['Open matching engine', 'Why is neurology short?'],
     }),
   },

@@ -79,8 +79,8 @@ export const FEATURE_INFLUENCE: Record<keyof typeof MATCH_WEIGHTS, number> = {
   capacity: ((100 - 0) * MATCH_WEIGHTS.capacity) / 100,
   // languageScore: 20 → 100
   language: ((100 - 20) * MATCH_WEIGHTS.language) / 100,
-  // geographyScore: 55 → 100
-  geography: ((100 - 55) * MATCH_WEIGHTS.geography) / 100,
+  // timezoneScore: 20 → 100 (conservative when unknown offsets exist)
+  timezone: ((100 - 20) * MATCH_WEIGHTS.timezone) / 100,
 };
 
 /**

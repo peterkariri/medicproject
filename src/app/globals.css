@@ -24,6 +24,7 @@
 /* ------------------------------------------------------------------------- */
 
 :root {
+  interpolate-size: allow-keywords;
   --surface: 255 255 255;
   --surface-dim: 224 227 233;
   --surface-bright: 255 255 255;
@@ -216,6 +217,30 @@
 }
 
 @layer components {
+  /* Neumorphic shadow classes (outset and inset) */
+  .shadow-neumorphic {
+    box-shadow: 6px 6px 14px rgba(163, 177, 198, 0.35), -6px -6px 14px rgba(255, 255, 255, 0.85);
+  }
+  .shadow-neumorphic-inset {
+    box-shadow: inset 4px 4px 10px rgba(163, 177, 198, 0.35), inset -4px -4px 10px rgba(255, 255, 255, 0.85);
+  }
+
+  .dark .shadow-neumorphic {
+    box-shadow: 6px 6px 14px rgba(0, 0, 0, 0.5), -6px -6px 14px rgba(255, 255, 255, 0.04);
+  }
+  .dark .shadow-neumorphic-inset {
+    box-shadow: inset 4px 4px 10px rgba(0, 0, 0, 0.5), inset -4px -4px 10px rgba(255, 255, 255, 0.04);
+  }
+
+  /* Physics-based spring transitions */
+  .transition-spring {
+    transition: all 500ms cubic-bezier(0.175, 0.885, 0.32, 1.175);
+  }
+
+  .transition-transform-spring {
+    transition: transform 500ms cubic-bezier(0.175, 0.885, 0.32, 1.175);
+  }
+
   /* Surface 2 — frosted glass sidebars, overlays and bento panels. */
   .glass-panel {
     background: rgb(var(--glass-bg) / var(--glass-alpha));
@@ -336,4 +361,19 @@
 
 .material-symbols-outlined[data-fill='1'] {
   font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+@keyframes fadeInSlide {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-slide {
+  animation: fadeInSlide 350ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

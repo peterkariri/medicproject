@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
+import MentorSection from '@/components/marketing/MentorSection';
 import { LinkButton } from '@/components/ui/Button';
 import { readAuth } from '@/lib/auth/session';
 import { cn } from '@/lib/cn';
@@ -341,100 +342,7 @@ export default async function LandingPage() {
         </ul>
       </section>
 
-      {/* Programmes split -------------------------------------------------- */}
-      <section
-        id="programmes"
-        className="border-y border-outline-variant/30 bg-surface-container-low py-16"
-      >
-        <div className="mx-auto grid max-w-content items-center gap-12 px-gutter md:px-container-margin lg:grid-cols-2">
-          <Reveal direction="left" className="relative">
-            <div className="overflow-hidden rounded-[2rem] shadow-ambient">
-              <Image
-                src={PHOTOS.communityCare.src}
-                alt={PHOTOS.communityCare.alt}
-                width={PHOTOS.communityCare.width}
-                height={PHOTOS.communityCare.height}
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="aspect-[4/3] w-full object-cover"
-              />
-            </div>
-
-            {/* The overlay panel is the programme view in miniature — real
-                numbers from the same source the coordinator console reads. */}
-            <div className="glass-panel mx-4 -mt-16 rounded-2xl p-5 shadow-ambient sm:absolute sm:-bottom-8 sm:left-6 sm:mt-0 sm:w-72">
-              <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">
-                Programme overview
-              </p>
-              <ul className="mt-4 flex flex-col gap-3">
-                {[
-                  { label: 'Healthy pairs', value: snapshot.healthy, of: snapshot.activePairs, tone: 'bg-secondary' },
-                  { label: 'Needs attention', value: snapshot.atRisk, of: snapshot.activePairs, tone: 'bg-risk' },
-                  { label: 'Mentors engaged', value: snapshot.mentors, of: stats.totalUsers, tone: 'bg-primary' },
-                ].map((row) => (
-                  <li key={row.label}>
-                    <div className="flex items-baseline justify-between text-label-sm">
-                      <span className="text-on-surface-variant">{row.label}</span>
-                      <span className="font-display font-bold text-primary">{row.value}</span>
-                    </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-container-highest">
-                      <div
-                        className={`h-full rounded-full ${row.tone}`}
-                        style={{
-                          width: `${row.of ? Math.min(100, Math.round((row.value / row.of) * 100)) : 0}%`,
-                        }}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Reveal>
-
-          <Reveal direction="right" delay={100}>
-            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">Why GHMP</p>
-            <h2 className="mt-4 font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
-              Built for the realities of clinical training
-            </h2>
-            <p className="mt-4 max-w-lg text-body-md text-on-surface-variant">
-              Mentorship fails quietly — a missed session, then a missed month. The score is there
-              to make the quiet part loud enough to act on, while it is still a conversation rather
-              than a lost trainee.
-            </p>
-
-            <ul className="mt-8 grid gap-x-8 gap-y-4 sm:grid-cols-2">
-              {COMMITMENTS.map((commitment, index) => (
-                <li key={commitment} className="flex gap-3">
-                  <span
-                    aria-hidden
-                    className="mt-0.5 font-display text-label-sm font-bold text-secondary"
-                  >
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <span className="text-label-md text-on-surface">{commitment}</span>
-                </li>
-              ))}
-            </ul>
-
-            <dl className="mt-10 grid grid-cols-2 gap-6 border-t border-outline-variant/40 pt-8 sm:grid-cols-4">
-              {[
-                { value: compactNumber(stats.totalUsers), label: 'Clinicians' },
-                { value: String(stats.activeInstitutions), label: 'Institutions' },
-                { value: compactNumber(publications), label: 'Publications' },
-                { value: `${matchRate}%`, label: 'Match rate' },
-              ].map((stat) => (
-                <div key={stat.label}>
-                  <dt className="text-label-sm uppercase tracking-wider text-on-surface-variant">
-                    {stat.label}
-                  </dt>
-                  <dd className="font-display text-headline-md font-bold text-primary">
-                    {stat.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </Reveal>
-        </div>
-      </section>
+      <MentorSection />
 
       {/* Outcomes band ----------------------------------------------------- */}
       <section id="outcomes" className="bg-primary py-16 text-on-primary">
