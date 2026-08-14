@@ -666,27 +666,36 @@ export function answer(question: string, user: Person, role: Role): CoachReply {
   };
 }
 
-/* -------------------------------------------------------------------------- */
-/* Contextual nudge shown in the floating widget                               */
-/* -------------------------------------------------------------------------- */
-
 export function nudgeFor(user: Person, role: Role): string {
   if (role === 'mentor') {
     const pending = getPendingGoalsForMentor(user.id);
+    const pairs = getMentorshipsForMentor(user.id);
+    const atRisk = pairs.filter(p => computeHealth(p).score < 43);
+    
+    if (atRisk.length > 0) {
+      return `⚠️ Reminder: ${atRisk.length} of your mentees are experiencing low engagement. Reach out to schedule a Google Meet session!`;
+    }
     if (pending.length) {
-      return `${pending.length} goal${pending.length === 1 ? '' : 's'} are waiting on your review.`;
+      return `Motivation: You are shaping the future of medicine! You have ${pending.length} goal${pending.length === 1 ? '' : 's'} waiting on your review.`;
     }
   }
   if (role === 'coordinator' || role === 'admin') {
     const count = getAtRiskMentorships(ALL_PROGRAMMES).length;
-    if (count) return `${count} mentorship pairs are below the intervention threshold.`;
+    if (count) return `Action required: ${count} mentorship pairs are below the intervention threshold due to underattendance. Please remind participants of their roles.`;
   }
   if (role === 'mentee') {
     const pair = getMentorshipsForMentee(user.id)[0];
-    const ws = pair ? getWorkspace(pair.id) : undefined;
-    const due = ws?.actionItems.find((a) => !a.done);
-    if (due) return `Action item outstanding: ${due.text}.`;
+    if (pair) {
+      const health = computeHealth(pair);
+      if (health.score < 50) {
+        return `⚠️ Reminder: It's been a while since you connected with your mentor. A quick check-in goes a long way! Stay motivated on your career roadmap.`;
+      }
+      const ws = getWorkspace(pair.id);
+      const due = ws?.actionItems.find((a) => !a.done);
+      if (due) return `Motivation: Every step brings you closer to your goals. Action item outstanding: ${due.text}.`;
+    }
   }
+  
   const total = getMentorships(ALL_PROGRAMMES).filter((m) => m.status === 'active').length;
-  return `Tracking ${total} active mentorships. Ask me anything about them.`;
+  return `Tracking ${total} active mentorships. I'm here to help track your career roadmap and keep you motivated!`;
 }

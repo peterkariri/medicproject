@@ -90,12 +90,17 @@
   --risk-container: 255 244 229;
   --on-risk-container: 176 96 0;
   --info: 63 106 247;
+  /* Make focus rings and info accents use the brand blue */
+  --info: var(--brand-blue);
   --success: 16 185 129;
 
   /* Glass + elevation */
   --glass-bg: 255 255 255;
   --glass-alpha: 0.8;
   --glass-border: 224 230 240;
+  /* Brand accents from GHMe logo */
+  --brand-blue: 23 182 179; /* ~#17B6B3 */
+  --brand-maroon: 225 75 75; /* ~#E14B4B */
 }
 
 .dark {
@@ -176,6 +181,11 @@
   button {
     font-family:
       var(--font-montserrat), Montserrat, system-ui, sans-serif;
+  }
+
+  /* Headings use the brand blue for strong hierarchy */
+  h1, h2, h3, h4, h5, h6 {
+    color: rgb(var(--brand-blue));
   }
 
   html {

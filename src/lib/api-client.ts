@@ -15,6 +15,8 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: {
       ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      // Honeypot header: deliberately empty in browser requests to catch bots.
+      'x-honeypot': '',
       ...init?.headers,
     },
   });

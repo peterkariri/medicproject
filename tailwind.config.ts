@@ -65,6 +65,9 @@ const colorTokens = [
   'on-risk-container',
   'info',
   'success',
+  // Brand-specific tokens
+  'brand-blue',
+  'brand-maroon',
 ] as const;
 
 const colors = Object.fromEntries(colorTokens.map((c) => [c, token(c)])) as Record<

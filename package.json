@@ -2,7 +2,7 @@
   "name": "ghmp-career-intelligence",
   "version": "1.0.0",
   "private": true,
-  "description": "Global Health Mentorship Platform \u2014 Career Intelligence",
+  "description": "Global Health Mentorship Platform — Career Intelligence",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -21,6 +21,7 @@
     "sharp": "0.35.3"
   },
   "dependencies": {
+    "@google/genai": "^1.0.0",
     "@supabase/supabase-js": "^2.45.4",
     "next": "15.5.22",
     "nodemailer": "^6.9.14",

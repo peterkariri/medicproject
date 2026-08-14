@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
 import { Icon } from '@/components/ui/Icon';
 import { api } from '@/lib/api-client';
+import { trackEvent } from '@/lib/copilot-tracking';
 import { cn } from '@/lib/cn';
 import type { ChatMessage } from '@/lib/types';
 
@@ -39,6 +41,7 @@ export function AICoach({
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [loadedBriefing, setLoadedBriefing] = useState(false);
+  const pathname = usePathname();
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -62,6 +65,10 @@ export function AICoach({
             suggestions: result.briefing.suggestions,
           },
         ]);
+        // track that the user saw the briefing
+        try {
+          trackEvent({ type: 'briefing_shown', path: pathname });
+        } catch {}
       })
       .catch(() => {
         setMessages([
@@ -92,7 +99,15 @@ export function AICoach({
     setBusy(true);
 
     try {
-      const reply = await api.post<CoachReply>('/api/coach', { question: trimmed });
+      // track the user's question locally before sending
+      try {
+        trackEvent({ type: 'question', path: pathname, question: trimmed });
+      } catch {}
+      const reply = await api.post<CoachReply>('/api/coach', { question: trimmed, path: pathname });
+      // track the reply too
+      try {
+        trackEvent({ type: 'answer', path: pathname, question: trimmed, response: reply.text });
+      } catch {}
       setMessages((current) => [
         ...current,
         {
@@ -122,6 +137,8 @@ export function AICoach({
   const lastSuggestions =
     [...messages].reverse().find((m) => m.author === 'coach')?.suggestions ?? [];
 
+  const handleClose = useCallback(() => setOpen(false), []);
+
   return (
     <>
       {/* Floating trigger */}
@@ -148,9 +165,9 @@ export function AICoach({
 
       <Drawer
         open={open}
-        onClose={() => setOpen(false)}
-        title="AI Coach"
-        description="Mentorship, courses and resources — not a clinical tool"
+        onClose={handleClose}
+        title="Platform Copilot"
+        description="Your intelligent guide to navigating the platform"
         footer={
           <div className="flex flex-col gap-2">
             <form
@@ -161,14 +178,14 @@ export function AICoach({
               className="flex items-center gap-2"
             >
               <label htmlFor="coach-input" className="sr-only">
-                Ask the AI Coach a question about mentorship, courses or resources
+                Ask the Copilot a question about navigating the platform
               </label>
               <textarea
                 id="coach-input"
                 ref={inputRef}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder="Ask about mentors, courses, health scores…"
+                placeholder="Ask how to navigate, schedule, set goals..."
                 className="input-minimal flex-1 min-h-[48px] resize-none"
                 autoComplete="off"
                 onKeyDown={(e) => {
@@ -186,9 +203,8 @@ export function AICoach({
                 users are told the scope before they ask, not only after a
                 refusal. */}
             <p className="flex items-start gap-1.5 text-label-sm text-on-surface-variant">
-              <Icon name="lock" size={14} className="mt-0.5 shrink-0" />
-              Career and mentorship support only. It cannot diagnose, triage, read results or
-              advise on medication.
+              <Icon name="info" size={14} className="mt-0.5 shrink-0" />
+              Platform navigation and onboarding support. I cannot provide medical advice or mentorship.
             </p>
           </div>
         }
@@ -201,7 +217,7 @@ export function AICoach({
                 className="rounded-2xl rounded-tl-sm border-l-2 border-info bg-surface-container-low p-4"
               >
                 <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                  <Icon name="auto_awesome" size={12} /> AI Coach
+                  <Icon name="explore" size={12} /> Copilot
                 </p>
                 <p className="text-body-md text-on-surface">{message.text}</p>
               </div>
@@ -231,6 +247,7 @@ export function AICoach({
                   onClick={() => {
                     // Populate the draft so the user can edit the suggestion before sending
                     setDraft(suggestion);
+                    try { trackEvent({ type: 'suggestion_click', path: pathname, suggestion }); } catch {}
                     setTimeout(() => inputRef.current?.focus(), 0);
                   }}
                   className={cn(

@@ -19,6 +19,7 @@ type LoginResponse =
 export function LoginForm({ next, demoEmail }: { next?: string; demoEmail?: string }) {
   const [email, setEmail] = useState(demoEmail ?? '');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +37,28 @@ export function LoginForm({ next, demoEmail }: { next?: string; demoEmail?: stri
     setError(null);
     setLocked(false);
     try {
-      const result = await api.post<LoginResponse>('/api/auth/login', { email, password });
+      // Optionally fetch a reCAPTCHA token when the site key is configured
+      let recaptchaToken: string | undefined;
+      const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
+      if (siteKey && typeof window !== 'undefined') {
+        await new Promise<void>((res) => {
+          const existing = (window as any).grecaptcha;
+          if (existing && existing.execute) return res();
+          const s = document.createElement('script');
+          s.src = `https://www.google.com/recaptcha/api.js?render=${siteKey}`;
+          s.async = true;
+          s.onload = () => res();
+          document.head.appendChild(s);
+        });
+        try {
+          // @ts-ignore
+          recaptchaToken = await (window as any).grecaptcha.execute(siteKey, { action: 'login' });
+        } catch {
+          recaptchaToken = undefined;
+        }
+      }
+
+      const result = await api.post<LoginResponse>('/api/auth/login', { email, password, recaptchaToken });
       if (result.status === 'signed-in') {
         land(result.role);
         return;
@@ -119,16 +141,26 @@ export function LoginForm({ next, demoEmail }: { next?: string; demoEmail?: stri
       />
 
       <div>
-        <Input
-          label="Password"
-          showLabel
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          placeholder="••••••••••"
-        />
+        <div className="relative">
+          <Input
+            label="Password"
+            showLabel
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="••••••••••"
+          />
+          <button
+            type="button"
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            onClick={() => setShowPassword((s) => !s)}
+            className="absolute right-3 top-7 text-on-surface-variant"
+          >
+            <Icon name={showPassword ? 'visibility_off' : 'visibility'} size={18} />
+          </button>
+        </div>
         <div className="mt-2 text-right">
           <Link
             href="/forgot-password"

@@ -12,6 +12,15 @@ import { SESSION_COOKIE } from '@/lib/auth/constants';
  * authorization rules at the edge.
  */
 export function middleware(request: NextRequest) {
+  // Enforce HTTPS on production deployments.
+  if (process.env.NODE_ENV === 'production') {
+    const proto = request.headers.get('x-forwarded-proto') || request.nextUrl.protocol;
+    if (proto && proto !== 'https') {
+      const httpsUrl = new URL(request.url);
+      httpsUrl.protocol = 'https:';
+      return NextResponse.redirect(httpsUrl);
+    }
+  }
   const { pathname, search } = request.nextUrl;
   if (!isProtectedPath(pathname)) return NextResponse.next();
 

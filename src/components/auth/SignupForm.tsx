@@ -51,6 +51,7 @@ export function SignupForm({ institutions }: { institutions: Institution[] }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [specialty, setSpecialty] = useState<Specialty>('Internal Medicine');
   const [stage, setStage] = useState('PGY-1');
   const [institutionId, setInstitutionId] = useState(institutions[0]?.id ?? '');
@@ -68,6 +69,26 @@ export function SignupForm({ institutions }: { institutions: Institution[] }) {
     setBusy(true);
     setError(null);
     try {
+      let recaptchaToken: string | undefined;
+      const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
+      if (siteKey && typeof window !== 'undefined') {
+        await new Promise<void>((res) => {
+          const existing = (window as any).grecaptcha;
+          if (existing && existing.execute) return res();
+          const s = document.createElement('script');
+          s.src = `https://www.google.com/recaptcha/api.js?render=${siteKey}`;
+          s.async = true;
+          s.onload = () => res();
+          document.head.appendChild(s);
+        });
+        try {
+          // @ts-ignore
+          recaptchaToken = await (window as any).grecaptcha.execute(siteKey, { action: 'signup' });
+        } catch {
+          recaptchaToken = undefined;
+        }
+      }
+
       const result = await api.post<Challenge>('/api/auth/signup', {
         name,
         email,
@@ -194,16 +215,26 @@ export function SignupForm({ institutions }: { institutions: Institution[] }) {
       />
 
       <div>
-        <Input
-          label="Password"
-          showLabel
-          type="password"
-          required
-          autoComplete="new-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          placeholder="At least 10 characters"
-        />
+        <div className="relative">
+          <Input
+            label="Password"
+            showLabel
+            type={showPassword ? 'text' : 'password'}
+            required
+            autoComplete="new-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="At least 10 characters"
+          />
+          <button
+            type="button"
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            onClick={() => setShowPassword((s) => !s)}
+            className="absolute right-3 top-7 text-on-surface-variant"
+          >
+            <Icon name={showPassword ? 'visibility_off' : 'visibility'} size={18} />
+          </button>
+        </div>
         {password && (
           <div className="mt-2 flex items-center gap-3">
             <div className="flex h-1.5 flex-1 gap-1">

@@ -120,7 +120,14 @@ export async function createPerson(input: {
       : {}),
   };
   store.people.push(person);
-  await persistInsert(TABLES.people, person);
+  try {
+    const { dropped } = await persistInsertTolerant(TABLES.people, person, ['programmeId']);
+    if (dropped.length) {
+      console.warn('[db] people: dropped columns on insert:', dropped.join(', '));
+    }
+  } catch (err) {
+    console.error('[db] failed to persist person, continuing with in-memory store:', err);
+  }
   return person;
 }
 

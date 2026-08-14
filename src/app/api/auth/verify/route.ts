@@ -16,6 +16,14 @@ export const POST = withStore(async (request: Request) => {
   const body = await readJson<{ challengeId?: string; code?: string }>(request);
   if (!body?.challengeId || !body?.code) return badRequest('Enter the code we emailed you.');
 
+  // Validate format: challenge id and code must be reasonable lengths.
+  if (typeof body.challengeId !== 'string' || body.challengeId.length > 64) {
+    return badRequest('Invalid request.');
+  }
+  if (typeof body.code !== 'string' || !/^[0-9]{6}$/.test(body.code.trim())) {
+    return badRequest('Enter the 6-digit code we emailed you.');
+  }
+
   const result = await verifyChallenge(body.challengeId, body.code);
   if (!result.ok) return badRequest(result.error);
 

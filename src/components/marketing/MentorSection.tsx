@@ -221,7 +221,7 @@ export default function MentorSection() {
   };
 
   return (
-    <section id="mentor" className="mx-auto max-w-content px-gutter py-16 md:px-container-margin bg-surface-container-low overflow-hidden">
+    <section id="mentor" className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin bg-surface-container-low overflow-hidden">
       <div className="mx-auto max-w-4xl">
         <Reveal>
           <div className="text-center">

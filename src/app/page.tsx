@@ -7,6 +7,7 @@ import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import MentorSection from '@/components/marketing/MentorSection';
 import { LinkButton } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { readAuth } from '@/lib/auth/session';
 import { cn } from '@/lib/cn';
 import { analytics, getInstitutions, programmeSnapshot, ALL_PROGRAMMES } from '@/lib/db';
@@ -99,18 +100,18 @@ export default async function LandingPage() {
       <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
 
       {/* Hero ------------------------------------------------------------- */}
-      <section className="relative overflow-hidden">
-        <div
-          className="pointer-events-none absolute -right-40 -top-48 h-[38rem] w-[38rem] rounded-full bg-primary-fixed/50 blur-3xl"
-          aria-hidden
+      <section className="relative flex min-h-[600px] items-center overflow-hidden lg:min-h-[750px]">
+        <Image
+          src={PHOTOS.heroCollaboration.src}
+          alt={PHOTOS.heroCollaboration.alt}
+          fill
+          priority
+          className="object-cover object-[center_30%]"
         />
-        <div
-          className="pointer-events-none absolute -bottom-56 -left-40 h-[34rem] w-[34rem] rounded-full bg-secondary-container/30 blur-3xl"
-          aria-hidden
-        />
+        <div className="absolute inset-0 bg-surface/70 lg:bg-transparent lg:bg-gradient-to-r lg:from-surface lg:via-surface/50 lg:to-transparent" />
 
-        <div className="relative mx-auto grid max-w-content items-center gap-12 px-gutter py-14 md:px-container-margin lg:grid-cols-[1fr_1.05fr] lg:py-20">
-          <Reveal direction="left">
+        <div className="relative mx-auto flex w-[99%] max-w-none justify-start px-gutter py-14 md:px-container-margin lg:py-20">
+          <Reveal direction="left" className="w-full lg:w-[55%] lg:pr-12">
             <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-outline-variant/50 bg-surface-container-low px-4 py-1.5 text-label-sm uppercase tracking-wider text-on-surface-variant">
               <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-secondary" />
               Built with teaching hospitals and their trainees
@@ -142,7 +143,7 @@ export default async function LandingPage() {
                     href="/login"
                     size="lg"
                     variant="outline"
-                    className="rounded-full px-7"
+                    className="rounded-full px-7 border-outline-variant bg-surface-container-low/50 backdrop-blur-sm"
                   >
                     Sign in
                   </LinkButton>
@@ -176,28 +177,9 @@ export default async function LandingPage() {
             </div>
           </Reveal>
 
-          <Reveal direction="right" delay={120} className="relative">
-            <div className="relative overflow-hidden rounded-[2rem] shadow-ambient-lg">
-              <Image
-                src={PHOTOS.heroCollaboration.src}
-                alt={PHOTOS.heroCollaboration.alt}
-                width={PHOTOS.heroCollaboration.width}
-                height={PHOTOS.heroCollaboration.height}
-                priority
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                /* The frame is fixed and the focal point sits above centre:
-                   the source is a tall portrait, and a centred crop loses the
-                   senior clinician's face off the top edge. */
-                className="h-[420px] w-full object-cover object-[center_30%] sm:h-[520px] lg:h-[660px]"
-              />
-              {/* Grounds the floating cards against a light photo. */}
-              <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-primary/25 via-transparent to-transparent"
-                aria-hidden
-              />
-            </div>
-
-            <div className="glass-panel absolute -left-3 top-6 hidden rounded-2xl px-5 py-4 shadow-ambient sm:block md:left-6">
+          {/* Floating cards repositioned to the right side */}
+          <Reveal direction="right" delay={120} className="absolute right-6 top-1/4 hidden lg:block">
+            <div className="glass-panel mb-8 rounded-2xl px-5 py-4 shadow-ambient">
               <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">
                 Match rate
               </p>
@@ -205,7 +187,7 @@ export default async function LandingPage() {
               <Sparkline className="mt-2 text-secondary" />
             </div>
 
-            <div className="glass-panel absolute -bottom-5 right-4 hidden rounded-2xl px-5 py-4 shadow-ambient sm:block">
+            <div className="glass-panel rounded-2xl px-5 py-4 shadow-ambient">
               <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">
                 At risk today
               </p>
@@ -221,36 +203,52 @@ export default async function LandingPage() {
       </section>
 
       {/* GHMe content: What / Vision / Mission --------------------------- */}
-      <section className="mx-auto max-w-content px-gutter py-12 md:px-container-margin bg-surface-container-low">
-        <div className="mx-auto max-w-3xl">
+      <section className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin bg-surface-container-low">
+        <div className="mx-auto max-w-4xl">
           <Reveal>
-            <h2 className="text-center font-display text-[28px] font-bold text-primary">What is Global Health Mentorships?</h2>
-            <p className="mt-4 text-center text-body-md text-on-surface-variant">WHAT WE DO</p>
-            <p className="mt-2 text-center text-body-md text-on-surface-variant">
+            <h2 className="text-center font-display text-[32px] font-bold text-primary">What is Global Health Mentorships?</h2>
+            <p className="mt-4 text-center text-label-sm uppercase tracking-[0.2em] text-secondary">WHAT WE DO</p>
+            <p className="mt-2 text-center text-body-lg text-on-surface-variant max-w-2xl mx-auto">
               We provide an online mentorship programme which facilitates focused engagement
               between students and young professionals (SYPs) and experienced global health
               professionals (Mentors).
             </p>
-
-            <h3 className="mt-6 font-display text-body-lg font-bold text-primary">Our Vision</h3>
-            <p className="text-body-md text-on-surface-variant">
-              To make mentoring more visible at the individual, national and global levels; and to
-              provide equitable access to mentoring.
-            </p>
-
-            <h3 className="mt-4 font-display text-body-lg font-bold text-primary">Our Mission</h3>
-            <p className="text-body-md text-on-surface-variant">
-              To create and nurture mutually beneficial SYP and Mentor working relationships
-              through active facilitation, knowledge exchange and promotion of international
-              networking.
-            </p>
           </Reveal>
+
+          <div className="mt-12 grid gap-8 md:grid-cols-2">
+            <Reveal direction="up" delay={100} className="h-full">
+              <div className="group h-full rounded-[2rem] bg-surface p-8 transition-all duration-500 hover:-translate-y-2 hover:shadow-[10px_10px_20px_rgba(0,0,0,0.05),-10px_-10px_20px_rgba(255,255,255,0.8)] shadow-[5px_5px_15px_rgba(0,0,0,0.05),-5px_-5px_15px_rgba(255,255,255,0.8)] dark:shadow-[5px_5px_15px_rgba(0,0,0,0.3),-5px_-5px_15px_rgba(255,255,255,0.05)] border border-outline-variant/10">
+                <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:scale-110 transition-transform duration-300">
+                  <Icon name="visibility" size={24} />
+                </div>
+                <h3 className="font-display text-[24px] font-bold text-primary">Our Vision</h3>
+                <p className="mt-3 text-body-md leading-relaxed text-on-surface-variant">
+                  To make mentoring more visible at the individual, national and global levels; and to
+                  provide equitable access to mentoring.
+                </p>
+              </div>
+            </Reveal>
+
+            <Reveal direction="up" delay={200} className="h-full">
+              <div className="group h-full rounded-[2rem] bg-surface p-8 transition-all duration-500 hover:-translate-y-2 hover:shadow-[10px_10px_20px_rgba(0,0,0,0.05),-10px_-10px_20px_rgba(255,255,255,0.8)] shadow-[5px_5px_15px_rgba(0,0,0,0.05),-5px_-5px_15px_rgba(255,255,255,0.8)] dark:shadow-[5px_5px_15px_rgba(0,0,0,0.3),-5px_-5px_15px_rgba(255,255,255,0.05)] border border-outline-variant/10">
+                <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-secondary/10 text-secondary group-hover:scale-110 transition-transform duration-300">
+                  <Icon name="rocket_launch" size={24} />
+                </div>
+                <h3 className="font-display text-[24px] font-bold text-primary">Our Mission</h3>
+                <p className="mt-3 text-body-md leading-relaxed text-on-surface-variant">
+                  To create and nurture mutually beneficial SYP and Mentor working relationships
+                  through active facilitation, knowledge exchange and promotion of international
+                  networking.
+                </p>
+              </div>
+            </Reveal>
+          </div>
         </div>
       </section>
 
       {/* Trust strip ------------------------------------------------------ */}
       <section className="border-y border-outline-variant/30 bg-surface-container-low">
-        <div className="mx-auto flex max-w-content flex-wrap items-center justify-center gap-x-10 gap-y-4 px-gutter py-6 md:justify-between md:px-container-margin">
+        <div className="mx-auto flex w-[99%] max-w-none flex-wrap items-center justify-center gap-x-10 gap-y-4 px-gutter py-6 md:justify-between md:px-container-margin">
           <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">
             Trusted by teaching institutions
           </p>
@@ -270,7 +268,7 @@ export default async function LandingPage() {
       </section>
 
       {/* Headline numbers -------------------------------------------------- */}
-      <section className="mx-auto max-w-content px-gutter py-14 md:px-container-margin">
+      <section className="mx-auto w-[99%] max-w-none px-gutter py-14 md:px-container-margin">
         <ul className="grid gap-8 text-center sm:grid-cols-3">
           {[
             { value: `${snapshot.activePairs}`, label: 'Active mentorships being scored' },
@@ -294,7 +292,7 @@ export default async function LandingPage() {
       {/* Capabilities ------------------------------------------------------ */}
       <section
         id="platform"
-        className="mx-auto max-w-content px-gutter py-16 md:px-container-margin"
+        className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin"
       >
         <Reveal>
           <p className="text-center text-label-sm uppercase tracking-[0.2em] text-secondary">
@@ -346,7 +344,7 @@ export default async function LandingPage() {
 
       {/* Outcomes band ----------------------------------------------------- */}
       <section id="outcomes" className="bg-primary py-16 text-on-primary">
-        <div className="mx-auto max-w-content px-gutter md:px-container-margin">
+        <div className="mx-auto w-[99%] max-w-none px-gutter md:px-container-margin">
           <Reveal>
             <h2 className="mx-auto max-w-2xl text-center font-display text-[28px] font-bold leading-tight md:text-[36px]">
               What a scored programme looks like after a year
@@ -374,7 +372,7 @@ export default async function LandingPage() {
       {/* Consoles ---------------------------------------------------------- */}
       <section
         id="consoles"
-        className="mx-auto max-w-content px-gutter py-16 md:px-container-margin"
+        className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin"
       >
         <Reveal>
           <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">The consoles</p>
@@ -432,7 +430,7 @@ export default async function LandingPage() {
 
       {/* Voice -------------------------------------------------------------- */}
       <section className="border-y border-outline-variant/30 bg-surface-container-low py-16">
-        <div className="mx-auto max-w-content px-gutter md:px-container-margin">
+        <div className="mx-auto w-[99%] max-w-none px-gutter md:px-container-margin">
           <Reveal>
             <figure className="mx-auto grid max-w-4xl items-center gap-8 sm:grid-cols-[auto_1fr]">
               <Image
@@ -462,7 +460,7 @@ export default async function LandingPage() {
       </section>
 
       {/* CTA ---------------------------------------------------------------- */}
-      <section id="start" className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
+      <section id="start" className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin">
         <Reveal>
           <div className="relative overflow-hidden rounded-[2rem]">
             <Image

@@ -41,7 +41,7 @@ export function sessionCookieValue(session: SessionRecord): string {
 
 export const sessionCookieOptions = {
   httpOnly: true,
-  sameSite: 'lax' as const,
+  sameSite: process.env.NODE_ENV === 'production' ? 'strict' as const : 'lax' as const,
   path: '/',
   secure: process.env.NODE_ENV === 'production',
   maxAge: Math.floor(SESSION_TTL_MS / 1000),
