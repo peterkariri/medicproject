@@ -1,0 +1,8 @@
+{
+  "name": "import-wmw-temp",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "csv-parse": "^5.3.6"
+  }
+}
