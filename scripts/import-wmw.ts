@@ -12,7 +12,7 @@ const INPUTS = [
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const TMP_DIR = path.resolve(process.cwd(), 'tmp');
 
-function slugifyEmail(email) {
+function slugifyEmail(email: string) {
   return email.trim().toLowerCase().replace(/[^a-z0-9@.]/g, '-').replace(/@/g, '-at-');
 }
 
@@ -21,17 +21,19 @@ function ensureDirs() {
   if (!fs.existsSync(TMP_DIR)) fs.mkdirSync(TMP_DIR);
 }
 
-function readCsv(filePath) {
+type CsvRow = Record<string, string>;
+
+function readCsv(filePath: string, options: Record<string, unknown> = {}): CsvRow[] {
   const raw = fs.readFileSync(filePath, 'utf8');
-  return parse(raw, { columns: true, skip_empty_lines: true });
+  return parse(raw, { columns: true, skip_empty_lines: true, ...options });
 }
 
-function normalizeEmail(e) {
+function normalizeEmail(e: unknown) {
   if (!e) return '';
   return String(e).replace(/\s+/g, '').toLowerCase();
 }
 
-function buildIdFromEmail(email) {
+function buildIdFromEmail(email: string) {
   if (!email) return '';
   return `p-${slugifyEmail(email)}`;
 }
@@ -41,12 +43,18 @@ async function main() {
 
   const root = process.cwd();
   const rowsSheet1 = readCsv(path.join(root, INPUTS[0]));
-  const rowsCert = readCsv(path.join(root, INPUTS[1]));
+  // The certificates export has a stray title row ("(YAMM) Spreadsheet used
+  // for batch emailing,Certificates Mentees,,,") before the real header row.
+  const rowsCert = readCsv(path.join(root, INPUTS[1]), { from_line: 2 });
 
-  const peopleByEmail = {};
-  const mentorships = [];
-  const certificates = [];
-  const report = { warnings: [], createdPeople: 0, createdMentorships: 0 };
+  const peopleByEmail: Record<string, any> = {};
+  const mentorships: any[] = [];
+  const certificates: any[] = [];
+  const report: { warnings: { type: string; row: CsvRow }[]; createdPeople: number; createdMentorships: number } = {
+    warnings: [],
+    createdPeople: 0,
+    createdMentorships: 0,
+  };
 
   // Process certificates file (mentees list with PF and status)
   for (const r of rowsCert) {

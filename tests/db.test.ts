@@ -25,6 +25,7 @@ import {
   updateNotes,
 } from '@/lib/db';
 import { computeHealth } from '@/lib/health';
+import { DEMO_PROGRAMME_ID } from '@/lib/seed';
 
 beforeEach(() => {
   __resetStore();
@@ -32,7 +33,7 @@ beforeEach(() => {
 
 describe('interventions', () => {
   it('lifts health by resetting inactivity and clearing the communication flag', async () => {
-    const [worst] = getAtRiskMentorships();
+    const [worst] = getAtRiskMentorships(DEMO_PROGRAMME_ID);
     expect(worst).toBeDefined();
 
     const before = worst!.health.score;
@@ -102,7 +103,7 @@ describe('milestones', () => {
 
 describe('matching approvals', () => {
   it('opens an active mentorship for the approved pair', async () => {
-    const before = programmeSnapshot().activePairs;
+    const before = programmeSnapshot(DEMO_PROGRAMME_ID).activePairs;
     const result = await approveMatch('p-sarah-jenkins', 'p-miriam-sterling', 91, {
       decidedBy: 'p-coordinator',
     });
@@ -110,7 +111,7 @@ describe('matching approvals', () => {
     expect(result).not.toBeNull();
     expect(result!.mentorship.status).toBe('active');
     expect(getMentorshipsForMentor('p-miriam-sterling')).toContainEqual(result!.mentorship);
-    expect(programmeSnapshot().activePairs).toBe(before + 1);
+    expect(programmeSnapshot(DEMO_PROGRAMME_ID).activePairs).toBe(before + 1);
   });
 
   it('rejects unknown people', async () => {

@@ -17,6 +17,7 @@ const daysBefore = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
 function mentorship(overrides: Partial<Mentorship> = {}): Mentorship {
   return {
     id: 'ms-test',
+    programmeId: 'prog-test',
     mentorId: 'p-mentor',
     menteeId: 'p-mentee',
     track: 'Test Track',

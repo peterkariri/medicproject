@@ -17,6 +17,7 @@ import {
   startCall,
 } from '@/lib/db';
 import { computeHealth } from '@/lib/health';
+import { DEMO_PROGRAMME_ID } from '@/lib/seed';
 
 const PAIR = 'ms-jenkins-chen';
 const MENTEE = 'p-sarah-jenkins';
@@ -164,6 +165,7 @@ describe('registration profiles', () => {
     const person = await createPerson({
       name: 'Dr. Amara Okonkwo',
       role: 'mentor',
+      programmeId: DEMO_PROGRAMME_ID,
       email: 'amara@example.org',
       specialty: 'Neurology',
     });
@@ -174,7 +176,12 @@ describe('registration profiles', () => {
   });
 
   it('defaults a mentee profile without mentor-only fields', async () => {
-    const person = await createPerson({ name: 'Dr. New Mentee', role: 'mentee', email: 'n@example.org' });
+    const person = await createPerson({
+      name: 'Dr. New Mentee',
+      role: 'mentee',
+      programmeId: DEMO_PROGRAMME_ID,
+      email: 'n@example.org',
+    });
 
     expect(person.stage).toBe('PGY-1');
     expect(person.capacity).toBeUndefined();

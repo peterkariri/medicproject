@@ -8,6 +8,7 @@ import {
   groupBy,
   institutionCounterfactual,
 } from '@/lib/fairness';
+import { DEMO_PROGRAMME_ID } from '@/lib/seed';
 import type { Person } from '@/lib/types';
 
 /**
@@ -24,7 +25,7 @@ let mentees: Person[];
 
 beforeEach(() => {
   __resetStore();
-  const people = getPeople();
+  const people = getPeople(DEMO_PROGRAMME_ID);
   mentors = people.filter((p) => p.role === 'mentor');
   mentees = people.filter((p) => p.role === 'mentee');
 });
@@ -34,24 +35,24 @@ describe('structural bounds — independent of the data', () => {
     expect(Object.values(MATCH_WEIGHTS).reduce((a, b) => a + b, 0)).toBe(100);
   });
 
-  it('caps how far geography can move a match', () => {
-    // The concern: does the engine quietly favour mentors at the mentee's own
-    // (better-resourced) institution? It cannot move a score by more than this,
-    // no matter how the institutions line up.
-    expect(FEATURE_INFLUENCE.geography).toBeCloseTo(4.5, 5);
+  it('caps how far timezone can move a match', () => {
+    // The concern: does the engine quietly favour mentors in the mentee's own
+    // timezone? It cannot move a score by more than this, no matter how the
+    // offsets line up.
+    expect(FEATURE_INFLUENCE.timezone).toBeCloseTo(8, 5);
   });
 
-  it('keeps geography the least influential feature', () => {
+  it('keeps timezone the least influential feature', () => {
     const others = (
       ['specialty', 'interests', 'capacity', 'language'] as const
     ).map((k) => FEATURE_INFLUENCE[k]);
-    expect(Math.min(...others)).toBeGreaterThan(FEATURE_INFLUENCE.geography);
+    expect(Math.min(...others)).toBeGreaterThan(FEATURE_INFLUENCE.timezone);
   });
 
   it('makes specialty the strongest *matching* signal', () => {
     // Of the features that describe the fit between two people, specialty
     // leads. Capacity is excluded here deliberately — see the next test.
-    const matching = ['specialty', 'interests', 'language', 'geography'] as const;
+    const matching = ['specialty', 'interests', 'language', 'timezone'] as const;
     const ranked = [...matching].sort((a, b) => FEATURE_INFLUENCE[b] - FEATURE_INFLUENCE[a]);
     expect(ranked[0]).toBe('specialty');
   });
@@ -72,15 +73,18 @@ describe('structural bounds — independent of the data', () => {
 });
 
 describe('counterfactual — same mentor, different institution', () => {
-  it('changes the score by no more than the geography bound', () => {
+  it('changes the score by exactly zero — institution is not a scored feature', () => {
+    // Geography/institution was removed from the scoring model in favour of
+    // timezone (see `MatchFeature`): `scoreMatch` never reads `institutionId`
+    // or `location`. Moving a mentor to the mentee's institution must
+    // therefore change nothing at all — a stronger guarantee than the old
+    // bounded-swing model, and worth pinning so a future change that
+    // reintroduces institution into scoring is caught here.
     const mentee = mentees[0]!;
     const outside = mentors.find((m) => m.institutionId !== mentee.institutionId)!;
-    const { delta } = institutionCounterfactual(mentee, outside, getMentorships());
+    const { delta } = institutionCounterfactual(mentee, outside, getMentorships(DEMO_PROGRAMME_ID));
 
-    expect(delta).toBeGreaterThan(0); // same-institution is an advantage…
-    // …but a bounded one. `scoreMatch` rounds to whole points, so allow the
-    // half-point of rounding on top of the structural bound.
-    expect(delta).toBeLessThanOrEqual(FEATURE_INFLUENCE.geography + 0.5);
+    expect(delta).toBe(0);
   });
 
   it('never lets institution outrank a genuinely unrelated specialty', () => {
@@ -107,7 +111,7 @@ describe('counterfactual — same mentor, different institution', () => {
     const alignedElsewhere = scoreMatch(
       mentee,
       { ...base, specialty: mentee.specialty },
-      getMentorships(),
+      getMentorships(DEMO_PROGRAMME_ID),
     ).score;
 
     const misalignedLocal = scoreMatch(
@@ -118,28 +122,30 @@ describe('counterfactual — same mentor, different institution', () => {
         institutionId: mentee.institutionId,
         location: mentee.location,
       },
-      getMentorships(),
+      getMentorships(DEMO_PROGRAMME_ID),
     ).score;
 
     // Full specialty gap is 18 points; being local is worth 4.5. Fit wins.
     expect(alignedElsewhere).toBeGreaterThan(misalignedLocal);
   });
 
-  it('shows a near-specialty match can be overtaken by locality — a real limit', () => {
-    // The honest counterpart to the test above. When the mentor's specialty is
-    // one of the mentee's stated interests, specialty scores 92 rather than
-    // 100, a gap of only 2.4 weighted points — which 4.5 points of geography
-    // can overturn. Worth knowing before claiming "clinical fit always wins".
+  it('closes the old locality escape hatch: relocating a near-miss mentor cannot narrow the gap', () => {
+    // The geography-based model this replaced had a real limit here: when a
+    // mentor's specialty was merely one of the mentee's *interests* rather
+    // than an exact match (a 2.4-point gap), 4.5 points of "same institution"
+    // could overturn it. Institution and location are no longer scored at
+    // all (see the counterfactual test above), so that escape hatch is gone —
+    // relocating the mentor changes nothing, regardless of the specialty gap.
     const mentee = mentees.find((m) => m.interests.length > 0);
     if (!mentee) return;
     const base = mentors.find((m) => m.institutionId !== mentee.institutionId);
     const nearMiss = mentee.interests.find((i) => i !== mentee.specialty);
     if (!base || !nearMiss) return;
 
-    const exactElsewhere = scoreMatch(
+    const nearElsewhere = scoreMatch(
       mentee,
-      { ...base, specialty: mentee.specialty },
-      getMentorships(),
+      { ...base, specialty: nearMiss as typeof base.specialty },
+      getMentorships(DEMO_PROGRAMME_ID),
     ).score;
     const nearLocal = scoreMatch(
       mentee,
@@ -149,14 +155,10 @@ describe('counterfactual — same mentor, different institution', () => {
         institutionId: mentee.institutionId,
         location: mentee.location,
       },
-      getMentorships(),
+      getMentorships(DEMO_PROGRAMME_ID),
     ).score;
 
-    // Not asserting a direction — recording that the margin is inside the
-    // geography bound, so ordering here is decided by locality rather than fit.
-    expect(Math.abs(exactElsewhere - nearLocal)).toBeLessThanOrEqual(
-      FEATURE_INFLUENCE.geography + 0.5,
-    );
+    expect(nearLocal).toBe(nearElsewhere);
   });
 });
 
@@ -165,7 +167,7 @@ describe('measured group outcomes', () => {
     const report = auditByAttribute(
       mentees,
       mentors,
-      getMentorships(),
+      getMentorships(DEMO_PROGRAMME_ID),
       groupBy.mentorSupply(mentors),
       { attribute: 'mentor supply' },
     );
@@ -177,7 +179,7 @@ describe('measured group outcomes', () => {
   });
 
   it('keeps the mean score gap across institutions small', () => {
-    const report = auditByAttribute(mentees, mentors, getMentorships(), groupBy.institution, {
+    const report = auditByAttribute(mentees, mentors, getMentorships(DEMO_PROGRAMME_ID), groupBy.institution, {
       attribute: 'institution',
     });
     // Well inside the geography bound compounded across a top-5 list.
@@ -185,7 +187,7 @@ describe('measured group outcomes', () => {
   });
 
   it('reports per-group counts so a reviewer can judge the sample', () => {
-    const report = auditByAttribute(mentees, mentors, getMentorships(), groupBy.institution);
+    const report = auditByAttribute(mentees, mentors, getMentorships(DEMO_PROGRAMME_ID), groupBy.institution);
     report.groups.forEach((g) => {
       expect(g.n).toBeGreaterThan(0);
       expect(g.selectionRate).toBeGreaterThanOrEqual(0);
@@ -197,7 +199,7 @@ describe('measured group outcomes', () => {
 
 describe('mentor-side exposure', () => {
   it('recommends institutions roughly in proportion to their share of mentors', () => {
-    const report = auditMentorExposure(mentees, mentors, getMentorships(), groupBy.institution, {
+    const report = auditMentorExposure(mentees, mentors, getMentorships(DEMO_PROGRAMME_ID), groupBy.institution, {
       attribute: 'institution',
     });
 
@@ -213,28 +215,31 @@ describe('mentor-side exposure', () => {
   });
 
   it('does not shut any institution out of the recommendation pool', () => {
-    const report = auditMentorExposure(mentees, mentors, getMentorships(), groupBy.institution);
+    const report = auditMentorExposure(mentees, mentors, getMentorships(DEMO_PROGRAMME_ID), groupBy.institution);
     // Zero exposure for an institution with mentors on the platform would mean
     // its clinicians never surface at all — the failure mode worth catching.
     report.groups.forEach((g) => expect(g.shareOfRecommendations).toBeGreaterThan(0));
   });
 
-  it('records the known under-exposure of the smallest institution', () => {
-    // An open finding, pinned rather than hidden. On the seeded programme the
-    // smallest institution's mentors are recommended below their share of the
-    // pool (ratio ~0.74, under the 0.8 four-fifths convention), while mentee
-    // outcomes are even. Mentees are not disadvantaged; the *distribution of
-    // opportunity across mentors* is uneven, which is a different question and
-    // the one capacity weighting affects.
+  it('records the known over-exposure of the smallest institution', () => {
+    // An open finding, pinned rather than hidden — and the direction flipped
+    // from the old geography-weighted model. With institution no longer a
+    // scored feature (see the counterfactual tests above), exposure is driven
+    // purely by specialty/interests/language/capacity/timezone fit. On the
+    // seeded programme that happens to favour `inst-jhu`'s five mentors, whose
+    // profiles align unusually well with mentee demand: they are recommended
+    // well *above* their ~16% share of the mentor pool (ratio ~1.6), not below.
+    // Mentee outcomes remain even; this is about the distribution of
+    // opportunity across mentors, which is a different question.
     //
     // The bound below is a regression guard, not an endorsement: it fails loudly
     // if the skew worsens materially. Rerun `npm run audit:fairness` against
     // production data before drawing conclusions from seed-scale numbers.
-    const report = auditMentorExposure(mentees, mentors, getMentorships(), groupBy.institution);
+    const report = auditMentorExposure(mentees, mentors, getMentorships(DEMO_PROGRAMME_ID), groupBy.institution);
     const worst = Math.min(...report.groups.map((g) => g.exposureRatio));
 
     expect(worst).toBeGreaterThan(0.6);
-    expect(report.maxDeviation).toBeLessThan(0.4);
+    expect(report.maxDeviation).toBeLessThan(0.7);
   });
 });
 
@@ -246,7 +251,7 @@ describe('report shape', () => {
     const report = auditByAttribute(
       mentees,
       mentors,
-      getMentorships(),
+      getMentorships(DEMO_PROGRAMME_ID),
       (p) => (p.id === solo.id ? 'solo' : 'rest'),
       { threshold: 101 },
     );
@@ -255,7 +260,7 @@ describe('report shape', () => {
   });
 
   it('returns no ratio when there is only one group', () => {
-    const report = auditByAttribute(mentees, mentors, getMentorships(), () => 'everyone');
+    const report = auditByAttribute(mentees, mentors, getMentorships(DEMO_PROGRAMME_ID), () => 'everyone');
     expect(report.disparateImpact).toBeNull();
     expect(report.meanScoreGap).toBe(0);
   });

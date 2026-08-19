@@ -1,5 +1,3 @@
-import fetch from 'node-fetch';
-
 export async function verifyRecaptcha(token?: string): Promise<boolean> {
   const secret = process.env.RECAPTCHA_SECRET;
   if (!secret) return true; // not configured: treat as passing

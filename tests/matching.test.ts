@@ -23,11 +23,13 @@ const mentee = person({
   specialty: 'Cardiology',
   interests: ['Global Health', 'Health Equity'],
   languages: ['English', 'French'],
+  timezoneOffset: -5,
 });
 
 function mentorship(overrides: Partial<Mentorship>): Mentorship {
   return {
     id: 'ms',
+    programmeId: 'prog-test',
     mentorId: 'p-mentor',
     menteeId: 'p-other',
     track: 'Track',
@@ -66,6 +68,7 @@ describe('scoreMatch', () => {
     specialty: 'Cardiology',
     interests: ['Global Health', 'Health Equity'],
     languages: ['English', 'French'],
+    timezoneOffset: -5,
     capacity: 4,
   });
 
@@ -82,7 +85,7 @@ describe('scoreMatch', () => {
     expect(titles).toContain('Clinical Specialty Alignment');
     expect(titles).toContain('Global Health Experience');
     expect(titles).toContain('Language Proficiency');
-    expect(titles).toContain('Geographic Proximity');
+    expect(titles).toContain('Time zone compatibility');
     expect(result.reasons.every((r) => r.detail.length > 0)).toBe(true);
   });
 

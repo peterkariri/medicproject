@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import * as seed from '../seed';
+import { wmwInstitution, wmwMentorships, wmwPeople, wmwProgramme } from './wmw-seed';
 import type {
   ArchiveEntry,
   CallSession,
@@ -84,13 +85,10 @@ export interface Store {
 
 export function createStore(): Store {
   return {
-    programmes: [...seed.programmes],
+    programmes: [...seed.programmes, wmwProgramme],
     invites: [],
-    // Use only curated seed people/mentorships by default; generated demo data
-    // can be enabled explicitly in testing or development scripts.
-    // No default people or mentorships: real data only after users register.
-    people: [],
-    mentorships: [],
+    people: [...seed.people, ...seed.generatedPeople, ...wmwPeople],
+    mentorships: [...seed.mentorships, ...seed.generatedMentorships, ...wmwMentorships],
     meetings: [...seed.meetings],
     workspaces: seed.workspaces.map((w) => ({
       ...w,
@@ -105,7 +103,7 @@ export function createStore(): Store {
     publications: [...seed.publications],
     grants: [...seed.grants],
     conferences: [...seed.conferences],
-    institutions: [...seed.institutions],
+    institutions: [...seed.institutions, wmwInstitution],
     notifications: seed.notifications.map((n) => ({ ...n })),
     insights: seed.insights.map((i) => ({ ...i })),
     networkConnections: seed.networkConnections.map((c) => ({ ...c })),

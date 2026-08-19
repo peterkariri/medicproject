@@ -33,11 +33,11 @@ export const POST = withStore(async (request: Request) => {
       };
     });
 
-    const { data, error } = await supabase!.from('copilot_interactions').insert(rows);
+    const { error } = await supabase!.from('copilot_interactions').insert(rows);
     if (error) {
       return badRequest(`DB error: ${error.message}`);
     }
-    return ok({ inserted: data.length });
+    return ok({ inserted: rows.length });
   }
 
   // No DB configured: accept events and return count (they remain only client-side)
