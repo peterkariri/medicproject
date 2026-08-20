@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon } from '@/components/ui/Icon';
+import { BrandMark } from '@/components/marketing/BrandMark';
 import { cn } from '@/lib/cn';
 import type { Person, Role } from '@/lib/types';
 import { AccountMenu } from './AccountMenu';
@@ -33,9 +34,7 @@ export function Sidebar({
   return (
     <aside className="glass-panel fixed left-0 top-0 z-40 hidden h-screen w-[280px] flex-col gap-base border-y-0 border-l-0 border-r p-gutter shadow-md md:flex">
       <div className="mb-8 mt-2 flex items-center gap-3 px-2">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-container text-on-primary-container">
-          <Icon name="local_hospital" filled />
-        </span>
+        <BrandMark />
         <div className="min-w-0">
           <p className="truncate text-headline-md font-bold leading-tight text-primary">Global Health</p>
           <p className="text-label-sm text-on-surface-variant">Career Intelligence</p>

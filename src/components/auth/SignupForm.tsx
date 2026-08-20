@@ -25,11 +25,14 @@ const SPECIALTIES: Specialty[] = [
   'Global Health',
 ];
 
+// 'admin' is deliberately never offered here — self-service signup granting
+// platform-wide access would be a serious privilege-escalation hole. An
+// admin is created from the admin console instead (AddAdminForm), where
+// creating one always means an existing admin vouched for it.
 const SELECTABLE_ROLES: { role: Role; blurb: string }[] = [
   { role: 'mentee', blurb: 'Track your roadmap, sessions and goals.' },
   { role: 'mentor', blurb: 'Carry mentees and review their goals.' },
   { role: 'coordinator', blurb: 'Run a programme and its at-risk queue.' },
-  { role: 'institution', blurb: 'Monitor cohort outcomes and research output.' },
 ];
 
 const STAGES = ['M3', 'M4', 'PGY-1', 'PGY-2', 'PGY-3', 'Fellow', 'Attending', '—'];

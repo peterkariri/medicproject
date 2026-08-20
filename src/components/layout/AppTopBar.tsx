@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Avatar } from '@/components/ui/Avatar';
 import { Icon } from '@/components/ui/Icon';
+import { BrandMark } from '@/components/marketing/BrandMark';
 import type { Notification, Person, Role } from '@/lib/types';
 import { ROLE_LABELS } from '@/lib/roles';
 import { NotificationBell } from './NotificationBell';
@@ -40,9 +41,7 @@ export function AppTopBar({
     <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-outline-variant/30 bg-surface/80 px-gutter py-3 backdrop-blur-xl md:px-container-margin">
       {/* Mobile brand */}
       <div className="flex items-center gap-2 md:hidden">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-container text-on-primary-container">
-          <Icon name="local_hospital" size={18} filled />
-        </span>
+        <BrandMark className="h-8 w-8" />
         <span className="text-body-lg font-bold tracking-tight text-primary">GHMP</span>
       </div>
 

@@ -98,8 +98,9 @@
   --glass-bg: 255 255 255;
   --glass-alpha: 0.8;
   --glass-border: 224 230 240;
-  /* Brand accents from GHMe logo */
-  --brand-blue: 23 182 179; /* ~#17B6B3 */
+  /* Brand accents from the Global Health Me logo. brand-blue is sampled
+     directly from the logo's globe — the brand colour. */
+  --brand-blue: 16 172 184; /* #10ACB8, sampled from the logo */
   --brand-maroon: 225 75 75; /* ~#E14B4B */
 }
 

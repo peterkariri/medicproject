@@ -1,31 +1,24 @@
 import { cn } from '@/lib/cn';
 
 /**
- * The wordmark's monogram.
+ * The wordmark's monogram — the Global Health Me globe mark.
  *
- * Replaces the hospital glyph the marketing surface used to borrow from the
- * icon font: a lettermark carries the brand at any size, needs no webfont to
- * have loaded, and does not read as "generic medical clip-art" the way a cross
- * or a stethoscope does.
+ * A plain `<img>` rather than `next/image`: this is a small, already-optimised
+ * static PNG shown at icon sizes, so there is nothing for Next's build-time
+ * optimiser to usefully do here, and it needs `sharp` (not a dependency of
+ * this project) to generate a static import's blur placeholder — pulling
+ * that in as a native dependency for one icon isn't worth it.
+ *
+ * The mark carries its own colour (the brand teal, baked into the source
+ * art), so unlike the lettermark it replaced there is no light/navy variant
+ * to switch between; it reads the same on any surface this app puts behind
+ * it.
  */
-export function BrandMark({
-  className,
-  tone = 'navy',
-}: {
-  className?: string;
-  /** `light` inverts the mark for use on navy — the footer and the auth panel. */
-  tone?: 'navy' | 'light';
-}) {
+export function BrandMark({ className }: { className?: string }) {
   return (
-    <span
-      aria-hidden
-      className={cn(
-        'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-display text-label-md font-bold tracking-tight',
-        tone === 'navy' ? 'bg-primary text-on-primary' : 'bg-on-primary text-primary',
-        className,
-      )}
-    >
-      GH
+    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center', className)}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/logo-mark.png" alt="" className="h-full w-full object-contain" />
     </span>
   );
 }

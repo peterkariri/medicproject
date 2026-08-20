@@ -44,7 +44,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-content gap-10 px-gutter py-16 md:grid-cols-2 md:px-container-margin lg:grid-cols-[1.6fr_repeat(3,1fr)_auto]">
         <div>
           <div className="mb-5 flex items-center gap-3">
-            <BrandMark tone="light" />
+            <BrandMark />
             <span className="leading-tight">
               <span className="block text-body-lg font-bold tracking-tight">Global Health</span>
               <span className="block text-label-sm opacity-70">Career Intelligence</span>

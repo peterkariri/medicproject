@@ -13,8 +13,8 @@ export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'dan
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  // Primary buttons follow the brand maroon for strong CTAs
-  primary: 'bg-brand-maroon text-on-primary hover:bg-brand-maroon/90 shadow-sm',
+  // Primary buttons follow the brand blue — sampled from the logo — for strong CTAs.
+  primary: 'bg-brand-blue text-on-primary hover:bg-brand-blue/90 shadow-sm',
   /**
    * For buttons sitting on a filled `bg-primary` surface — the closing CTA and
    * the footer. This has to be a variant rather than a `className` override:
