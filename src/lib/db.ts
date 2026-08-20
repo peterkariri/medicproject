@@ -2,7 +2,7 @@ import * as seed from './seed';
 import * as analyticsSource from './analytics';
 import { computeHealth } from './health';
 import { safeJoinUrl } from './meeting-links';
-import { DEFAULT_POLICY, recommendationRank, scoreMatch } from './matching';
+import { DEFAULT_POLICY, activeLoad, recommendationRank, scoreMatch } from './matching';
 import { nextId, store, resetStore } from './data/store';
 import {
   persistDelete,
@@ -582,6 +582,13 @@ export async function updateConnection(id: string, status: NetworkConnection['st
 
 export const getApprovedMatches = () => store.approvedMatches;
 
+export type ApproveMatchResult =
+  | { ok: true; record: MatchDecision; mentorship: Mentorship }
+  | { ok: false; reason: 'not-found' }
+  | { ok: false; reason: 'cross-programme' }
+  | { ok: false; reason: 'mentor-at-capacity'; capacityUsed: number; capacityTotal: number }
+  | { ok: false; reason: 'mentee-already-paired'; existingMentorshipId: string };
+
 /**
  * Approves a pairing and opens the mentorship.
  *
@@ -592,6 +599,21 @@ export const getApprovedMatches = () => store.approvedMatches;
  * today still explainable after the weights change, and what lets the
  * programme measure how often the engine agrees with the human judgement it
  * is replacing.
+ *
+ * Two things are enforced here, not just in the ranking a coordinator sees
+ * beforehand — capacity can change between when a shortlist was rendered and
+ * when it is acted on, and this is the one place every approval, from the
+ * console or a direct API call, actually goes through:
+ *
+ *   - A mentor already at capacity is refused outright. `rankMentors` already
+ *     excludes them from the shortlist; this closes the gap where the
+ *     shortlist was rendered before someone else's approval filled the slot.
+ *   - A mentee who already has an active mentorship is refused, unless
+ *     `reassignFromMentorshipId` names that exact mentorship — an explicit
+ *     reassignment, which closes the old pairing as part of the same
+ *     operation, rather than a silent double-pairing. Your WMW data has real
+ *     cases of exactly this ("Reassigned to Otridah"); before this there was
+ *     no way to record one without leaving both mentorships active.
  */
 export async function approveMatch(
   menteeId: string,
@@ -601,16 +623,28 @@ export async function approveMatch(
     decidedBy: string;
     overrideReason?: string | null;
     policy?: MatchingPolicy;
+    reassignFromMentorshipId?: string;
   },
-) {
+): Promise<ApproveMatchResult> {
   const mentee = getPerson(menteeId);
   const mentor = getPerson(mentorId);
-  if (!mentee || !mentor) return null;
+  if (!mentee || !mentor) return { ok: false, reason: 'not-found' };
 
   // Pairing across programmes would join two tenants' data through the
   // mentorship, and every downstream read (sessions, notes, messages) would
   // follow it. Refuse rather than repair after the fact.
-  if (mentee.programmeId !== mentor.programmeId) return null;
+  if (mentee.programmeId !== mentor.programmeId) return { ok: false, reason: 'cross-programme' };
+
+  const capacityTotal = mentor.capacity ?? 4;
+  const capacityUsed = activeLoad(mentorId, store.mentorships);
+  if (capacityUsed >= capacityTotal) {
+    return { ok: false, reason: 'mentor-at-capacity', capacityUsed, capacityTotal };
+  }
+
+  const existing = getPrimaryMentorship(menteeId);
+  if (existing && existing.id !== provenance.reassignFromMentorshipId) {
+    return { ok: false, reason: 'mentee-already-paired', existingMentorshipId: existing.id };
+  }
 
   const policy = provenance.policy ?? DEFAULT_POLICY;
   const scored = scoreMatch(mentee, mentor, store.mentorships, policy);
@@ -676,9 +710,19 @@ export async function approveMatch(
     'decidedBy',
     'overrideReason',
   ]);
-  await persistInsert(TABLES.mentorships, mentorship);
+  // `programmeId` arrived on `mentorships` with a migration
+  // (20260820120000_add_programmeid_to_mentorships.sql). Until that migration
+  // is applied, insert it tolerantly rather than failing the whole approval —
+  // confirmed necessary directly: without this, every approval 500'd against
+  // the live database, because the column genuinely did not exist yet.
+  await persistInsertTolerant(TABLES.mentorships, mentorship, ['programmeId']);
 
-  return { record, mentorship };
+  if (existing) {
+    existing.status = 'completed';
+    await persistUpdate(TABLES.mentorships, { id: existing.id }, { status: 'completed' });
+  }
+
+  return { ok: true, record, mentorship };
 }
 
 /* -------------------------------------------------------------------------- */

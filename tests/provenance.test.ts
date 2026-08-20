@@ -21,16 +21,24 @@ import type { MatchDecision, MatchingPolicy } from '@/lib/types';
  */
 
 const MENTEE = 'p-sarah-jenkins';
+// p-sarah-jenkins is already paired via this mentorship in the seed data;
+// these tests are about decision provenance, not the double-pair guard, so
+// every approval here is an explicit reassignment away from it.
+const MENTEE_CURRENT_MENTORSHIP = 'ms-jenkins-chen';
 
 beforeEach(() => {
   __resetStore();
 });
 
-const approve = (mentorId: string, reason?: string) =>
-  approveMatch(MENTEE, mentorId, 90, {
+async function approve(mentorId: string, reason?: string) {
+  const result = await approveMatch(MENTEE, mentorId, 90, {
     decidedBy: 'p-coordinator',
     overrideReason: reason ?? null,
+    reassignFromMentorshipId: MENTEE_CURRENT_MENTORSHIP,
   });
+  if (!result.ok) throw new Error(`expected approval to succeed, got: ${result.reason}`);
+  return result;
+}
 
 describe('scores carry their own explanation', () => {
   it('decomposes into per-feature contributions that sum to the score', () => {
@@ -100,9 +108,8 @@ describe('approval records provenance', () => {
     const top = rankMentors(mentee, getPeopleByRole(DEMO_PROGRAMME_ID, 'mentor'), getMentorships(DEMO_PROGRAMME_ID), 1)[0]!;
 
     const result = await approve(top.mentorId);
-    expect(result).not.toBeNull();
 
-    const record = result!.record as MatchDecision;
+    const record = result.record as MatchDecision;
     expect(record.decisionType).toBe('accepted-recommendation');
     expect(record.recommendationRank).toBe(1);
     expect(record.decidedBy).toBe('p-coordinator');
@@ -116,7 +123,7 @@ describe('approval records provenance', () => {
     const notTop = ranked[3]!;
 
     const result = await approve(notTop.mentorId, 'mentee requested after a rotation');
-    const record = result!.record as MatchDecision;
+    const record = result.record as MatchDecision;
 
     expect(record.decisionType).toBe('manual-override');
     expect(record.recommendationRank).toBeGreaterThan(1);
@@ -126,7 +133,7 @@ describe('approval records provenance', () => {
   it('stores the contributions behind the chosen pairing', async () => {
     const mentee = getPerson(MENTEE)!;
     const top = rankMentors(mentee, getPeopleByRole(DEMO_PROGRAMME_ID, 'mentor'), getMentorships(DEMO_PROGRAMME_ID), 1)[0]!;
-    const record = (await approve(top.mentorId))!.record as MatchDecision;
+    const record = (await approve(top.mentorId)).record as MatchDecision;
 
     expect(Object.keys(record.contributions).sort()).toEqual(
       ['capacity', 'timezone', 'interests', 'language', 'specialty'].sort(),

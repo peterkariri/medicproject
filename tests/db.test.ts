@@ -103,20 +103,72 @@ describe('milestones', () => {
 });
 
 describe('matching approvals', () => {
-  it('opens an active mentorship for the approved pair', async () => {
+  // Real WMW people, verified against the actual seeded store rather than
+  // assumed: p-anakaren.fyepez-at-gmail.com has no mentorship yet,
+  // p-ciaraacha-at-gmail.com carries 0 of 4 mentees, p-esraa.dakhly-at-gmail.com
+  // carries 4 of 4 (exactly full), and p-ana.andrun-at-gmail.com is already
+  // paired via ms-p-bmvarga-at-gmail.com-p-ana.andrun-at-gmail.com.
+  const UNPAIRED_MENTEE = 'p-anakaren.fyepez-at-gmail.com';
+  const OPEN_MENTOR = 'p-ciaraacha-at-gmail.com';
+  const FULL_MENTOR = 'p-esraa.dakhly-at-gmail.com';
+  const PAIRED_MENTEE = 'p-ana.andrun-at-gmail.com';
+  const PAIRED_MENTEE_CURRENT_MENTORSHIP = 'ms-p-bmvarga-at-gmail.com-p-ana.andrun-at-gmail.com';
+
+  it('opens an active mentorship for an unpaired mentee', async () => {
     const before = programmeSnapshot(DEMO_PROGRAMME_ID).activePairs;
-    const result = await approveMatch('p-sarah-jenkins', 'p-miriam-sterling', 91, {
+    const result = await approveMatch(UNPAIRED_MENTEE, OPEN_MENTOR, 91, {
       decidedBy: 'p-coordinator',
     });
 
-    expect(result).not.toBeNull();
-    expect(result!.mentorship.status).toBe('active');
-    expect(getMentorshipsForMentor('p-miriam-sterling')).toContainEqual(result!.mentorship);
-    expect(programmeSnapshot(DEMO_PROGRAMME_ID).activePairs).toBe(before + 1);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error('expected approval to succeed');
+    expect(result.mentorship.status).toBe('active');
+    expect(getMentorshipsForMentor(OPEN_MENTOR)).toContainEqual(result.mentorship);
+    // This pair is in prog-wmw, not the demo programme, so the demo snapshot
+    // is unaffected — asserted to make that scoping explicit, not by accident.
+    expect(programmeSnapshot(DEMO_PROGRAMME_ID).activePairs).toBe(before);
   });
 
   it('rejects unknown people', async () => {
-    expect(await approveMatch('nobody', 'p-sarah-chen', 50, { decidedBy: 'p-coordinator' })).toBeNull();
+    const result = await approveMatch('nobody', 'p-sarah-chen', 50, { decidedBy: 'p-coordinator' });
+    expect(result).toEqual({ ok: false, reason: 'not-found' });
+  });
+
+  it('refuses to double-pair a mentee who already has an active mentorship', async () => {
+    const result = await approveMatch(PAIRED_MENTEE, OPEN_MENTOR, 91, {
+      decidedBy: 'p-coordinator',
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      reason: 'mentee-already-paired',
+      existingMentorshipId: PAIRED_MENTEE_CURRENT_MENTORSHIP,
+    });
+  });
+
+  it('reassigns a mentee when the current mentorship is named explicitly', async () => {
+    const result = await approveMatch(PAIRED_MENTEE, OPEN_MENTOR, 91, {
+      decidedBy: 'p-coordinator',
+      reassignFromMentorshipId: PAIRED_MENTEE_CURRENT_MENTORSHIP,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error('expected reassignment to succeed');
+    expect(result.mentorship.mentorId).toBe(OPEN_MENTOR);
+    expect(getMentorship(PAIRED_MENTEE_CURRENT_MENTORSHIP)!.status).toBe('completed');
+  });
+
+  it('refuses to pair a mentee with a mentor already at capacity', async () => {
+    const result = await approveMatch(UNPAIRED_MENTEE, FULL_MENTOR, 80, {
+      decidedBy: 'p-coordinator',
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      reason: 'mentor-at-capacity',
+      capacityUsed: 4,
+      capacityTotal: 4,
+    });
   });
 });
 

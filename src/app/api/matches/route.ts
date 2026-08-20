@@ -1,4 +1,4 @@
-import { badRequest, created, ok, readJson } from '@/lib/api';
+import { badRequest, conflict, created, ok, readJson } from '@/lib/api';
 import { guard } from '@/lib/api-auth';
 import { approveMatch, getMentorships, getPeopleByRole, getPerson, ALL_PROGRAMMES } from '@/lib/db';
 import { rankMentors } from '@/lib/matching';
@@ -39,6 +39,8 @@ export const POST = withStore(async (request: Request) => {
     mentorId?: string;
     score?: number;
     overrideReason?: string;
+    /** Names the mentee's current mentorship, turning this into an explicit reassignment. */
+    reassignFromMentorshipId?: string;
   }>(request);
   if (!body?.menteeId || !body?.mentorId) {
     return badRequest('`menteeId` and `mentorId` are required.');
@@ -49,9 +51,26 @@ export const POST = withStore(async (request: Request) => {
   const result = await approveMatch(body.menteeId, body.mentorId, body.score ?? 0, {
     decidedBy: auth.auth.user.id,
     overrideReason: body.overrideReason?.trim() || null,
+    reassignFromMentorshipId: body.reassignFromMentorshipId,
   });
 
-  if (!result) return badRequest('Unknown mentee or mentor.');
+  if (!result.ok) {
+    switch (result.reason) {
+      case 'not-found':
+        return badRequest('Unknown mentee or mentor.');
+      case 'cross-programme':
+        return badRequest('Mentee and mentor belong to different programmes.');
+      case 'mentor-at-capacity':
+        return conflict(
+          `This mentor is already at capacity (${result.capacityUsed} of ${result.capacityTotal}).`,
+        );
+      case 'mentee-already-paired':
+        return conflict(
+          `This mentee already has an active mentorship (${result.existingMentorshipId}). ` +
+            'Pass `reassignFromMentorshipId` to close it and reassign instead of leaving both active.',
+        );
+    }
+  }
 
   // Overriding the engine is allowed, but it has to be justified: an
   // unexplained override is indistinguishable from bias when the programme is

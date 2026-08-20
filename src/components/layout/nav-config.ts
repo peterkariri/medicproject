@@ -12,24 +12,43 @@ export interface NavItem {
 }
 
 /**
- * Every mockup shows the same six primary destinations regardless of role;
- * only the Dashboard target changes, so each persona lands on their own console.
+ * Every role shares the same core destinations; only the Dashboard target
+ * changes, so each persona lands on their own console.
+ *
+ * Matching Engine is the one exception. It's where a coordinator ranks
+ * candidates and assigns a mentor — work done *to* a mentee or mentor, never
+ * *by* one, so it only appears for the roles that actually run it. Mentors
+ * and mentees see the pairing it produces on their own dashboard once a
+ * coordinator has approved it, never the console that makes it (the route
+ * itself is also guarded server-side in `matching/page.tsx` — this only
+ * controls whether the link is shown).
  */
 export function primaryNav(role: Role): NavItem[] {
-  return [
-    {
-      label: 'Dashboard',
-      shortLabel: 'Dashboard',
-      href: ROLE_HOME[role],
-      icon: 'dashboard',
-      match: ['/dashboard', '/coordinator', '/institution', '/admin', '/interventions'],
-    },
+  const dashboard: NavItem = {
+    label: 'Dashboard',
+    shortLabel: 'Dashboard',
+    href: ROLE_HOME[role],
+    icon: 'dashboard',
+    match: ['/dashboard', '/coordinator', '/institution', '/admin', '/interventions'],
+  };
+
+  const shared: NavItem[] = [
     { label: 'Career Roadmap', shortLabel: 'Roadmap', href: '/roadmap', icon: 'map' },
-    { label: 'Matching Engine', shortLabel: 'Matching', href: '/matching', icon: 'diversity_3' },
     { label: 'Meeting Workspace', shortLabel: 'Workspace', href: '/workspace', icon: 'video_chat' },
     { label: 'Intelligence Hub', shortLabel: 'Hub', href: '/intelligence', icon: 'insights' },
     { label: 'Network', shortLabel: 'Network', href: '/network', icon: 'public' },
   ];
+
+  if (role !== 'coordinator' && role !== 'admin') return [dashboard, ...shared];
+
+  const matchingEngine: NavItem = {
+    label: 'Matching Engine',
+    shortLabel: 'Matching',
+    href: '/matching',
+    icon: 'diversity_3',
+  };
+
+  return [dashboard, matchingEngine, ...shared];
 }
 
 export const secondaryNav: NavItem[] = [

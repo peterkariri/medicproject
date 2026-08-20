@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { requireRole } from '@/lib/auth/session';
 import { MatchingConsole, type PoolEntry, type RankedMatch } from '@/components/matching/MatchingConsole';
 import { Card } from '@/components/ui/Card';
 import { Callout, EmptyState } from '@/components/ui/Feedback';
@@ -26,6 +27,10 @@ function poolOrder(entry: PoolEntry): number {
 }
 
 export default async function MatchingPage() {
+  // The engine that ranks and assigns mentors is a coordinator tool. Mentors
+  // and mentees never see it — only the pairing it produces, once approved.
+  await requireRole(['coordinator', 'admin']);
+
   const mentorships = getMentorships(ALL_PROGRAMMES);
   const mentors = getPeopleByRole(ALL_PROGRAMMES, 'mentor');
 
@@ -38,6 +43,7 @@ export default async function MatchingPage() {
         band: health?.band ?? null,
         bandLabel: health ? `${health.label} ${health.score}` : 'Unpaired',
         paired: Boolean(mentorship),
+        activeMentorshipId: mentorship?.id ?? null,
       };
     })
     .sort((a, b) => poolOrder(a) - poolOrder(b) || a.person.name.localeCompare(b.person.name));

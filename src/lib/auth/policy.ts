@@ -23,14 +23,13 @@ export type Permission =
   | 'impersonate';
 
 const PERMISSIONS: Record<Role, Permission[]> = {
-  mentee: ['roadmap.edit', 'goals.submit', 'workspace.participate', 'research.manage', 'matching.view'],
-  mentor: [
-    'goals.decide',
-    'workspace.participate',
-    'research.manage',
-    'matching.view',
-    'roadmap.edit',
-  ],
+  // Matching is a coordinator activity done *to* a mentee, not *by* one — a
+  // mentee doesn't rank or choose their own mentor, so they get no view into
+  // the engine, only into whichever pairing a coordinator has approved.
+  mentee: ['roadmap.edit', 'goals.submit', 'workspace.participate', 'research.manage'],
+  // Mentors don't do the matching either — they're matched. Same reasoning
+  // as mentee: no `matching.view`.
+  mentor: ['goals.decide', 'workspace.participate', 'research.manage', 'roadmap.edit'],
   coordinator: [
     'programme.view',
     'programme.intervene',
@@ -38,7 +37,8 @@ const PERMISSIONS: Record<Role, Permission[]> = {
     'matching.approve',
     'workspace.participate',
   ],
-  institution: ['institution.view', 'programme.view', 'matching.view'],
+  // Institutions oversee outcomes, not the matching mechanics.
+  institution: ['institution.view', 'programme.view'],
   admin: [
     'platform.admin',
     'programme.view',
@@ -65,6 +65,10 @@ const ROUTE_RULES: { prefix: string; roles: Role[] }[] = [
   { prefix: '/institution', roles: ['institution', 'admin'] },
   { prefix: '/admin', roles: ['admin'] },
   { prefix: '/dashboard', roles: ['mentee', 'mentor'] },
+  // The engine that ranks and assigns mentors is a coordinator tool. Mentors
+  // and mentees see the pairing it produces, on their own dashboard, once a
+  // coordinator has approved it — never the console that makes it.
+  { prefix: '/matching', roles: ['coordinator', 'admin'] },
 ];
 
 export function canOpen(role: Role, pathname: string): boolean {

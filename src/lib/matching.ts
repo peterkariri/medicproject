@@ -221,7 +221,17 @@ export function scoreMatch(
   };
 }
 
-/** Ranks every eligible mentor for a mentee, best first. */
+/**
+ * Ranks every eligible mentor for a mentee, best first.
+ *
+ * A mentor at full capacity is excluded outright, not merely scored down.
+ * Capacity is a 20-point feature in the weighted sum — heavily penalised at
+ * zero, but not zero *influence* — so without this a mentor with strong
+ * specialty/interest/language overlap could still surface as the top
+ * recommendation while unable to actually take the mentee. A shortlist is a
+ * promise the coordinator can act on every entry in it; this is what keeps
+ * that true.
+ */
 export function rankMentors(
   mentee: Person,
   mentors: Person[],
@@ -232,6 +242,7 @@ export function rankMentors(
   return mentors
     .filter((m) => m.role === 'mentor')
     .map((mentor) => scoreMatch(mentee, mentor, mentorships, policy))
+    .filter((result) => result.capacityUsed < result.capacityTotal)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
 }

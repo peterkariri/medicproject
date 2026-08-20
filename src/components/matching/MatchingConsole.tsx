@@ -12,7 +12,7 @@ import { EmptyState, Skeleton } from '@/components/ui/Feedback';
 import { Icon } from '@/components/ui/Icon';
 import { ProgressBar, ProgressRing } from '@/components/ui/ProgressRing';
 import { useToast } from '@/components/ui/Toast';
-import { api } from '@/lib/api-client';
+import { ApiError, api } from '@/lib/api-client';
 import { cn } from '@/lib/cn';
 import type { HealthBand, MatchResult, Person } from '@/lib/types';
 
@@ -21,6 +21,8 @@ export interface PoolEntry {
   band: HealthBand | null;
   bandLabel: string;
   paired: boolean;
+  /** The mentee's current mentorship, if any — reassignment needs this, not just the boolean. */
+  activeMentorshipId: string | null;
 }
 
 export interface RankedMatch extends MatchResult {
@@ -92,10 +94,16 @@ export function MatchingConsole({
     if (selectedId !== initialMenteeId) void load(selectedId);
   }, [selectedId, initialMenteeId, load]);
 
-  const mentee = pool.find((p) => p.person.id === selectedId)?.person;
+  const menteeEntry = pool.find((p) => p.person.id === selectedId);
+  const mentee = menteeEntry?.person;
   const match = matches[activeIndex];
   const alternates = matches.filter((_, i) => i !== activeIndex);
 
+  /**
+   * Straight approval of the engine's own shortlist never reassigns — a
+   * mentee who already has an active mentorship needs the deliberate override
+   * path below, with a stated reason, not a stray click on a recommendation.
+   */
   async function approve() {
     if (!match?.mentor || !mentee) return;
     setApproving(true);
@@ -108,14 +116,20 @@ export function MatchingConsole({
       push(`${mentee.name} matched with ${match.mentor.name}`);
       await load(mentee.id);
       startTransition(() => router.refresh());
-    } catch {
-      push('Could not approve that match', 'error');
+    } catch (err) {
+      push(err instanceof ApiError ? err.message : 'Could not approve that match', 'error');
     } finally {
       setApproving(false);
     }
   }
 
-  /** Coordinator-chosen pairing that ignores the ranked shortlist. */
+  /**
+   * Coordinator-chosen pairing that ignores the ranked shortlist. When the
+   * mentee already has an active mentorship, this is also the reassignment
+   * path: the required reason doubles as the record of *why* they're being
+   * moved, and the old mentorship closes as part of the same approval rather
+   * than being left running alongside a new one.
+   */
   async function approveManual() {
     if (!mentee || !overrideMentorId) return;
     setApproving(true);
@@ -128,6 +142,7 @@ export function MatchingConsole({
         // and then discarded, which meant every override looked unexplained in
         // the audit trail.
         overrideReason: overrideNote.trim(),
+        reassignFromMentorshipId: menteeEntry?.activeMentorshipId ?? undefined,
       });
       const mentor = mentors.find((m) => m.id === overrideMentorId);
       push(
@@ -137,8 +152,8 @@ export function MatchingConsole({
       setOverrideNote('');
       await load(mentee.id);
       startTransition(() => router.refresh());
-    } catch {
-      push('Could not create that pairing', 'error');
+    } catch (err) {
+      push(err instanceof ApiError ? err.message : 'Could not create that pairing', 'error');
     } finally {
       setApproving(false);
     }
@@ -318,11 +333,22 @@ export function MatchingConsole({
                 />
               </div>
 
+              {menteeEntry?.paired && (
+                <p className="mt-4 flex items-start gap-2 rounded-2xl border border-outline-variant/30 bg-surface-container p-3 text-label-md text-on-surface-variant">
+                  <Icon name="info" size={16} className="mt-0.5 shrink-0" />
+                  {mentee.name} already has an active mentorship. Approving here would leave two
+                  active pairings running at once — use Manual Override to reassign instead, which
+                  closes the current one and records why.
+                </p>
+              )}
+
               <div className="mt-6 flex flex-wrap gap-3">
                 <Button
                   onClick={approve}
                   loading={approving}
-                  disabled={approving || match.capacityUsed >= match.capacityTotal}
+                  disabled={
+                    approving || match.capacityUsed >= match.capacityTotal || menteeEntry?.paired
+                  }
                 >
                   <Icon name="handshake" size={18} />
                   Approve &amp; Initiate Match
@@ -338,7 +364,11 @@ export function MatchingConsole({
               open={overrideOpen}
               onClose={() => setOverrideOpen(false)}
               title="Manual override"
-              description={`Pair ${mentee.name} with a mentor of your choosing.`}
+              description={
+                menteeEntry?.paired
+                  ? `Reassign ${mentee.name} to a different mentor. Their current mentorship closes automatically.`
+                  : `Pair ${mentee.name} with a mentor of your choosing.`
+              }
             >
               <form
                 onSubmit={(event) => {

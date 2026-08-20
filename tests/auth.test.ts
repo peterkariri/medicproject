@@ -187,6 +187,19 @@ describe('authorization policy', () => {
     expect(can('coordinator', 'impersonate')).toBe(false);
   });
 
+  it('keeps the matching engine a coordinator tool, not a mentor/mentee one', async () => {
+    // Mentors and mentees are matched, not matching — they see the pairing a
+    // coordinator approves, on their own dashboard, never the ranking engine
+    // that produced it.
+    expect(can('coordinator', 'matching.view')).toBe(true);
+    expect(can('coordinator', 'matching.approve')).toBe(true);
+    expect(can('admin', 'matching.view')).toBe(true);
+    expect(can('admin', 'matching.approve')).toBe(true);
+    expect(can('mentee', 'matching.view')).toBe(false);
+    expect(can('mentor', 'matching.view')).toBe(false);
+    expect(can('institution', 'matching.view')).toBe(false);
+  });
+
   it('restricts console routes and leaves shared ones open', async () => {
     expect(canOpen('coordinator', '/coordinator')).toBe(true);
     expect(canOpen('mentee', '/coordinator')).toBe(false);
@@ -194,6 +207,9 @@ describe('authorization policy', () => {
     expect(canOpen('admin', '/admin')).toBe(true);
     expect(canOpen('mentee', '/dashboard')).toBe(true);
     expect(canOpen('coordinator', '/dashboard')).toBe(false);
+    expect(canOpen('mentee', '/matching')).toBe(false);
+    expect(canOpen('mentor', '/matching')).toBe(false);
+    expect(canOpen('coordinator', '/matching')).toBe(true);
 
     // Shared destinations are open to everyone signed in.
     expect(canOpen('institution', '/network')).toBe(true);
