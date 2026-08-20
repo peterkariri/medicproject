@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { cache } from 'react';
 import * as seed from '../seed';
-import { wmwInstitution, wmwMentorships, wmwPeople, wmwProgramme } from './wmw-seed';
+import { wmwInstitution, wmwMentorships, wmwPeople, wmwProgramme, wmwWorkspaces } from './wmw-seed';
 import type {
   ArchiveEntry,
   CallSession,
@@ -90,12 +91,15 @@ export function createStore(): Store {
     people: [...seed.people, ...seed.generatedPeople, ...wmwPeople],
     mentorships: [...seed.mentorships, ...seed.generatedMentorships, ...wmwMentorships],
     meetings: [...seed.meetings],
-    workspaces: seed.workspaces.map((w) => ({
-      ...w,
-      agenda: w.agenda.map((a) => ({ ...a })),
-      actionItems: w.actionItems.map((a) => ({ ...a })),
-      files: w.files.map((f) => ({ ...f })),
-    })),
+    workspaces: [
+      ...seed.workspaces.map((w) => ({
+        ...w,
+        agenda: w.agenda.map((a) => ({ ...a })),
+        actionItems: w.actionItems.map((a) => ({ ...a })),
+        files: w.files.map((f) => ({ ...f })),
+      })),
+      ...wmwWorkspaces,
+    ],
     goals: seed.goals.map((g) => ({ ...g })),
     milestones: [...seed.milestones],
     competencies: [...seed.competencies],
@@ -152,11 +156,26 @@ const baseStore: Store = resolveStore();
  * serverless host with one instance per concurrent request that mostly hides;
  * on a long-lived Node server under real traffic it does not.
  *
- * Each request now runs inside `runWithStore()`, which gives it its own Store
- * object. `store` below is a proxy that resolves to whichever store belongs to
- * the currently executing request — so the ~900 lines of `db.ts` that read
- * `store.people` keep working untouched, and anything outside a request (tests,
- * seed scripts) transparently gets the process-wide one.
+ * Two mechanisms cover the two ways a request runs in this app, because
+ * neither alone covers both:
+ *
+ *   - API routes (`route.ts`) are wrapped in `runWithStore()`, an
+ *     `AsyncLocalStorage` scope. That works because a route handler is a
+ *     single function Next.js calls directly — the whole handler runs inside
+ *     one continuous async call chain we control.
+ *   - Pages and layouts are Server Components. Next.js resets the async
+ *     context between a layout and the page it renders as `children` — an
+ *     `AsyncLocalStorage` scope opened in `layout.tsx` does not reach
+ *     `page.tsx` (verified directly: `hasRequestStore()` reads `true` in the
+ *     layout and `false` in the very page it renders). `React.cache()` is
+ *     the mechanism Next.js actually guarantees spans one request's whole
+ *     Server Component tree — it exists specifically for this — so it
+ *     stands in as the second scope.
+ *
+ * `store` below is a proxy that resolves to whichever of the two scopes is
+ * active, and falls back to the process-wide store only when neither is —
+ * tests and standalone scripts, which call `db.ts` directly without going
+ * through a route or a render.
  */
 interface RequestScope {
   store: Store;
@@ -166,16 +185,49 @@ interface RequestScope {
 
 const requestScope = new AsyncLocalStorage<RequestScope>();
 
-const activeStore = (): Store => requestScope.getStore()?.store ?? baseStore;
+/**
+ * One store per Server Component render pass (i.e., per request), shared by
+ * a layout and every page/component it renders. Built lazily, on first use,
+ * and behind a try/catch: outside Next's React Server build — a Vitest run,
+ * a standalone script — `cache` either isn't exported or isn't backed by an
+ * active render, so both constructing it and calling the result can throw.
+ * Either way those callers fall through to the process-wide store below,
+ * same as before this existed.
+ */
+let getRenderScope: (() => RequestScope) | null | undefined;
 
-/** Runs `fn` with a store private to this request. */
+function renderScope(): RequestScope | null {
+  if (getRenderScope === undefined) {
+    try {
+      getRenderScope = cache((): RequestScope => ({ store: createStore(), loaded: new Set() }));
+    } catch {
+      getRenderScope = null;
+    }
+  }
+  if (!getRenderScope) return null;
+  try {
+    return getRenderScope();
+  } catch {
+    return null;
+  }
+}
+
+function currentScope(): RequestScope | null {
+  const apiScope = requestScope.getStore();
+  if (apiScope) return apiScope;
+  return renderScope();
+}
+
+const activeStore = (): Store => currentScope()?.store ?? baseStore;
+
+/** Runs `fn` with a store private to this request. Used by API routes. */
 export function runWithStore<T>(fn: () => Promise<T>): Promise<T> {
   // Starts from the seeded shape; `hydrate()` then fills it from Postgres.
   return requestScope.run({ store: createStore(), loaded: new Set() }, fn);
 }
 
-/** True when the caller is inside a request-scoped store. */
-export const hasRequestStore = () => requestScope.getStore() !== undefined;
+/** True when the caller is inside a request-scoped store, of either kind. */
+export const hasRequestStore = () => currentScope() !== null;
 
 /**
  * Narrows a hydration request to the collections this request has not fetched
@@ -183,11 +235,12 @@ export const hasRequestStore = () => requestScope.getStore() !== undefined;
  *
  * A handler routinely guards twice — once for the session, once for the record
  * — and each guard hydrates. Without this, `/api/messages` paid for its three
- * tables twice over. Outside a request scope nothing is remembered, so tests
+ * tables twice over, and a page whose layout already hydrated `people` would
+ * pay for it again. Outside a request scope nothing is remembered, so tests
  * and scripts always get a fresh read.
  */
 export function claimUnloaded(collections: (keyof Store)[]): (keyof Store)[] {
-  const scope = requestScope.getStore();
+  const scope = currentScope();
   if (!scope) return collections;
 
   const pending = collections.filter((name) => !scope.loaded.has(name));

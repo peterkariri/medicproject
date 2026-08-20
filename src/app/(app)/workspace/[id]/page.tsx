@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ActionItemsPanel } from '@/components/workspace/ActionItemsPanel';
 import { AgendaPanel } from '@/components/workspace/AgendaPanel';
+import { ScheduleSessionForm } from '@/components/workspace/ScheduleSessionForm';
 import { SessionActions } from '@/components/workspace/SessionActions';
 import { SharedNotes } from '@/components/workspace/SharedNotes';
 import { AvatarGroup } from '@/components/ui/Avatar';
@@ -157,12 +158,16 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
               title="Next Session Agenda"
               subtitle={nextMeeting ? formatDateTime(nextMeeting.startsAt) : 'Nothing scheduled yet'}
             />
-            {nextMeeting && (
+            {nextMeeting ? (
               <SessionActions
                 meeting={nextMeeting}
                 track={mentorship.track}
                 className="mb-5 border-b border-outline-variant/20 pb-5"
               />
+            ) : (
+              <div className="mb-5 border-b border-outline-variant/20 pb-5">
+                <ScheduleSessionForm mentorshipId={mentorship.id} />
+              </div>
             )}
             <AgendaPanel mentorshipId={mentorship.id} items={workspace.agenda} />
           </Card>

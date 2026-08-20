@@ -1,5 +1,6 @@
 import { TABLES, assertOk, supabase } from '../supabase';
 import { hashPassword, randomId } from './crypto';
+import { IDLE_TIMEOUT_MS } from './constants';
 import { getIdentityFor } from '../db';
 import { ROLES, type Role } from '../types';
 
@@ -310,17 +311,26 @@ export async function recordChallengeAttempt(id: string): Promise<Challenge | nu
 /* Sessions                                                                    */
 /* -------------------------------------------------------------------------- */
 
+/** ...or this long after login, whichever comes first — activity cannot keep it alive forever. */
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60_000;
+/** Below this, a lookup re-persists the extended deadline; above it, it just reads. */
+const TOUCH_THROTTLE_MS = 60_000;
+
+/** The idle-timeout deadline for a session, capped by its absolute lifetime. */
+function slidingExpiry(createdAtIso: string, now = Date.now()): number {
+  return Math.min(now + IDLE_TIMEOUT_MS, new Date(createdAtIso).getTime() + SESSION_TTL_MS);
+}
 
 export async function createSession(
   userId: string,
   userAgent: string | null,
 ): Promise<SessionRecord> {
+  const createdAt = new Date().toISOString();
   const session: SessionRecord = {
     id: randomId('ses'),
     userId,
-    createdAt: new Date().toISOString(),
-    expiresAt: Date.now() + SESSION_TTL_MS,
+    createdAt,
+    expiresAt: slidingExpiry(createdAt),
     userAgent,
     viewAs: null,
   };
@@ -334,6 +344,33 @@ export async function createSession(
   return session;
 }
 
+async function touchSession(id: string, expiresAt: number): Promise<SessionRecord | null> {
+  if (!supabase) {
+    const session = store.sessions.find((s) => s.id === id);
+    if (!session) return null;
+    session.expiresAt = expiresAt;
+    return session;
+  }
+  const { data, error } = await supabase
+    .from(TABLES.sessions)
+    .update({ expiresAt })
+    .eq('id', id)
+    .select()
+    .maybeSingle();
+  assertOk('sessions', error);
+  return (data as SessionRecord) ?? null;
+}
+
+/**
+ * Reads a session and, if it is still alive, counts the read itself as
+ * activity: the idle deadline slides forward by `IDLE_TIMEOUT_MS`, capped at
+ * `SESSION_TTL_MS` since login. Every authenticated page load and API call
+ * goes through this, so 20 minutes with no request of any kind — not 20
+ * minutes on one page — is what actually signs someone out.
+ *
+ * The write-back is throttled: a burst of requests in the same page load
+ * would otherwise persist the extension on every one of them.
+ */
 export async function getSessionRecord(id: string): Promise<SessionRecord | null> {
   let session: SessionRecord | null;
 
@@ -350,10 +387,17 @@ export async function getSessionRecord(id: string): Promise<SessionRecord | null
   }
 
   if (!session) return null;
-  if (Number(session.expiresAt) < Date.now()) {
+  const now = Date.now();
+  if (Number(session.expiresAt) < now) {
     await revokeSession(session.id);
     return null;
   }
+
+  const refreshed = slidingExpiry(session.createdAt, now);
+  if (refreshed - Number(session.expiresAt) > TOUCH_THROTTLE_MS) {
+    session = (await touchSession(session.id, refreshed)) ?? session;
+  }
+
   return session;
 }
 

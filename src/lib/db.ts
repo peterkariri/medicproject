@@ -229,20 +229,87 @@ export function getUpcomingMeetings(mentorshipIds: string[], limit = 5): Meeting
     .slice(0, limit);
 }
 
+export type ScheduleMeetingResult =
+  | { ok: true; meeting: Meeting }
+  | { ok: false; reason: 'not-found' }
+  | { ok: false; reason: 'conflict'; role: 'mentor' | 'mentee'; personId: string; conflictsWith: Meeting };
+
+const meetingWindow = (m: { startsAt: string; durationMin: number }) => {
+  const start = new Date(m.startsAt).getTime();
+  return { start, end: start + m.durationMin * 60_000 };
+};
+
+const windowsOverlap = (
+  a: { start: number; end: number },
+  b: { start: number; end: number },
+) => a.start < b.end && b.start < a.end;
+
+/**
+ * The scheduled meeting (if any) for `personId` that overlaps `window`.
+ *
+ * Checked across every mentorship the person is part of, not just the one
+ * being booked — a mentor with several mentees must not get double-booked
+ * across pairings.
+ */
+function conflictingMeeting(
+  personId: string,
+  window: { start: number; end: number },
+): Meeting | null {
+  const mentorshipIds = new Set(
+    store.mentorships
+      .filter((m) => m.mentorId === personId || m.menteeId === personId)
+      .map((m) => m.id),
+  );
+  return (
+    store.meetings.find(
+      (m) =>
+        m.status === 'scheduled' &&
+        mentorshipIds.has(m.mentorshipId) &&
+        windowsOverlap(window, meetingWindow(m)),
+    ) ?? null
+  );
+}
+
 export async function scheduleMeeting(input: {
   mentorshipId: string;
   title: string;
   startsAt: string;
   durationMin?: number;
   joinUrl?: string | null;
-}): Promise<Meeting | null> {
-  if (!getMentorship(input.mentorshipId)) return null;
+}): Promise<ScheduleMeetingResult> {
+  const mentorship = getMentorship(input.mentorshipId);
+  if (!mentorship) return { ok: false, reason: 'not-found' };
+
+  const durationMin = input.durationMin ?? 30;
+  const window = meetingWindow({ startsAt: input.startsAt, durationMin });
+
+  const mentorConflict = conflictingMeeting(mentorship.mentorId, window);
+  if (mentorConflict) {
+    return {
+      ok: false,
+      reason: 'conflict',
+      role: 'mentor',
+      personId: mentorship.mentorId,
+      conflictsWith: mentorConflict,
+    };
+  }
+  const menteeConflict = conflictingMeeting(mentorship.menteeId, window);
+  if (menteeConflict) {
+    return {
+      ok: false,
+      reason: 'conflict',
+      role: 'mentee',
+      personId: mentorship.menteeId,
+      conflictsWith: menteeConflict,
+    };
+  }
+
   const meeting: Meeting = {
     id: nextId('mt'),
     mentorshipId: input.mentorshipId,
     title: input.title,
     startsAt: input.startsAt,
-    durationMin: input.durationMin ?? 30,
+    durationMin,
     status: 'scheduled',
     modality: 'video',
     // Never store an unvalidated link: it is rendered as an href, so a
@@ -256,7 +323,7 @@ export async function scheduleMeeting(input: {
   const { dropped } = await persistInsertTolerant(TABLES.meetings, meeting, ['joinUrl']);
   if (dropped.length) meeting.joinUrl = null;
 
-  return meeting;
+  return { ok: true, meeting };
 }
 
 /* -------------------------------------------------------------------------- */

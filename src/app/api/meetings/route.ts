@@ -1,4 +1,4 @@
-import { badRequest, created, ok } from '@/lib/api';
+import { badRequest, conflict, created, ok } from '@/lib/api';
 import { guard, guardMentorship } from '@/lib/api-auth';
 import { readJson } from '@/lib/api';
 import { canReadMentorship } from '@/lib/auth/access';
@@ -61,12 +61,21 @@ export const POST = withStore(async (request: Request) => {
     return badRequest('`startsAt` must be a valid ISO date.');
   }
 
-  const meeting = await scheduleMeeting({
+  const result = await scheduleMeeting({
     mentorshipId: scoped.mentorship.id,
     title: body.title.trim(),
     startsAt: body.startsAt,
     durationMin: body.durationMin,
     joinUrl: body.joinUrl,
   });
-  return meeting ? created(decorate(meeting)) : badRequest('Unknown mentorship.');
+
+  if (!result.ok) {
+    if (result.reason === 'not-found') return badRequest('Unknown mentorship.');
+    const who = result.role === 'mentor' ? 'The mentor' : 'The mentee';
+    return conflict(
+      `${who} already has "${result.conflictsWith.title}" scheduled at that time. Choose a different time.`,
+    );
+  }
+
+  return created(decorate(result.meeting));
 });

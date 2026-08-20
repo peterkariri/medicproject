@@ -1,7 +1,7 @@
 import peopleRaw from '../../../data/wmw-people.json';
 import mentorshipsRaw from '../../../data/wmw-mentorships.json';
 import { daysAgo } from '../seed';
-import type { Institution, Mentorship, Person, Programme } from '../types';
+import type { Institution, Mentorship, Person, Programme, Workspace } from '../types';
 
 /**
  * Real cohort data imported from the Women Mentoring Women programme
@@ -88,6 +88,27 @@ export const wmwMentorships: Mentorship[] = mentorshipRows
       researchProgress: 0,
     };
   });
+
+/**
+ * Every pairing needs a workspace row to be reachable at all — the workspace
+ * page 404s without one (`getWorkspace` returning undefined is treated the
+ * same as an unknown mentorship). Starts empty/neutral: no session has been
+ * synthesised yet, so nothing here is invented.
+ */
+export const wmwWorkspaces: Workspace[] = wmwMentorships.map((m) => ({
+  mentorshipId: m.id,
+  synthesis: {
+    sessionDate: m.startedAt,
+    paragraphs: [],
+    keyTakeaway: 'No sessions recorded yet.',
+    tags: [],
+  },
+  notes: '',
+  notesUpdatedAt: m.startedAt,
+  agenda: [],
+  actionItems: [],
+  files: [],
+}));
 
 export const wmwProgramme: Programme = {
   id: WMW_PROGRAMME_ID,

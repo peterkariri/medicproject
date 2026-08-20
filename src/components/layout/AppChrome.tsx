@@ -5,6 +5,7 @@ import type { Notification, Person, Role } from '@/lib/types';
 import { AICoach } from './AICoach';
 import { AppTopBar } from './AppTopBar';
 import { MobileNav } from './MobileNav';
+import { SessionIdleGuard } from './SessionIdleGuard';
 import { Sidebar } from './Sidebar';
 
 /**
@@ -38,6 +39,7 @@ export function AppChrome({
 
   return (
     <div className="min-h-screen">
+      <SessionIdleGuard />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-on-primary"

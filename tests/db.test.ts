@@ -20,6 +20,7 @@ import {
   markAllNotificationsRead,
   programmeSnapshot,
   recordIntervention,
+  scheduleMeeting,
   toggleActionItem,
   updateConnection,
   updateNotes,
@@ -189,5 +190,75 @@ describe('research', () => {
 
     expect(project.stage).toBe('IRB Pending');
     expect(project.ownerId).toBe('p-sarah-jenkins');
+  });
+});
+
+describe('scheduling conflicts', () => {
+  // Dr. Sarah Chen mentors three different mentees across three separate
+  // pairings, so she is a real case of "one person, several mentorships".
+  const FIRST = 'ms-jenkins-chen';
+  const SECOND = 'ms-mchen-chen';
+
+  it('books a session with no existing meetings', async () => {
+    const result = await scheduleMeeting({
+      mentorshipId: FIRST,
+      title: 'Kickoff',
+      startsAt: '2026-09-01T14:00:00.000Z',
+      durationMin: 30,
+    });
+
+    expect(result.ok).toBe(true);
+  });
+
+  it('rejects an overlapping time for the same mentor in a different pairing', async () => {
+    await scheduleMeeting({
+      mentorshipId: FIRST,
+      title: 'Kickoff',
+      startsAt: '2026-09-01T14:00:00.000Z',
+      durationMin: 30,
+    });
+
+    const result = await scheduleMeeting({
+      mentorshipId: SECOND,
+      title: 'Check-in',
+      startsAt: '2026-09-01T14:15:00.000Z',
+      durationMin: 30,
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok && result.reason === 'conflict') {
+      expect(result.role).toBe('mentor');
+      expect(result.personId).toBe('p-sarah-chen');
+    } else {
+      throw new Error('expected a conflict result');
+    }
+  });
+
+  it('allows a session immediately after the first one ends', async () => {
+    await scheduleMeeting({
+      mentorshipId: FIRST,
+      title: 'Kickoff',
+      startsAt: '2026-09-01T14:00:00.000Z',
+      durationMin: 30,
+    });
+
+    const result = await scheduleMeeting({
+      mentorshipId: SECOND,
+      title: 'Check-in',
+      startsAt: '2026-09-01T14:30:00.000Z',
+      durationMin: 30,
+    });
+
+    expect(result.ok).toBe(true);
+  });
+
+  it('reports unknown mentorships distinctly from a conflict', async () => {
+    const result = await scheduleMeeting({
+      mentorshipId: 'ms-does-not-exist',
+      title: 'Kickoff',
+      startsAt: '2026-09-01T14:00:00.000Z',
+    });
+
+    expect(result).toEqual({ ok: false, reason: 'not-found' });
   });
 });

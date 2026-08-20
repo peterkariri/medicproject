@@ -12,6 +12,9 @@ export const badRequest = (message: string) =>
 export const notFound = (message = 'Not found') =>
   NextResponse.json({ error: message }, { status: 404 });
 
+export const conflict = (message: string) =>
+  NextResponse.json({ error: message }, { status: 409 });
+
 /** Parses a JSON body, returning `null` rather than throwing on malformed input. */
 export async function readJson<T>(request: Request): Promise<T | null> {
   try {
