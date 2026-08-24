@@ -1,6 +1,6 @@
 import { badRequest, conflict, created, ok, readJson } from '@/lib/api';
-import { guard } from '@/lib/api-auth';
-import { approveMatch, getMentorships, getPeopleByRole, getPerson, ALL_PROGRAMMES } from '@/lib/db';
+import { guard, noSuchRecord } from '@/lib/api-auth';
+import { approveMatch, getMentorships, getPeopleByRole, getPerson } from '@/lib/db';
 import { rankMentors } from '@/lib/matching';
 import { withStore } from '@/lib/api-scope';
 
@@ -8,6 +8,12 @@ import { withStore } from '@/lib/api-scope';
  * GET /api/matches?menteeId=…&limit=…
  * Returns the ranked mentor shortlist, each entry carrying the reasoning that
  * produced its score.
+ *
+ * The mentor pool is confined to the mentee's own programme (mirroring
+ * `approveMatch`, which refuses to pair across programmes outright) — a
+ * coordinator's shortlist should never include, or let them approve, a
+ * mentor who belongs to a different tenant. Same for the mentee itself: a
+ * coordinator only sees shortlists for mentees in their own programme.
  */
 export const GET = withStore(async (request: Request) => {
   const auth = await guard('matching.view');
@@ -20,8 +26,16 @@ export const GET = withStore(async (request: Request) => {
   if (!menteeId) return badRequest('`menteeId` is required.');
   const mentee = getPerson(menteeId);
   if (!mentee) return badRequest(`Unknown mentee: ${menteeId}`);
+  if (auth.auth.role !== 'admin' && mentee.programmeId !== auth.auth.user.programmeId) {
+    return noSuchRecord('mentee');
+  }
 
-  const results = rankMentors(mentee, getPeopleByRole(ALL_PROGRAMMES, 'mentor'), getMentorships(ALL_PROGRAMMES), limit);
+  const results = rankMentors(
+    mentee,
+    getPeopleByRole(mentee.programmeId, 'mentor'),
+    getMentorships(mentee.programmeId),
+    limit,
+  );
 
   return ok({
     mentee,

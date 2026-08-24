@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ProgressBar, ProgressRing } from '@/components/ui/ProgressRing';
 import { StatTile } from '@/components/ui/StatTile';
+import { can } from '@/lib/auth/policy';
 import {
   getCompetencies,
   getGoalsForMentee,
@@ -14,18 +15,44 @@ import {
   getPeople,
   getPerson,
   getPrimaryMentorship,
-  ALL_PROGRAMMES,
+  scopeOf,
 } from '@/lib/db';
 import { getSession } from '@/lib/session';
-import type { Person } from '@/lib/types';
+import type { Person, Role } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Career Roadmap' };
 
-/** Falls back to the first tracked clinician so programme staff see a roadmap too. */
-function resolveSubject(user: Person, requestedId?: string): Person | undefined {
-  if (requestedId) return getPerson(requestedId);
+/**
+ * Resolves whose roadmap to show. `?userId=` used to be trusted outright —
+ * any signed-in account could read any other person's milestones,
+ * competencies and goal history just by putting their id in the URL. Now it
+ * is always the caller's own roadmap unless they have programme oversight
+ * over the requested person's own programme (or are admin) — the same rule
+ * every other cross-person read in the app follows. Denied and unknown ids
+ * both fall through to "no roadmap", the same "deny like missing" principle
+ * `guardMentorship` uses, so this cannot be used to enumerate real ids.
+ *
+ * With no id at all, falls back to the first tracked clinician *in the
+ * caller's own scope* so programme staff without a roadmap of their own
+ * still see a live example.
+ */
+function resolveSubject(
+  user: Person,
+  role: Role,
+  requestedId?: string,
+): Person | undefined {
+  if (requestedId) {
+    if (requestedId === user.id) return user;
+    if (!can(role, 'programme.view')) return undefined;
+    const target = getPerson(requestedId);
+    if (!target) return undefined;
+    if (role !== 'admin' && target.programmeId !== user.programmeId) return undefined;
+    return target;
+  }
   if (getMilestones(user.id).length > 0) return user;
-  return getPeople(ALL_PROGRAMMES).find((p) => getMilestones(p.id).length > 0);
+  return getPeople(scopeOf({ role, programmeId: user.programmeId })).find(
+    (p) => getMilestones(p.id).length > 0,
+  );
 }
 
 export default async function RoadmapPage({
@@ -33,9 +60,9 @@ export default async function RoadmapPage({
 }: {
   searchParams: Promise<{ userId?: string }>;
 }) {
-  const { user } = await getSession();
+  const { role, user } = await getSession();
   const { userId } = await searchParams;
-  const subject = resolveSubject(user, userId);
+  const subject = resolveSubject(user, role, userId);
 
   if (!subject) {
     return (

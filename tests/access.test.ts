@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { __resetStore, getMentorship } from '@/lib/db';
+import { DEMO_PROGRAMME_ID } from '@/lib/seed';
 import {
   accessLevel,
   canReadMentorship,
@@ -25,7 +26,10 @@ const OTHER = 'ms-mchen-chen';
 const MENTEE = 'p-sarah-jenkins';
 const MENTOR = 'p-sarah-chen';
 
-const as = (role: Principal['role'], id: string): Principal => ({ role, user: { id } });
+const as = (role: Principal['role'], id: string, programmeId = DEMO_PROGRAMME_ID): Principal => ({
+  role,
+  user: { id, programmeId },
+});
 
 const outsider = as('mentee', MENTEE);
 const coordinator = as('coordinator', 'p-coordinator');
@@ -61,6 +65,22 @@ describe('access levels', () => {
 
   it("gives an unrelated mentee no access to someone else's pairing", () => {
     expect(accessLevel(outsider, getMentorship(OTHER)!)).toBe('none');
+  });
+
+  it("confines oversight to the coordinator's own programme", () => {
+    // A coordinator whose own programme differs from the pairing's is not
+    // "programme staff" for it — `programme.view` alone used to be enough,
+    // which meant any coordinator anywhere could read (and, on
+    // `programme.intervene` routes, mutate) any other programme's pairings
+    // just by knowing the id.
+    const otherTenantPairing = { ...getMentorship(OTHER)!, programmeId: 'prog-other' };
+    expect(accessLevel(coordinator, otherTenantPairing)).toBe('none');
+    expect(accessLevel(institution, otherTenantPairing)).toBe('none');
+  });
+
+  it('lets admin oversee every programme regardless of tenant', () => {
+    const otherTenantPairing = { ...getMentorship(OTHER)!, programmeId: 'prog-other' };
+    expect(accessLevel(admin, otherTenantPairing)).toBe('oversight');
   });
 });
 

@@ -13,12 +13,24 @@ import {
   getWorkspace,
   platformStats,
   programmeSnapshot,
-  ALL_PROGRAMMES,
+  scopeOf,
   specialtyDistribution,
+  ALL_PROGRAMMES,
+  type ProgrammeScope,
 } from './db';
 import { computeHealth, riskSummary, weakestFactor } from './health';
 import { safetyCheck } from './ai-safety';
 import type { Person, Role } from './types';
+
+/**
+ * The programme an oversight reply may draw on: every programme for an
+ * admin, only the caller's own otherwise. Without this, a coordinator or
+ * institution lead asking the coach about at-risk pairings or programme
+ * health would get figures — and, worse, the names of the worst-performing
+ * pair — from every programme on the platform, not just the one they oversee.
+ */
+const scopeFor = (user: Person, role: Role): ProgrammeScope =>
+  scopeOf({ role, programmeId: user.programmeId });
 
 /**
  * The AI Coach.
@@ -120,9 +132,10 @@ function mentorBriefing(me: Person): CoachReply {
   };
 }
 
-function coordinatorBriefing(): CoachReply {
-  const snapshot = programmeSnapshot(ALL_PROGRAMMES);
-  const atRisk = getAtRiskMentorships(ALL_PROGRAMMES).slice(0, 3);
+function coordinatorBriefing(user: Person): CoachReply {
+  const scope = scopeFor(user, 'coordinator');
+  const snapshot = programmeSnapshot(scope);
+  const atRisk = getAtRiskMentorships(scope).slice(0, 3);
   const lines = [
     `Across ${snapshot.activePairs} active pairs, ${snapshot.atRisk} are below the 43% intervention threshold and ${snapshot.healthy} are healthy. Average health is ${snapshot.averageHealth}%.`,
   ];
@@ -195,7 +208,7 @@ export function briefingFor(user: Person, role: Role): CoachReply {
     case 'mentor':
       return mentorBriefing(user);
     case 'coordinator':
-      return coordinatorBriefing();
+      return coordinatorBriefing(user);
     case 'institution':
       return institutionBriefing(user);
     case 'admin':
@@ -276,8 +289,8 @@ const RULES: Rule[] = [
       /\b(who|which).{0,25}\b(need|attention|first|struggling|failing)\b/i,
       /\bstruggling\b/i,
     ],
-    reply: () => {
-      const rows = getAtRiskMentorships(ALL_PROGRAMMES).slice(0, 3);
+    reply: (user, role) => {
+      const rows = getAtRiskMentorships(scopeFor(user, role)).slice(0, 3);
       if (!rows.length) {
         return { text: 'No pairings are currently below the intervention threshold.', suggestions: ['Show programme health'] };
       }
@@ -563,8 +576,8 @@ const RULES: Rule[] = [
       /\bhow\b.{0,20}\b(things|we|it)\b.{0,10}\b(doing|going)\b/i,
       /\bsummary\b/i,
     ],
-    reply: () => {
-      const snapshot = programmeSnapshot(ALL_PROGRAMMES);
+    reply: (user, role) => {
+      const snapshot = programmeSnapshot(scopeFor(user, role));
       return {
         text: `${snapshot.activePairs} active pairings: ${snapshot.healthy} healthy, ${snapshot.atRisk} at risk, averaging ${snapshot.averageHealth}%. ${snapshot.mentors} mentors are supporting ${snapshot.mentees} mentees.`,
         suggestions: ['Who should I intervene with first?', 'Which specialty is short?'],
@@ -680,7 +693,7 @@ export function nudgeFor(user: Person, role: Role): string {
     }
   }
   if (role === 'coordinator' || role === 'admin') {
-    const count = getAtRiskMentorships(ALL_PROGRAMMES).length;
+    const count = getAtRiskMentorships(scopeFor(user, role)).length;
     if (count) return `Action required: ${count} mentorship pairs are below the intervention threshold due to underattendance. Please remind participants of their roles.`;
   }
   if (role === 'mentee') {
@@ -696,6 +709,6 @@ export function nudgeFor(user: Person, role: Role): string {
     }
   }
   
-  const total = getMentorships(ALL_PROGRAMMES).filter((m) => m.status === 'active').length;
+  const total = getMentorships(scopeFor(user, role)).filter((m) => m.status === 'active').length;
   return `Tracking ${total} active mentorships. I'm here to help track your career roadmap and keep you motivated!`;
 }

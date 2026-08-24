@@ -30,17 +30,32 @@ export type AccessLevel = 'participant' | 'oversight' | 'none';
 /** Someone who is signed in — the subset of AuthContext this module needs. */
 export interface Principal {
   role: Role;
-  user: { id: string };
+  user: { id: string; programmeId: string };
 }
 
 export function isParticipant(mentorship: Mentorship, personId: string): boolean {
   return mentorship.mentorId === personId || mentorship.menteeId === personId;
 }
 
-/** How much of `mentorship` this principal may see. */
+/**
+ * How much of `mentorship` this principal may see.
+ *
+ * Oversight is a programme-staff right, not a platform-wide one: a
+ * coordinator or institution lead only oversees their *own* programme.
+ * Without the programme check below, `can(role, 'programme.view')` alone
+ * would let a coordinator in Programme A read (and, through
+ * `programme.intervene`-gated routes, mutate) a pairing in Programme B just
+ * by knowing its id — the same tenant boundary `getMentorships(scope)` and
+ * friends enforce for list reads would be silently missing for every
+ * single-record read. Admins are the one role that legitimately spans every
+ * programme (see {@link import('../db').ALL_PROGRAMMES}), so they are exempt.
+ */
 export function accessLevel(principal: Principal, mentorship: Mentorship): AccessLevel {
   if (isParticipant(mentorship, principal.user.id)) return 'participant';
-  if (can(principal.role, 'programme.view')) return 'oversight';
+  if (!can(principal.role, 'programme.view')) return 'none';
+  if (principal.role === 'admin' || principal.user.programmeId === mentorship.programmeId) {
+    return 'oversight';
+  }
   return 'none';
 }
 

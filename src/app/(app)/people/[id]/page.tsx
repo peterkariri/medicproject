@@ -36,10 +36,14 @@ export async function generateMetadata({
 }
 
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
-  const { user: viewer } = await getSession();
+  const { role, user: viewer } = await getSession();
   const { id } = await params;
   const person = getPerson(id);
-  if (!person) notFound();
+  // A profile is programme-scoped like everything else it links to
+  // (milestones, mentorships) — admins are the one role that legitimately
+  // spans every programme. Without this, one programme's roster was
+  // browsable, id by id, from any other programme's account.
+  if (!person || (role !== 'admin' && person.programmeId !== viewer.programmeId)) notFound();
 
   const institution = getInstitution(person.institutionId);
   const isMentor = person.role === 'mentor';

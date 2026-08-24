@@ -11,10 +11,11 @@ import {
   getPeopleByRole,
   getPerson,
   getPrimaryMentorship,
-  ALL_PROGRAMMES,
+  scopeOf,
 } from '@/lib/db';
 import { activeLoad, rankMentors } from '@/lib/matching';
 import { computeHealth } from '@/lib/health';
+import { getSession } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Matching Engine' };
 
@@ -31,10 +32,17 @@ export default async function MatchingPage() {
   // and mentees never see it — only the pairing it produces, once approved.
   await requireRole(['coordinator', 'admin']);
 
-  const mentorships = getMentorships(ALL_PROGRAMMES);
-  const mentors = getPeopleByRole(ALL_PROGRAMMES, 'mentor');
+  // A coordinator's mentor/mentee pool is their own programme — pairing
+  // across programmes is refused outright at approval time (`approveMatch`),
+  // so the shortlist should never have offered a cross-programme mentor to
+  // begin with.
+  const { role, user } = await getSession();
+  const scope = scopeOf({ role, programmeId: user.programmeId });
 
-  const pool: PoolEntry[] = getPeopleByRole(ALL_PROGRAMMES, 'mentee')
+  const mentorships = getMentorships(scope);
+  const mentors = getPeopleByRole(scope, 'mentor');
+
+  const pool: PoolEntry[] = getPeopleByRole(scope, 'mentee')
     .map((person) => {
       const mentorship = getPrimaryMentorship(person.id);
       const health = mentorship ? computeHealth(mentorship) : null;

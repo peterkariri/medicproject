@@ -90,7 +90,7 @@ export default async function LandingPage() {
   const auth = await readAuth();
   const snapshot = programmeSnapshot(ALL_PROGRAMMES);
   const stats = analytics.platformStats;
-  const programme = analytics.programmeStats;
+  const programme = analytics.programmeStats(ALL_PROGRAMMES);
   const institutions = getInstitutions();
   const publications = institutions.reduce((sum, i) => sum + i.metrics.publicationsYtd, 0);
   const matchRate = institutions[0]!.metrics.residencyMatchRate;

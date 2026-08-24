@@ -4,19 +4,29 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
-import { Input } from '@/components/ui/Field';
+import { Input, Select } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
 import { ApiError, api } from '@/lib/api-client';
+import { ROLE_LABELS } from '@/lib/roles';
+import { ROLES, type Role } from '@/lib/types';
 
 /**
- * The only way another platform admin gets created. Deliberately not on the
- * public signup form — `role: 'admin'` there would let anyone self-grant
- * platform-wide access. This lives behind the admin console instead, so
- * creating one always means an existing admin vouched for it.
+ * Bootstraps an account for any role, admin included.
+ *
+ * `admin` is deliberately never a choice on the public signup form — letting
+ * anyone self-grant platform-wide access would be a real hole. This is the
+ * sanctioned path instead: gated behind the admin console, so creating one
+ * always means an existing admin vouched for it.
+ *
+ * It also covers the roles that *could* self-register but shouldn't have to
+ * wait on it — the coordinator who runs the matching engine doesn't need to
+ * exist only because someone happened to sign up as one. An admin can seed
+ * the roles the platform needs directly.
  */
-export function AddAdminForm() {
+export function AddPersonForm() {
   const [open, setOpen] = useState(false);
+  const [role, setRole] = useState<Role>('coordinator');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,15 +40,20 @@ export function AddAdminForm() {
     if (!name.trim() || !email.trim() || !password) return;
     setSaving(true);
     try {
-      await api.post('/api/admin/create-admin', { name: name.trim(), email: email.trim(), password });
-      push(`${name.trim()} can now sign in as an admin`);
+      await api.post('/api/admin/create-person', {
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        role,
+      });
+      push(`${name.trim()} can now sign in as ${ROLE_LABELS[role]}`);
       setName('');
       setEmail('');
       setPassword('');
       setOpen(false);
       startTransition(() => router.refresh());
     } catch (err) {
-      push(err instanceof ApiError ? err.message : 'Could not create that admin account', 'error');
+      push(err instanceof ApiError ? err.message : 'Could not create that account', 'error');
     } finally {
       setSaving(false);
     }
@@ -48,16 +63,23 @@ export function AddAdminForm() {
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
         <Icon name="add" size={16} />
-        Add administrator
+        Add person
       </Button>
 
       <Drawer
         open={open}
         onClose={() => setOpen(false)}
-        title="Add administrator"
+        title="Add a person"
         description="They can sign in immediately with the password you set here."
       >
         <form onSubmit={submit} className="flex flex-col gap-5">
+          <Select
+            label="Role"
+            showLabel
+            value={role}
+            onChange={(e) => setRole(e.target.value as Role)}
+            options={ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+          />
           <Input
             label="Full name"
             showLabel
@@ -86,7 +108,7 @@ export function AddAdminForm() {
               loading={saving}
               disabled={!name.trim() || !email.trim() || password.length < 10}
             >
-              Create admin account
+              Create account
             </Button>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
               Cancel

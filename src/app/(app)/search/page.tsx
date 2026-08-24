@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/ui/Feedback';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { SearchField } from '@/components/search/SearchField';
-import { search, type SearchHit } from '@/lib/db';
+import { scopeOf, search, type SearchHit } from '@/lib/db';
 import { getSession } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Search' };
@@ -25,9 +25,9 @@ export default async function SearchPage({
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
-  await getSession();
+  const session = await getSession();
   const { q = '' } = await searchParams;
-  const hits = search(q);
+  const hits = search(q, scopeOf({ role: session.role, programmeId: session.user.programmeId }));
 
   const groups = (Object.keys(KIND_META) as SearchHit['kind'][])
     .map((kind) => ({ kind, items: hits.filter((h) => h.kind === kind) }))

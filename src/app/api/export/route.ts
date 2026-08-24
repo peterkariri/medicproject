@@ -7,7 +7,7 @@ import {
   getPublications,
   getResearchProjects,
   programmeSnapshot,
-  ALL_PROGRAMMES,
+  scopeOf,
 } from '@/lib/db';
 import { computeHealth, riskSummary } from '@/lib/health';
 import { withStore } from '@/lib/api-scope';
@@ -37,6 +37,11 @@ export const GET = withStore(async (request: Request) => {
   const auth = await guard(type === 'cv' ? undefined : 'programme.view');
   if (!auth.ok) return auth.response;
 
+  // `programme.view` is also held by `coordinator` and `institution`, not
+  // only `admin` — confine the roster/programme exports to the caller's own
+  // programme, or a coordinator in one programme could download every other
+  // programme's pairing roster too.
+  const scope = scopeOf({ role: auth.auth.role, programmeId: auth.auth.user.programmeId });
   const stamp = new Date().toISOString().slice(0, 10);
 
   let filename = `ghmp-${type}-${stamp}.csv`;
@@ -70,7 +75,7 @@ export const GET = withStore(async (request: Request) => {
   } else if (type === 'roster') {
     rows = [
       ['Mentor', 'Mentee', 'Track', 'Status', 'Sessions', 'Goals', 'Health', 'Band'],
-      ...getMentorships(ALL_PROGRAMMES).map((m) => {
+      ...getMentorships(scope).map((m) => {
         const health = computeHealth(m);
         return [
           getPerson(m.mentorId)?.name ?? m.mentorId,
@@ -85,7 +90,7 @@ export const GET = withStore(async (request: Request) => {
       }),
     ];
   } else {
-    const snapshot = programmeSnapshot(ALL_PROGRAMMES);
+    const snapshot = programmeSnapshot(scope);
     rows = [
       ['Metric', 'Value'],
       ['Active pairings', snapshot.activePairs],
@@ -96,7 +101,7 @@ export const GET = withStore(async (request: Request) => {
       ['Mentees', snapshot.mentees],
       [],
       ['Mentor', 'Mentee', 'Track', 'Health', 'Risk'],
-      ...getMentorships(ALL_PROGRAMMES)
+      ...getMentorships(scope)
         .filter((m) => m.status === 'active')
         .map((m) => {
           const health = computeHealth(m);

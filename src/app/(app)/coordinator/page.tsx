@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/session';
+import { getSession } from '@/lib/session';
 import { InsightCard } from '@/components/dashboard/InsightCard';
 import { InterventionQueue } from '@/components/programme/InterventionQueue';
 import { Avatar } from '@/components/ui/Avatar';
@@ -19,7 +20,7 @@ import {
   getPeopleByRole,
   getPerson,
   programmeSnapshot,
-  ALL_PROGRAMMES,
+  scopeOf,
 } from '@/lib/db';
 import { activeLoad } from '@/lib/matching';
 import { interventionRows } from '@/lib/queue';
@@ -29,17 +30,24 @@ export const metadata: Metadata = { title: 'Coordinator' };
 export default async function CoordinatorPage() {
   await requireRole(['coordinator', 'admin']);
 
-  const snapshot = programmeSnapshot(ALL_PROGRAMMES);
-  const programme = analytics.programmeStats;
-  const rows = interventionRows(ALL_PROGRAMMES);
+  // `programme.view`-gated pages render for `coordinator`, not only `admin` —
+  // scope everything to the caller's own programme (`ALL_PROGRAMMES` only for
+  // admin, via `scopeOf`), or a coordinator's dashboard mixes in every other
+  // programme's pairings, mentors and campaigns.
+  const { role, user } = await getSession();
+  const scope = scopeOf({ role, programmeId: user.programmeId });
+
+  const snapshot = programmeSnapshot(scope);
+  const programme = analytics.programmeStats(scope);
+  const rows = interventionRows(scope);
   const insight = getInsights('coordinator')[0];
-  const mentorships = getMentorships(ALL_PROGRAMMES);
+  const mentorships = getMentorships(scope);
   const campaigns = getCampaigns().map((c) => ({
     ...c,
     createdByName: getPerson(c.createdBy)?.name ?? 'Programme office',
   }));
 
-  const topMentors = getPeopleByRole(ALL_PROGRAMMES, 'mentor')
+  const topMentors = getPeopleByRole(scope, 'mentor')
     .slice()
     .sort((a, b) => (b.impactScore ?? 0) - (a.impactScore ?? 0))
     .slice(0, 3)

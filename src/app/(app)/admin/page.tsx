@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/session';
-import { AddAdminForm } from '@/components/admin/AddAdminForm';
+import { AddPersonForm } from '@/components/admin/AddPersonForm';
 import { InsightCard } from '@/components/dashboard/InsightCard';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { AreaChart, Sparkline } from '@/components/ui/Charts';
@@ -32,7 +32,7 @@ export default async function AdminPage() {
               : `${snapshot.atRisk} pairings need intervention`}
           </Chip>
         }
-        actions={<AddAdminForm />}
+        actions={<AddPersonForm />}
       />
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">

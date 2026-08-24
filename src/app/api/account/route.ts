@@ -3,6 +3,7 @@ import { guard } from '@/lib/api-auth';
 import { verifyPassword } from '@/lib/auth/crypto';
 import { passwordProblem } from '@/lib/auth/service';
 import {
+  getSessionRecord,
   getSessionsForUser,
   revokeSession,
   setTwoFactor,
@@ -80,7 +81,13 @@ export const PATCH = withStore(async (request: Request) => {
     const others = (await getSessionsForUser(account.id)).filter((s) => s.id !== session.id);
     await Promise.all(others.map((s) => revokeSession(s.id)));
   } else if (body.revokeSessionId && body.revokeSessionId !== session.id) {
-    await revokeSession(body.revokeSessionId);
+    // A session id is not a capability: without this check, any signed-in
+    // user could pass any other user's session id and log them out —
+    // `revokeSession` never checked whose session it was ending.
+    const target = await getSessionRecord(body.revokeSessionId);
+    if (target && target.userId === account.id) {
+      await revokeSession(body.revokeSessionId);
+    }
   }
 
   return ok({

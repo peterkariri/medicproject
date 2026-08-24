@@ -6,18 +6,37 @@ import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/Feedback';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatTile } from '@/components/ui/StatTile';
-import { getInterventions, getMentorship, getPerson, programmeSnapshot, ALL_PROGRAMMES } from '@/lib/db';
+import {
+  ALL_PROGRAMMES,
+  getInterventions,
+  getMentorship,
+  getPerson,
+  programmeSnapshot,
+  scopeOf,
+} from '@/lib/db';
 import { formatDateTime } from '@/lib/format';
 import { interventionRows } from '@/lib/queue';
+import { getSession } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Interventions' };
 
 export default async function InterventionsPage() {
   await requireRole(['coordinator', 'admin']);
 
-  const rows = interventionRows(ALL_PROGRAMMES);
-  const snapshot = programmeSnapshot(ALL_PROGRAMMES);
-  const log = getInterventions().slice().reverse();
+  const { role, user } = await getSession();
+  const scope = scopeOf({ role, programmeId: user.programmeId });
+
+  const rows = interventionRows(scope);
+  const snapshot = programmeSnapshot(scope);
+  // The raw intervention log has no programme of its own — resolve each
+  // entry's mentorship to know whether it is in scope.
+  const log = getInterventions()
+    .filter((entry) => {
+      const mentorship = getMentorship(entry.mentorshipId);
+      return mentorship ? scope === ALL_PROGRAMMES || mentorship.programmeId === scope : false;
+    })
+    .slice()
+    .reverse();
 
   return (
     <div className="flex flex-col gap-8">

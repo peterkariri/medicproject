@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  ALL_PROGRAMMES,
   __resetStore,
   createCampaign,
   createPerson,
@@ -135,28 +136,46 @@ describe('campaigns and tickets', () => {
 
 describe('search', () => {
   it('ignores queries shorter than two characters', async () => {
-    expect(search('a')).toEqual([]);
-    expect(search(' ')).toEqual([]);
+    expect(search('a', ALL_PROGRAMMES)).toEqual([]);
+    expect(search(' ', ALL_PROGRAMMES)).toEqual([]);
   });
 
   it('finds people by name, specialty and interest', async () => {
-    const byName = search('jenkins');
+    const byName = search('jenkins', ALL_PROGRAMMES);
     expect(byName.some((h) => h.kind === 'person' && h.title === 'Dr. Sarah Jenkins')).toBe(true);
 
-    const bySpecialty = search('cardiology');
+    const bySpecialty = search('cardiology', ALL_PROGRAMMES);
     expect(bySpecialty.some((h) => h.kind === 'person')).toBe(true);
   });
 
   it('spans pairings, research and the archive', async () => {
-    const kinds = new Set(search('cardio').map((h) => h.kind));
+    const kinds = new Set(search('cardio', ALL_PROGRAMMES).map((h) => h.kind));
     expect(kinds.size).toBeGreaterThan(1);
 
-    const archive = search('telehealth');
+    const archive = search('telehealth', ALL_PROGRAMMES);
     expect(archive.some((h) => h.kind === 'archive' || h.kind === 'publication')).toBe(true);
   });
 
   it('links every hit somewhere real', async () => {
-    expect(search('neuro').every((hit) => hit.href.startsWith('/'))).toBe(true);
+    expect(search('neuro', ALL_PROGRAMMES).every((hit) => hit.href.startsWith('/'))).toBe(true);
+  });
+
+  it("keeps one programme's people and pairings out of another programme's results", () => {
+    // Dr. Sarah Jenkins is seeded into DEMO_PROGRAMME_ID. A caller scoped to a
+    // different tenant must not be able to find her by searching — the API
+    // route used to pass no scope at all, so any signed-in user in any
+    // programme could search up another programme's roster by name.
+    const withinTenant = search('jenkins', DEMO_PROGRAMME_ID);
+    expect(withinTenant.some((h) => h.kind === 'person' && h.title === 'Dr. Sarah Jenkins')).toBe(
+      true,
+    );
+
+    const otherTenant = search('jenkins', 'prog-does-not-exist');
+    expect(otherTenant.some((h) => h.kind === 'person')).toBe(false);
+
+    // Admins (ALL_PROGRAMMES) are the one caller entitled to search across
+    // every tenant.
+    expect(search('jenkins', ALL_PROGRAMMES).some((h) => h.kind === 'person')).toBe(true);
   });
 });
 
@@ -172,7 +191,7 @@ describe('registration profiles', () => {
 
     expect(person.id).toMatch(/^p-/);
     expect(person.capacity).toBe(4);
-    expect(search('Amara').some((h) => h.title === 'Dr. Amara Okonkwo')).toBe(true);
+    expect(search('Amara', ALL_PROGRAMMES).some((h) => h.title === 'Dr. Amara Okonkwo')).toBe(true);
   });
 
   it('defaults a mentee profile without mentor-only fields', async () => {

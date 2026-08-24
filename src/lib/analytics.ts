@@ -225,18 +225,30 @@ export function platformStats() {
   };
 }
 
-/** Programme-level totals for the coordinator console. */
-export function programmeStats() {
-  const active = store.mentorships.filter((m) => m.status === 'active');
+/**
+ * Programme-level totals for the coordinator console.
+ *
+ * `programmeId` confines every count to one tenant; omit it for the
+ * platform-wide figures the public marketing page reports. This module
+ * cannot import `db.ts`'s `ALL_PROGRAMMES`/`inScope` (db.ts imports this
+ * module, and a cycle back would break), so "every programme" is simply "no
+ * filter" rather than a shared sentinel — `db.ts` translates its
+ * `ALL_PROGRAMMES` constant to `undefined` at the call site.
+ */
+export function programmeStats(programmeId?: string) {
+  const inScope = (id: string) => programmeId === undefined || id === programmeId;
+  const active = store.mentorships.filter((m) => m.status === 'active' && inScope(m.programmeId));
   const now = Date.now();
   const engaged = active.filter((m) => now - at(m.lastActivityAt) <= WINDOW_DAYS * DAY_MS).length;
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
 
   return {
-    totalMentors: store.people.filter((p) => p.role === 'mentor').length,
+    totalMentors: store.people.filter((p) => p.role === 'mentor' && inScope(p.programmeId)).length,
     activeMentorships: active.length,
     /** Share of active pairs with any activity inside the last 30 days. */
     engagementRate: active.length ? Math.round((engaged / active.length) * 100) : 0,
-    startedThisMonth: store.mentorships.filter((m) => at(m.startedAt) >= monthStart).length,
+    startedThisMonth: store.mentorships.filter(
+      (m) => at(m.startedAt) >= monthStart && inScope(m.programmeId),
+    ).length,
   };
 }

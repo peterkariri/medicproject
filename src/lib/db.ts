@@ -412,6 +412,7 @@ export async function addActionItem(
 /* -------------------------------------------------------------------------- */
 
 export const getGoals = () => store.goals;
+export const getGoal = (id: string) => store.goals.find((g) => g.id === id);
 export const getPendingGoalsForMentor = (mentorId: string) => {
   const ids = getMentorshipsForMentor(mentorId).map((m) => m.id);
   return store.goals.filter((g) => g.status === 'pending' && ids.includes(g.mentorshipId));
@@ -447,6 +448,7 @@ export async function decideGoal(goalId: string, status: GoalStatus): Promise<Go
 
 export const getMilestones = (userId: string) =>
   store.milestones.filter((m) => m.userId === userId);
+export const getMilestone = (id: string) => store.milestones.find((m) => m.id === id);
 export const getCompetencies = (userId: string) =>
   store.competencies.filter((c) => c.userId === userId);
 
@@ -527,6 +529,7 @@ export const getNotifications = (role: Role) =>
   store.notifications
     .filter((n) => n.audience.includes(role))
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+export const getNotification = (id: string) => store.notifications.find((n) => n.id === id);
 
 export const getUnreadCount = (role: Role) =>
   getNotifications(role).filter((n) => !n.read).length;
@@ -550,6 +553,7 @@ export async function markAllNotificationsRead(role: Role) {
 
 export const getInsights = (role: Role) =>
   store.insights.filter((i) => i.audience.includes(role) && !i.dismissed);
+export const getInsight = (id: string) => store.insights.find((i) => i.id === id);
 
 export async function dismissInsight(id: string) {
   const insight = store.insights.find((i) => i.id === id);
@@ -564,6 +568,8 @@ export async function dismissInsight(id: string) {
 /* -------------------------------------------------------------------------- */
 
 export const getNetworkConnections = () => store.networkConnections;
+export const getNetworkConnection = (id: string) =>
+  store.networkConnections.find((c) => c.id === id);
 export const getNetworkEvents = () => store.networkEvents;
 export const getArchiveEntries = () => store.archiveEntries;
 export const getSupportArticles = () => store.supportArticles;
@@ -976,15 +982,26 @@ export interface SearchHit {
   href: string;
 }
 
-/** One query across people, pairings, research and the archive. */
-export function search(query: string, limit = 24): SearchHit[] {
+/**
+ * One query across people, pairings, research and the archive.
+ *
+ * `scope` confines people, pairings and research to the searcher's own
+ * programme — `ALL_PROGRAMMES` for admins, otherwise a real programme id (see
+ * {@link scopeOf}). Without it a signed-in user in one programme could search
+ * up another programme's roster and pairings by name, crossing the same
+ * tenant boundary every list endpoint already enforces. The archive and
+ * grants carry no programme (or owner) of their own — they are shared
+ * platform-wide resources everywhere else in the app, so search leaves them
+ * that way rather than inventing a boundary the data model doesn't have.
+ */
+export function search(query: string, scope: ProgrammeScope, limit = 24): SearchHit[] {
   const q = query.trim().toLowerCase();
   if (q.length < 2) return [];
 
   const hit = (value: string | undefined) => Boolean(value && value.toLowerCase().includes(q));
   const hits: SearchHit[] = [];
 
-  store.people.forEach((person) => {
+  store.people.filter((p) => inScope(scope, p.programmeId)).forEach((person) => {
     if (
       hit(person.name) ||
       hit(person.specialty) ||
@@ -1002,7 +1019,7 @@ export function search(query: string, limit = 24): SearchHit[] {
     }
   });
 
-  store.mentorships.forEach((m) => {
+  store.mentorships.filter((m) => inScope(scope, m.programmeId)).forEach((m) => {
     const mentor = getPerson(m.mentorId);
     const mentee = getPerson(m.menteeId);
     if (hit(m.track) || hit(mentor?.name) || hit(mentee?.name)) {
@@ -1016,7 +1033,12 @@ export function search(query: string, limit = 24): SearchHit[] {
     }
   });
 
-  store.researchProjects.forEach((project) => {
+  const ownedInScope = (ownerId: string) => {
+    const owner = getPerson(ownerId);
+    return owner !== undefined && inScope(scope, owner.programmeId);
+  };
+
+  store.researchProjects.filter((p) => ownedInScope(p.ownerId)).forEach((project) => {
     if (hit(project.title) || hit(project.stage)) {
       hits.push({
         id: project.id,
@@ -1028,7 +1050,7 @@ export function search(query: string, limit = 24): SearchHit[] {
     }
   });
 
-  store.publications.forEach((pub) => {
+  store.publications.filter((p) => ownedInScope(p.ownerId)).forEach((pub) => {
     if (hit(pub.title) || hit(pub.journal)) {
       hits.push({
         id: pub.id,
@@ -1077,7 +1099,6 @@ export {
   mauSeries,
   mentorHoursSeries,
   platformStats,
-  programmeStats,
   specialtyDistribution,
 } from './analytics';
 
@@ -1107,8 +1128,14 @@ export const analytics = {
   get platformStats() {
     return analyticsSource.platformStats();
   },
-  get programmeStats() {
-    return analyticsSource.programmeStats();
+  /**
+   * Unlike the getters above, this one takes the caller's scope explicitly —
+   * `programme.view` is held by `coordinator` and `institution`, not only
+   * `admin`, so there is no single "the" answer the way there is for
+   * platform-wide figures. Pass `scopeOf(viewer)`.
+   */
+  programmeStats(scope: ProgrammeScope = ALL_PROGRAMMES) {
+    return analyticsSource.programmeStats(scope === ALL_PROGRAMMES ? undefined : scope);
   },
 };
 

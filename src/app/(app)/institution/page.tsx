@@ -14,7 +14,7 @@ import {
   getInstitution,
   getInstitutions,
   programmeSnapshot,
-  ALL_PROGRAMMES,
+  scopeOf,
 } from '@/lib/db';
 import { getSession } from '@/lib/session';
 
@@ -23,11 +23,15 @@ export const metadata: Metadata = { title: 'Institution' };
 export default async function InstitutionPage() {
   await requireRole(['institution', 'admin']);
 
-  const { user } = await getSession();
+  const { role, user } = await getSession();
   const institution = getInstitution(user.institutionId) ?? getInstitutions()[0]!;
   const { metrics } = institution;
   const delta = metrics.programCompletion - metrics.programCompletionPrev;
-  const snapshot = programmeSnapshot(ALL_PROGRAMMES);
+  // `programme.view` is also held by `coordinator` and `admin`, not only
+  // `institution` — confine the mentorship-health snapshot to the caller's
+  // own programme, or an institution lead sees every other programme's
+  // pairing counts mixed into their own.
+  const snapshot = programmeSnapshot(scopeOf({ role, programmeId: user.programmeId }));
   const peers = getInstitutions().filter((i) => i.id !== institution.id);
 
   return (
