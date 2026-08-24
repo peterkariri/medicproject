@@ -20,12 +20,14 @@ export function MobileNav({
   accountRole,
   accountEmail,
   impersonating,
+  availableRoles,
 }: {
   role: Role;
   user: Person;
   accountRole: Role;
   accountEmail: string;
   impersonating: boolean;
+  availableRoles: Role[];
 }) {
   const pathname = usePathname();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -89,6 +91,7 @@ export function MobileNav({
                   accountRole={accountRole}
                   accountEmail={accountEmail}
                   impersonating={impersonating}
+                  availableRoles={availableRoles}
                 />
               </div>
               <ThemeToggle />

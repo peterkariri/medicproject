@@ -24,12 +24,15 @@ export function AccountMenu({
   accountRole,
   accountEmail,
   impersonating,
+  availableRoles,
 }: {
   role: Role;
   user: Person;
   accountRole: Role;
   accountEmail: string;
   impersonating: boolean;
+  /** Roles with at least one real person — previewing an empty role has no identity to show. */
+  availableRoles: Role[];
 }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -135,7 +138,7 @@ export function AccountMenu({
               <p className="mt-1 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
                 View as
               </p>
-              {ROLES.map((r) => (
+              {ROLES.filter((r) => availableRoles.includes(r)).map((r) => (
                 <button
                   key={r}
                   type="button"

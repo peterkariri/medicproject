@@ -19,6 +19,7 @@ export function AppChrome({
   accountRole,
   accountEmail,
   impersonating,
+  availableRoles,
   notifications,
   unread,
   nudge,
@@ -29,6 +30,7 @@ export function AppChrome({
   accountRole: Role;
   accountEmail: string;
   impersonating: boolean;
+  availableRoles: Role[];
   notifications: Notification[];
   unread: number;
   nudge: string;
@@ -53,6 +55,7 @@ export function AppChrome({
         accountRole={accountRole}
         accountEmail={accountEmail}
         impersonating={impersonating}
+        availableRoles={availableRoles}
         onOpenCoach={() => {
           setCoachOpen(true);
           setCoachKey((k) => k + 1);
@@ -75,6 +78,7 @@ export function AppChrome({
         accountRole={accountRole}
         accountEmail={accountEmail}
         impersonating={impersonating}
+        availableRoles={availableRoles}
       />
       <AICoach key={coachKey} nudge={nudge} defaultOpen={coachOpen} />
     </div>

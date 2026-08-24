@@ -3,8 +3,9 @@ import { hydrate } from '@/lib/data/hydrate';
 import { AppChrome } from '@/components/layout/AppChrome';
 import { ImpersonationBanner } from '@/components/layout/ImpersonationBanner';
 import { nudgeFor } from '@/lib/ai-coach';
-import { getNotifications } from '@/lib/db';
+import { getNotifications, getPeopleByRole, ALL_PROGRAMMES } from '@/lib/db';
 import { getSession } from '@/lib/session';
+import { ROLES } from '@/lib/types';
 
 /** Every authenticated screen renders inside the application frame. */
 /** Reads cookies and live programme data, so it is always rendered per request. */
@@ -15,6 +16,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   const { role, user, account, impersonating } = await getSession();
   const notifications = getNotifications(role);
+  // Admin's "view as" preview only makes sense for a role someone actually
+  // holds — previewing an empty role has no identity to resolve, and used to
+  // crash the next page load instead of just... not being an option.
+  const availableRoles = ROLES.filter((r) => getPeopleByRole(ALL_PROGRAMMES, r).length > 0);
 
   return (
     <AppChrome
@@ -23,6 +28,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       accountRole={account.role}
       accountEmail={account.email}
       impersonating={impersonating}
+      availableRoles={availableRoles}
       notifications={notifications}
       unread={notifications.filter((n) => !n.read).length}
       nudge={nudgeFor(user, role)}

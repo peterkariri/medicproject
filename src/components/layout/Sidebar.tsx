@@ -19,6 +19,7 @@ export function Sidebar({
   accountRole,
   accountEmail,
   impersonating,
+  availableRoles,
   onOpenCoach,
 }: {
   role: Role;
@@ -26,6 +27,7 @@ export function Sidebar({
   accountRole: Role;
   accountEmail: string;
   impersonating: boolean;
+  availableRoles: Role[];
   onOpenCoach?: () => void;
 }) {
   const pathname = usePathname();
@@ -71,6 +73,7 @@ export function Sidebar({
               accountRole={accountRole}
               accountEmail={accountEmail}
               impersonating={impersonating}
+              availableRoles={availableRoles}
             />
           </div>
           <ThemeToggle />
