@@ -66,7 +66,7 @@ export default async function InterventionsPage() {
 
       <Card>
         <CardHeader title="Pairs needing attention" icon="priority_high" />
-        <InterventionQueue rows={rows} />
+        <InterventionQueue rows={rows} canOpenWorkspace={role === 'admin'} />
       </Card>
 
       <Card>

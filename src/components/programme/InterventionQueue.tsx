@@ -26,7 +26,21 @@ export interface QueueRow {
  * change server-side (it resets the inactivity clock and schedules a session),
  * so the returned health score is shown immediately on the row.
  */
-export function InterventionQueue({ rows, compact }: { rows: QueueRow[]; compact?: boolean }) {
+export function InterventionQueue({
+  rows,
+  compact,
+  canOpenWorkspace = false,
+}: {
+  rows: QueueRow[];
+  compact?: boolean;
+  /**
+   * Only an admin passes `canReadPrivate()` for a pairing they are not part
+   * of (see `src/lib/auth/access.ts`) — a coordinator is oversight-only, so
+   * the Workspace link 404s for them. Default false so every existing caller
+   * stays correct; pass true only from a page rendered for an admin.
+   */
+  canOpenWorkspace?: boolean;
+}) {
   const [resolved, setResolved] = useState<Record<string, number>>({});
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -108,9 +122,11 @@ export function InterventionQueue({ rows, compact }: { rows: QueueRow[]; compact
             )}
 
             <div className="ml-auto flex gap-2">
-              <LinkButton href={`/workspace/${row.mentorshipId}`} size="sm" variant="ghost">
-                Workspace
-              </LinkButton>
+              {canOpenWorkspace && (
+                <LinkButton href={`/workspace/${row.mentorshipId}`} size="sm" variant="ghost">
+                  Workspace
+                </LinkButton>
+              )}
               <Button
                 size="sm"
                 variant={done ? 'outline' : 'primary'}

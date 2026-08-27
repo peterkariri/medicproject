@@ -81,6 +81,10 @@ export const getPerson = (id: string) => store.people.find((p) => p.id === id);
 export const getPeopleByRole = (scope: ProgrammeScope, role: Role) =>
   store.people.filter((p) => p.role === role && inScope(scope, p.programmeId));
 
+/** Records a distribution step assigned to this coordinator — ownership, not a visibility filter. */
+export const getPeopleAssignedTo = (scope: ProgrammeScope, coordinatorId: string) =>
+  store.people.filter((p) => p.assignedCoordinatorId === coordinatorId && inScope(scope, p.programmeId));
+
 export function requirePerson(id: string): Person {
   const person = getPerson(id);
   if (!person) throw new Error(`Unknown person: ${id}`);
@@ -101,6 +105,12 @@ export async function createPerson(input: {
   languages?: string[];
   interests?: string[];
   email: string;
+  /** Set by the caller when a distribution step has already picked one — see `distributeEqually()`. */
+  assignedCoordinatorId?: string;
+  /** Mentors only — defaults to 4 when omitted, never overrides a value the caller actually supplied. */
+  capacity?: number;
+  impactScore?: number;
+  mentorshipHoursYtd?: number;
 }): Promise<Person> {
   const person: Person = {
     id: nextId('p'),
@@ -115,8 +125,16 @@ export async function createPerson(input: {
     languages: input.languages?.length ? input.languages : ['English'],
     interests: input.interests ?? [],
     email: input.email,
+    appliedAt: new Date().toISOString(),
+    ...(input.assignedCoordinatorId ? { assignedCoordinatorId: input.assignedCoordinatorId } : {}),
+    // A caller-supplied value (e.g. a CSV row's parsed capacity) always wins;
+    // these are fallbacks for the signup path, which never sets them.
     ...(input.role === 'mentor'
-      ? { capacity: 4, impactScore: 70, mentorshipHoursYtd: 0 }
+      ? {
+          capacity: input.capacity ?? 4,
+          impactScore: input.impactScore ?? 70,
+          mentorshipHoursYtd: input.mentorshipHoursYtd ?? 0,
+        }
       : {}),
   };
   store.people.push(person);

@@ -24,10 +24,13 @@ import {
   revokeSessionsForUser,
   setViewAs,
 } from '@/lib/auth/store';
-import { passwordProblem } from '@/lib/auth/service';
+import { passwordProblem, register } from '@/lib/auth/service';
+import { __resetStore } from '@/lib/db';
+import { isSelfServiceRole } from '@/lib/roles';
 
 beforeEach(() => {
   __resetAuthStore();
+  __resetStore();
 });
 
 describe('password hashing', () => {
@@ -222,5 +225,59 @@ describe('authorization policy', () => {
     expect(isProtectedPath('/')).toBe(false);
     expect(isProtectedPath('/login')).toBe(false);
     expect(isProtectedPath('/signup')).toBe(false);
+  });
+});
+
+describe('self-service sign-up cannot grant oversight or platform roles', () => {
+  // `isRole()` alone only confirms the string is *a* role — it does not
+  // confirm it is one a caller may grant themselves. A raw POST to
+  // /api/auth/signup with role: "admin" used to pass that check and create
+  // a full platform-admin account with no vetting, since nothing downstream
+  // re-checked it. `register()` is now the last line of defense: even a
+  // caller that bypasses the route's own check (or a future caller that
+  // forgets to add it) cannot escalate through this entry point.
+  it('rejects admin and institution — no self-service path grants oversight', async () => {
+    for (const role of ['admin', 'institution'] as const) {
+      const result = await register({
+        name: 'Attempted Escalation',
+        email: `escalate-${role}@example.org`,
+        password: 'CorrectHorse42!!',
+        role,
+      });
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error).toBe('Choose a valid role.');
+      expect(await getUserByEmail(`escalate-${role}@example.org`)).toBeFalsy();
+    }
+  });
+
+  it('rejects a role string that is not a role at all', async () => {
+    const result = await register({
+      name: 'Nonsense Role',
+      email: 'nonsense-role@example.org',
+      password: 'CorrectHorse42!!',
+      role: 'superuser' as any,
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it('still allows the three roles the sign-up form actually offers', async () => {
+    for (const role of ['mentee', 'mentor', 'coordinator'] as const) {
+      const result = await register({
+        name: `New ${role}`,
+        email: `new-${role}@example.org`,
+        password: 'CorrectHorse42!!',
+        role,
+      });
+      expect(result.ok).toBe(true);
+    }
+  });
+
+  it('isSelfServiceRole matches exactly the roles the sign-up UI offers', () => {
+    expect(isSelfServiceRole('mentee')).toBe(true);
+    expect(isSelfServiceRole('mentor')).toBe(true);
+    expect(isSelfServiceRole('coordinator')).toBe(true);
+    expect(isSelfServiceRole('institution')).toBe(false);
+    expect(isSelfServiceRole('admin')).toBe(false);
+    expect(isSelfServiceRole('anything-else')).toBe(false);
   });
 });

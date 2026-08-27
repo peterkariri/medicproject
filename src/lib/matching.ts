@@ -100,6 +100,25 @@ export function activeLoad(mentorId: string, mentorships: Mentorship[]): number 
 }
 
 /**
+ * Orders mentees for batch matching by application time, oldest first.
+ *
+ * `appliedAt` is optional — rows seeded before the field existed have none —
+ * so a missing value sorts as "oldest" rather than last: a pre-existing
+ * record should not jump ahead of a genuine applicant just because it lacks
+ * the timestamp, but it should not be pushed to the back of the queue either.
+ * Does not mutate the input array.
+ */
+export function sortByApplicationOrder(people: Person[]): Person[] {
+  return people
+    .slice()
+    .sort((a, b) => {
+      const left = a.appliedAt ?? '';
+      const right = b.appliedAt ?? '';
+      return left < right ? -1 : left > right ? 1 : 0;
+    });
+}
+
+/**
  * Scores a single mentee/mentor pairing.
  *
  * `mentorships` is the full set, used to derive the mentor's live workload and

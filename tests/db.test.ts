@@ -4,6 +4,7 @@ import {
   addActionItem,
   advanceMilestone,
   approveMatch,
+  createPerson,
   createResearchProject,
   decideGoal,
   dismissInsight,
@@ -14,6 +15,7 @@ import {
   getMentorshipsForMentor,
   getMilestones,
   getNotifications,
+  getPeopleAssignedTo,
   getPendingGoalsForMentor,
   getUnreadCount,
   getWorkspace,
@@ -312,5 +314,52 @@ describe('scheduling conflicts', () => {
     });
 
     expect(result).toEqual({ ok: false, reason: 'not-found' });
+  });
+});
+
+describe('createPerson', () => {
+  it('stamps appliedAt on every new record', async () => {
+    const person = await createPerson({
+      name: 'New Mentee',
+      role: 'mentee',
+      programmeId: DEMO_PROGRAMME_ID,
+      email: 'new-mentee@ghmp.health',
+    });
+    expect(person.appliedAt).toBeDefined();
+    expect(Number.isNaN(Date.parse(person.appliedAt!))).toBe(false);
+  });
+
+  it('persists a caller-supplied coordinator assignment instead of discarding it', async () => {
+    const person = await createPerson({
+      name: 'Assigned Mentor',
+      role: 'mentor',
+      programmeId: DEMO_PROGRAMME_ID,
+      email: 'assigned-mentor@ghmp.health',
+      assignedCoordinatorId: 'p-priya-raman',
+    });
+
+    expect(person.assignedCoordinatorId).toBe('p-priya-raman');
+    expect(getPeopleAssignedTo(DEMO_PROGRAMME_ID, 'p-priya-raman').some((p) => p.id === person.id)).toBe(true);
+  });
+
+  it('keeps a caller-supplied mentor capacity instead of forcing the default', async () => {
+    const person = await createPerson({
+      name: 'High Capacity Mentor',
+      role: 'mentor',
+      programmeId: DEMO_PROGRAMME_ID,
+      email: 'high-capacity@ghmp.health',
+      capacity: 12,
+    });
+    expect(person.capacity).toBe(12);
+  });
+
+  it('still defaults mentor capacity when the caller does not supply one', async () => {
+    const person = await createPerson({
+      name: 'Default Capacity Mentor',
+      role: 'mentor',
+      programmeId: DEMO_PROGRAMME_ID,
+      email: 'default-capacity@ghmp.health',
+    });
+    expect(person.capacity).toBe(4);
   });
 });

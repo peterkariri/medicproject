@@ -13,7 +13,11 @@ import { ROLES } from '@/lib/types';
  */
 const DEMO_PASSWORD = 'GhmpDemo!2025';
 
-export function DemoAccounts() {
+export function DemoAccounts({
+  onSelectAccount,
+}: {
+  onSelectAccount?: (email: string, password: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -35,10 +39,7 @@ export function DemoAccounts() {
         aria-expanded={open}
         className="flex w-full items-center justify-between gap-3 text-left"
       >
-        {/* The leading glyph was decoration; the label carries it on its own,
-            and the logged-out surface is deliberately icon-free. The chevron
-            below stays — it reports whether the panel is open. */}
-        <span className="text-label-md font-semibold text-primary">Demo accounts</span>
+        <span className="text-label-md font-semibold text-primary">Demo accounts (1-Click Login)</span>
         <Icon
           name="expand_more"
           size={18}
@@ -62,20 +63,34 @@ export function DemoAccounts() {
             {ROLES.map((role) => {
               const email = `${role}@ghmp.health`;
               return (
-                <li key={role}>
-                  <button
-                    type="button"
-                    onClick={() => copy(email)}
-                    className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-surface-container-high"
-                  >
-                    <span className="text-label-md text-on-surface-variant">
+                <li key={role} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-surface-container-high">
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-label-md font-semibold text-on-surface">
                       {ROLE_LABELS[role]}
                     </span>
-                    <span className="flex items-center gap-2 text-label-sm text-primary">
+                    <span className="block truncate text-label-sm text-on-surface-variant">
                       {email}
-                      <Icon name={copied === email ? 'check' : 'add'} size={14} />
                     </span>
-                  </button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => copy(email)}
+                      title="Copy email"
+                      className="rounded p-1 text-on-surface-variant hover:text-primary"
+                    >
+                      <Icon name={copied === email ? 'check' : 'add'} size={16} />
+                    </button>
+                    {onSelectAccount && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectAccount(email, DEMO_PASSWORD)}
+                        className="rounded-lg bg-primary/10 px-2.5 py-1 text-label-sm font-semibold text-primary hover:bg-primary/20"
+                      >
+                        Sign in
+                      </button>
+                    )}
+                  </div>
                 </li>
               );
             })}

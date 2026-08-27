@@ -10,6 +10,7 @@ import { api, ApiError } from '@/lib/api-client';
 import { safeNextPath } from '@/lib/roles';
 import type { Role } from '@/lib/types';
 import { CodeStep, type Challenge } from './CodeStep';
+import { DemoAccounts } from './DemoAccounts';
 
 type LoginResponse =
   | ({ status: 'challenge' } & Challenge)
@@ -31,34 +32,17 @@ export function LoginForm({ next, demoEmail }: { next?: string; demoEmail?: stri
     router.refresh();
   }
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
+  async function performLogin(targetEmail: string, targetPass: string) {
+    setEmail(targetEmail);
+    setPassword(targetPass);
     setBusy(true);
     setError(null);
     setLocked(false);
     try {
-      // Optionally fetch a reCAPTCHA token when the site key is configured
-      let recaptchaToken: string | undefined;
-      const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
-      if (siteKey && typeof window !== 'undefined') {
-        await new Promise<void>((res) => {
-          const existing = (window as any).grecaptcha;
-          if (existing && existing.execute) return res();
-          const s = document.createElement('script');
-          s.src = `https://www.google.com/recaptcha/api.js?render=${siteKey}`;
-          s.async = true;
-          s.onload = () => res();
-          document.head.appendChild(s);
-        });
-        try {
-          // @ts-ignore
-          recaptchaToken = await (window as any).grecaptcha.execute(siteKey, { action: 'login' });
-        } catch {
-          recaptchaToken = undefined;
-        }
-      }
-
-      const result = await api.post<LoginResponse>('/api/auth/login', { email, password, recaptchaToken });
+      const result = await api.post<LoginResponse>('/api/auth/login', {
+        email: targetEmail,
+        password: targetPass,
+      });
       if (result.status === 'signed-in') {
         land(result.role);
         return;
@@ -70,6 +54,11 @@ export function LoginForm({ next, demoEmail }: { next?: string; demoEmail?: stri
     } finally {
       setBusy(false);
     }
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    await performLogin(email, password);
   }
 
   async function verify(code: string) {
@@ -181,6 +170,10 @@ export function LoginForm({ next, demoEmail }: { next?: string; demoEmail?: stri
           Create one
         </Link>
       </p>
+
+      <div className="mt-2">
+        <DemoAccounts onSelectAccount={(e, p) => performLogin(e, p)} />
+      </div>
     </form>
   );
 }

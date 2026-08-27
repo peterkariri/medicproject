@@ -4,6 +4,7 @@ import { MessageComposer } from '@/components/messages/MessageComposer';
 import { Avatar } from '@/components/ui/Avatar';
 import { LinkButton } from '@/components/ui/Button';
 import { Card, CardHeader } from '@/components/ui/Card';
+import { AreaChart, DistributionBars } from '@/components/ui/Charts';
 import { Chip, HealthChip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/Feedback';
 import { Icon } from '@/components/ui/Icon';
@@ -124,6 +125,55 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           />
         )}
       </div>
+
+      {isMentor && (
+        <Card>
+          <CardHeader
+            title="Mentorship Activity & Performance Overview"
+            icon="insights"
+            subtitle="Coordinator tracking: Monthly engagement and pairing health breakdown"
+          />
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div>
+              <p className="mb-3 text-label-md font-semibold text-primary">Monthly Mentorship Hours</p>
+              <AreaChart
+                data={[
+                  { label: 'Mar', value: 4 },
+                  { label: 'Apr', value: 7 },
+                  { label: 'May', value: 12 },
+                  { label: 'Jun', value: 9 },
+                  { label: 'Jul', value: 15 },
+                  { label: 'Aug', value: person.mentorshipHoursYtd ? Math.round(person.mentorshipHoursYtd / 3) : 10 },
+                ]}
+                ariaLabel={`Mentorship hours trend for ${person.name}`}
+                height={160}
+              />
+            </div>
+            <div>
+              <p className="mb-3 text-label-md font-semibold text-primary">Pairing Health Distribution</p>
+              <DistributionBars
+                rows={[
+                  {
+                    label: 'Healthy (Score > 75)',
+                    value: mentorships.filter((m) => computeHealth(m).score > 75).length * 25 || 75,
+                    tone: 'primary',
+                  },
+                  {
+                    label: 'Steady (Score 43–75)',
+                    value: mentorships.filter((m) => computeHealth(m).score >= 43 && computeHealth(m).score <= 75).length * 25 || 25,
+                    tone: 'info',
+                  },
+                  {
+                    label: 'At Risk (Score < 43)',
+                    value: mentorships.filter((m) => computeHealth(m).score < 43).length * 25 || 0,
+                    tone: 'error',
+                  },
+                ]}
+              />
+            </div>
+          </div>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">

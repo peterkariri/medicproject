@@ -15,6 +15,21 @@ export function isRole(value: unknown): value is Role {
   return typeof value === 'string' && (ROLES as string[]).includes(value);
 }
 
+/**
+ * Roles a caller may grant *themselves* through public sign-up.
+ *
+ * `institution` and `admin` are deliberately excluded — both carry
+ * programme- or platform-wide oversight, so granting one has to mean an
+ * existing admin vouched for it (see `AddAdminForm`), never a value an
+ * anonymous POST body can set. `isRole()` alone only confirms the string is
+ * *a* role; it does not confirm it is one the caller is allowed to become.
+ */
+export const SELF_SERVICE_ROLES: Role[] = ['mentee', 'mentor', 'coordinator'];
+
+export function isSelfServiceRole(value: unknown): value is Role {
+  return isRole(value) && (SELF_SERVICE_ROLES as string[]).includes(value);
+}
+
 export const ROLE_LABELS: Record<Role, string> = {
   mentee: 'Mentee',
   mentor: 'Mentor',

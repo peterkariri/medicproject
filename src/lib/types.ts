@@ -87,6 +87,25 @@ export interface Person {
   impactScore?: number;
   /** Mentors only: cumulative hours contributed year to date. */
   mentorshipHoursYtd?: number;
+  /**
+   * The coordinator responsible for onboarding/following up this record —
+   * set once, at creation, by the round-robin distribution in
+   * `distributeEqually()`. Ownership for triage, not a visibility filter:
+   * every coordinator in the programme still has oversight of every pairing
+   * (see `access.ts`); this is what lets a coordinator's console show
+   * "assigned to you" as a real, persisted fact instead of the one-time
+   * import toast it used to be.
+   */
+  assignedCoordinatorId?: string;
+  /**
+   * When this record entered the system — set once, at creation, and never
+   * touched again. Backs the FIFO ordering `matching/batch` promises:
+   * without a real timestamp, "process mentees in application order" is a
+   * claim the code can't actually keep, since array/query order isn't a
+   * guarantee. Optional only because rows seeded before this field existed
+   * have none; batch matching treats a missing value as "oldest".
+   */
+  appliedAt?: string;
 }
 
 export type MentorshipStatus = 'active' | 'paused' | 'completed';

@@ -159,6 +159,25 @@ export function MatchingConsole({
     }
   }
 
+  const [batching, setBatching] = useState(false);
+
+  async function runBatchMatching() {
+    setBatching(true);
+    try {
+      const res = await api.post<{
+        matchedCount: number;
+        remainingUnpaired: number;
+        matches: { menteeName: string; mentorName: string; score: number }[];
+      }>('/api/matching/batch');
+      push(`Ordered Batch Matching complete: ${res.matchedCount} mentees paired!`, 'success');
+      startTransition(() => router.refresh());
+    } catch (err) {
+      push(err instanceof ApiError ? err.message : 'Batch matching failed.', 'error');
+    } finally {
+      setBatching(false);
+    }
+  }
+
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
       {/* Mentee pool */}
@@ -352,6 +371,10 @@ export function MatchingConsole({
                 >
                   <Icon name="handshake" size={18} />
                   Approve &amp; Initiate Match
+                </Button>
+                <Button variant="outline" onClick={runBatchMatching} loading={batching} disabled={batching}>
+                  <Icon name="auto_awesome" size={18} />
+                  Auto-Match All (Queue Order)
                 </Button>
                 <Button variant="outline" onClick={() => setOverrideOpen(true)}>
                   <Icon name="edit" size={18} />

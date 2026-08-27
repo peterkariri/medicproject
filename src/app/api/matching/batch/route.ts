@@ -1,0 +1,72 @@
+import { badRequest, ok } from '@/lib/api';
+import { guard } from '@/lib/api-auth';
+import { withStore } from '@/lib/api-scope';
+import {
+  approveMatch,
+  getMentorships,
+  getPeopleByRole,
+  getPrimaryMentorship,
+  getPerson,
+} from '@/lib/db';
+import { rankMentors, sortByApplicationOrder } from '@/lib/matching';
+
+export const POST = withStore(async () => {
+  const auth = await guard('matching.approve');
+  if (!auth.ok) return auth.response;
+
+  const scope = auth.auth.user.programmeId;
+  const mentors = getPeopleByRole(scope, 'mentor');
+  const allMentees = getPeopleByRole(scope, 'mentee');
+
+  // Unpaired mentees, in strict application-queue order — see
+  // `sortByApplicationOrder()` for why this can't just be array/query order.
+  const unpairedMentees = sortByApplicationOrder(allMentees.filter((m) => !getPrimaryMentorship(m.id)));
+
+  if (unpairedMentees.length === 0) {
+    return badRequest('No unpaired mentees currently in the application queue.');
+  }
+
+  const batchResults: {
+    menteeName: string;
+    mentorName: string;
+    score: number;
+    mentorshipId: string;
+  }[] = [];
+
+  // Track mentor workloads dynamically as we approve matches in FIFO queue order
+  let currentMentorships = getMentorships(scope);
+
+  for (const mentee of unpairedMentees) {
+    // Re-rank available mentors considering updated workloads
+    const recommendations = rankMentors(mentee, mentors, currentMentorships, 1);
+    const topMatch = recommendations[0];
+
+    if (topMatch && topMatch.mentorId) {
+      const mentor = getPerson(topMatch.mentorId);
+      if (mentor) {
+        // Approve match
+        const res = await approveMatch(mentee.id, mentor.id, topMatch.score, {
+          decidedBy: auth.auth.user.id,
+        });
+
+        if (res.ok) {
+          batchResults.push({
+            menteeName: mentee.name,
+            mentorName: mentor.name,
+            score: topMatch.score,
+            mentorshipId: res.mentorship.id,
+          });
+
+          // Update live mentorships list for next iteration in queue
+          currentMentorships = getMentorships(scope);
+        }
+      }
+    }
+  }
+
+  return ok({
+    matchedCount: batchResults.length,
+    remainingUnpaired: unpairedMentees.length - batchResults.length,
+    matches: batchResults,
+  });
+});

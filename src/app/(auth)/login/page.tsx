@@ -21,7 +21,6 @@ export default async function LoginPage({
         </p>
       )}
       <LoginForm next={next} demoEmail={email} />
-      <DemoAccounts />
     </div>
   );
 }

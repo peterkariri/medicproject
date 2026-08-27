@@ -2,7 +2,7 @@ import { badRequest, created, readJson } from '@/lib/api';
 import { hydrate } from '@/lib/data/hydrate';
 import { register } from '@/lib/auth/service';
 import { LIMITS, rateLimit } from '@/lib/auth/rate-limit';
-import { isRole } from '@/lib/roles';
+import { isSelfServiceRole } from '@/lib/roles';
 import type { Specialty } from '@/lib/types';
 import { withStore } from '@/lib/api-scope';
 
@@ -43,7 +43,7 @@ export const POST = withStore(async (request: Request) => {
   if (!validateEmail(body.email) || !validatePassword(body.password)) {
     return badRequest('Email or password does not meet requirements.');
   }
-  if (!isRole(body.role)) return badRequest('Choose a valid role.');
+  if (!isSelfServiceRole(body.role)) return badRequest('Choose a valid role.');
 
   try {
     const result = await register({
@@ -63,11 +63,15 @@ export const POST = withStore(async (request: Request) => {
   } catch (err: any) {
     // Log full error server-side for diagnostics.
     console.error('[api/auth/signup] unexpected error:', err);
-    // If the caller includes `x-debug: true` return the error message so
-    // diagnostics can be gathered without needing access to the server
-    // terminal. This is safe because the header is under caller control and
-    // should only be used in debugging scenarios.
-    const debug = String(request.headers.get('x-debug') || '').toLowerCase() === 'true';
+    // `x-debug: true` echoes the exception message back to the caller —
+    // useful while developing, but the header is caller-controlled, so in
+    // production it would let any anonymous request read internal error
+    // detail (DB errors, stack-trace-adjacent strings, internal paths).
+    // Gate it to non-production the same way the rest of the app treats
+    // NODE_ENV as the trust boundary for diagnostic surfaces.
+    const debug =
+      process.env.NODE_ENV !== 'production' &&
+      String(request.headers.get('x-debug') || '').toLowerCase() === 'true';
     if (debug) {
       return new Response(JSON.stringify({ error: 'Internal server error', detail: String(err?.message ?? err) }), {
         status: 500,

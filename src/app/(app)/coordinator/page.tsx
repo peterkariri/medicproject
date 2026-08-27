@@ -9,6 +9,7 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { BarChart, DistributionBars } from '@/components/ui/Charts';
 import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { CoordinatorHeaderActions } from '@/components/coordinator/CoordinatorHeaderActions';
 import { ExportButton } from '@/components/ui/ExportButton';
 import { StatTile } from '@/components/ui/StatTile';
 import { CampaignPanel } from '@/components/programme/CampaignPanel';
@@ -17,6 +18,7 @@ import {
   getCampaigns,
   getInsights,
   getMentorships,
+  getPeopleAssignedTo,
   getPeopleByRole,
   getPerson,
   programmeSnapshot,
@@ -46,6 +48,7 @@ export default async function CoordinatorPage() {
     ...c,
     createdByName: getPerson(c.createdBy)?.name ?? 'Programme office',
   }));
+  const assignedToMe = getPeopleAssignedTo(scope, user.id);
 
   const topMentors = getPeopleByRole(scope, 'mentor')
     .slice()
@@ -58,7 +61,7 @@ export default async function CoordinatorPage() {
       <PageHeader
         title="Programme Coordinator Overview"
         description="Monitor programme health, manage at-risk mentorship pairs and act on AI insights to reduce dropout."
-        actions={<ExportButton type="programme" />}
+        actions={<CoordinatorHeaderActions />}
       />
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
@@ -100,6 +103,12 @@ export default async function CoordinatorPage() {
           tone="info"
           caption={`${snapshot.healthy} healthy of ${snapshot.activePairs} tracked pairs`}
         />
+        <StatTile
+          label="Assigned to you"
+          value={assignedToMe.length.toLocaleString()}
+          icon="person"
+          caption="Records distributed to you by mentor import"
+        />
       </div>
 
       {insight && <InsightCard insight={insight} href="#campaigns" />}
@@ -115,7 +124,7 @@ export default async function CoordinatorPage() {
             </LinkButton>
           }
         />
-        <InterventionQueue rows={rows.slice(0, 3)} />
+        <InterventionQueue rows={rows.slice(0, 3)} canOpenWorkspace={role === 'admin'} />
       </Card>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

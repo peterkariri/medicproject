@@ -124,22 +124,38 @@ export async function getUsers(): Promise<User[]> {
 }
 
 export async function getUser(id: string): Promise<User | null> {
-  if (!supabase) return store.users.find((u) => u.id === id) ?? null;
-  const { data, error } = await supabase.from(TABLES.users).select('*').eq('id', id).maybeSingle();
-  assertOk('users', error);
-  return (data as User) ?? null;
+  if (supabase) {
+    try {
+      const { data, error } = await supabase.from(TABLES.users).select('*').eq('id', id).maybeSingle();
+      if (!error && data) return data as User;
+    } catch {
+      // Fall through to in-memory/demo lookup
+    }
+  }
+  const fromStore = store.users.find((u) => u.id === id);
+  if (fromStore) return fromStore;
+
+  return demoUsers().find((u) => u.id === id) ?? null;
 }
 
 export async function getUserByEmail(email: string): Promise<User | null> {
   const key = normalise(email);
-  if (!supabase) return store.users.find((u) => u.email === key) ?? null;
-  const { data, error } = await supabase
-    .from(TABLES.users)
-    .select('*')
-    .eq('email', key)
-    .maybeSingle();
-  assertOk('users', error);
-  return (data as User) ?? null;
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from(TABLES.users)
+        .select('*')
+        .eq('email', key)
+        .maybeSingle();
+      if (!error && data) return data as User;
+    } catch {
+      // Fall through to in-memory/demo lookup
+    }
+  }
+  const fromStore = store.users.find((u) => u.email === key);
+  if (fromStore) return fromStore;
+
+  return demoUsers().find((u) => u.email === key) ?? null;
 }
 
 export async function createUser(input: {

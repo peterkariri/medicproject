@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MATCH_WEIGHTS, activeLoad, rankMentors, scoreMatch } from '@/lib/matching';
+import { MATCH_WEIGHTS, activeLoad, rankMentors, scoreMatch, sortByApplicationOrder } from '@/lib/matching';
 import type { Mentorship, Person } from '@/lib/types';
 
 function person(overrides: Partial<Person> & Pick<Person, 'id' | 'role'>): Person {
@@ -157,5 +157,43 @@ describe('rankMentors', () => {
 
     expect(results).toHaveLength(2);
     expect(results.map((r) => r.mentorId)).not.toContain('p-not-a-mentor');
+  });
+});
+
+describe('sortByApplicationOrder', () => {
+  // The batch matching route claims to process mentees "in strict queue
+  // order" — this is what makes that a guarantee instead of an unenforced
+  // comment. Person has no createdAt of its own; appliedAt is the field
+  // that backs the claim.
+  it('orders oldest application first', () => {
+    const late = person({ id: 'p-late', role: 'mentee', appliedAt: '2026-03-03T00:00:00.000Z' });
+    const early = person({ id: 'p-early', role: 'mentee', appliedAt: '2026-01-01T00:00:00.000Z' });
+    const middle = person({ id: 'p-middle', role: 'mentee', appliedAt: '2026-02-02T00:00:00.000Z' });
+
+    const ordered = sortByApplicationOrder([late, early, middle]);
+
+    expect(ordered.map((p) => p.id)).toEqual(['p-early', 'p-middle', 'p-late']);
+  });
+
+  it('treats a missing appliedAt as oldest, not last', () => {
+    const withDate = person({ id: 'p-dated', role: 'mentee', appliedAt: '2026-01-01T00:00:00.000Z' });
+    const legacy = person({ id: 'p-legacy', role: 'mentee' });
+    delete (legacy as Partial<Person>).appliedAt;
+
+    const ordered = sortByApplicationOrder([withDate, legacy]);
+
+    expect(ordered.map((p) => p.id)).toEqual(['p-legacy', 'p-dated']);
+  });
+
+  it('does not mutate the input array', () => {
+    const input = [
+      person({ id: 'p-b', role: 'mentee', appliedAt: '2026-02-01T00:00:00.000Z' }),
+      person({ id: 'p-a', role: 'mentee', appliedAt: '2026-01-01T00:00:00.000Z' }),
+    ];
+    const originalOrder = input.map((p) => p.id);
+
+    sortByApplicationOrder(input);
+
+    expect(input.map((p) => p.id)).toEqual(originalOrder);
   });
 });
