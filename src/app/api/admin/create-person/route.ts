@@ -1,7 +1,7 @@
 import { badRequest, created, readJson } from '@/lib/api';
 import { guard } from '@/lib/api-auth';
 import { createPerson } from '@/lib/db';
-import { activateUser, createUser, getUserByEmail, setTwoFactor } from '@/lib/auth/store';
+import { createUser, getUserByEmail } from '@/lib/auth/store';
 import { isRole } from '@/lib/roles';
 import { DEMO_PROGRAMME_ID } from '@/lib/seed';
 import { withStore } from '@/lib/api-scope';
@@ -25,10 +25,15 @@ const ROLE_TITLE: Record<Role, string> = {
  * Every account made here is vouched for by the admin creating it, gated
  * behind `platform.admin`.
  *
- * Activated immediately (`status: 'active'`, `emailVerified: true`,
- * `twoFactorEnabled: false`) rather than left `pending-verification` like a
- * normal signup: this platform has no email delivery configured, so a
- * verification code would never arrive and the account would be stuck.
+ * Left `pending-verification`, same as a normal signup — including for
+ * `role: 'admin'`. An admin choosing who gets an account is not the same
+ * control as that person proving they control the email address it's tied
+ * to; skipping the second check would mean anyone holding `platform.admin`
+ * (or anyone who compromises an admin session) could mint another fully
+ * active, pre-verified admin account with a password of their choosing and
+ * no confirmation step at all. `login()` already issues the emailed code the
+ * first time this account signs in (same code path pending-verification
+ * signups go through), so nothing further is needed here.
  */
 export const POST = withStore(async (request: Request) => {
   const auth = await guard('platform.admin');
@@ -69,8 +74,6 @@ export const POST = withStore(async (request: Request) => {
     personId: person.id,
     password: body.password,
   });
-  await activateUser(user.id);
-  await setTwoFactor(user.id, false);
 
   return created({ id: user.id, email: user.email, name: user.name, role: user.role });
 });

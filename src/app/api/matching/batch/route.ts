@@ -1,4 +1,4 @@
-import { badRequest, ok } from '@/lib/api';
+import { ok } from '@/lib/api';
 import { guard } from '@/lib/api-auth';
 import { withStore } from '@/lib/api-scope';
 import {
@@ -22,8 +22,10 @@ export const POST = withStore(async () => {
   // `sortByApplicationOrder()` for why this can't just be array/query order.
   const unpairedMentees = sortByApplicationOrder(allMentees.filter((m) => !getPrimaryMentorship(m.id)));
 
+  // An empty queue is a normal outcome, not a client error — surfacing it as
+  // a 400 forced the UI to render "nothing to match" as a red error toast.
   if (unpairedMentees.length === 0) {
-    return badRequest('No unpaired mentees currently in the application queue.');
+    return ok({ matchedCount: 0, remainingUnpaired: 0, matches: [] });
   }
 
   const batchResults: {

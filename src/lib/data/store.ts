@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { cache } from 'react';
+import { isSupabaseConfigured } from '../supabase';
 import * as seed from '../seed';
 import { wmwInstitution, wmwMentorships, wmwPeople, wmwProgramme, wmwWorkspaces } from './wmw-seed';
 import type {
@@ -199,7 +200,7 @@ let getRenderScope: (() => RequestScope) | null | undefined;
 function renderScope(): RequestScope | null {
   if (getRenderScope === undefined) {
     try {
-      getRenderScope = cache((): RequestScope => ({ store: createStore(), loaded: new Set() }));
+      getRenderScope = cache((): RequestScope => ({ store: scopedStore(), loaded: new Set() }));
     } catch {
       getRenderScope = null;
     }
@@ -212,6 +213,28 @@ function renderScope(): RequestScope | null {
   }
 }
 
+/**
+ * The store a fresh request scope should start from.
+ *
+ * With Supabase configured, `hydrate()` repopulates collections from Postgres
+ * on every request, and two overlapping requests must not step on each
+ * other's hydration mid-render — that race is exactly what per-request
+ * isolation (a throwaway `createStore()`) exists to prevent.
+ *
+ * Without Supabase, nothing ever repopulates a throwaway store — `hydrate()`
+ * no-ops — so a throwaway per-request store is not isolation, it is data
+ * loss: a write made during one request (create a person, approve a match,
+ * import mentors) was mutating an object nothing else would ever read, and
+ * vanished the instant the request ended. There is no concurrent-hydrate
+ * race to guard against here, so every request shares the one persistent
+ * process-wide store instead — matching what the README documents ("module
+ * singletons pinned to globalThis") and what `activeStore()`'s own fallback
+ * already assumed every non-request caller (tests, scripts) gets.
+ */
+function scopedStore(): Store {
+  return isSupabaseConfigured() ? createStore() : baseStore;
+}
+
 function currentScope(): RequestScope | null {
   const apiScope = requestScope.getStore();
   if (apiScope) return apiScope;
@@ -220,10 +243,9 @@ function currentScope(): RequestScope | null {
 
 const activeStore = (): Store => currentScope()?.store ?? baseStore;
 
-/** Runs `fn` with a store private to this request. Used by API routes. */
+/** Runs `fn` with a request-scoped store. Used by API routes — see `scopedStore()`. */
 export function runWithStore<T>(fn: () => Promise<T>): Promise<T> {
-  // Starts from the seeded shape; `hydrate()` then fills it from Postgres.
-  return requestScope.run({ store: createStore(), loaded: new Set() }, fn);
+  return requestScope.run({ store: scopedStore(), loaded: new Set() }, fn);
 }
 
 /** True when the caller is inside a request-scoped store, of either kind. */

@@ -70,7 +70,7 @@ export function AddPersonForm() {
         open={open}
         onClose={() => setOpen(false)}
         title="Add a person"
-        description="They can sign in immediately with the password you set here."
+        description="They'll sign in with the password you set here, then verify their email with a code — same as any other new account."
       >
         <form onSubmit={submit} className="flex flex-col gap-5">
           <Select
