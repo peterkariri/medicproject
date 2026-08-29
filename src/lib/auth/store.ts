@@ -125,37 +125,38 @@ export async function getUsers(): Promise<User[]> {
 
 export async function getUser(id: string): Promise<User | null> {
   if (supabase) {
-    try {
-      const { data, error } = await supabase.from(TABLES.users).select('*').eq('id', id).maybeSingle();
-      if (!error && data) return data as User;
-    } catch {
-      // Fall through to in-memory/demo lookup
-    }
+    // The in-memory demoUsers() fallback below is only safe when there is no
+    // database at all: every write (patchUser, createSession) goes through
+    // the very same in-memory store, so a synthetic id stays resolvable.
+    // Once Supabase is configured, patchUser()/createSession() write straight
+    // to Postgres — a synthetic id was never inserted there, and sessions.userId
+    // has a foreign key to users(id), so "not found → pretend anyway" doesn't
+    // degrade gracefully, it throws on the very next write (an uncaught FK
+    // violation that used to crash the whole login request with a bare 500).
+    // "Not in Postgres" has to mean "not found," same as before this fallback
+    // existed — the fix for an unseeded demo account is seeding it, not a
+    // pretend account that can't survive its own login flow.
+    const { data, error } = await supabase.from(TABLES.users).select('*').eq('id', id).maybeSingle();
+    assertOk('users', error);
+    return (data as User) ?? null;
   }
-  const fromStore = store.users.find((u) => u.id === id);
-  if (fromStore) return fromStore;
-
-  return demoUsers().find((u) => u.id === id) ?? null;
+  return store.users.find((u) => u.id === id) ?? demoUsers().find((u) => u.id === id) ?? null;
 }
 
 export async function getUserByEmail(email: string): Promise<User | null> {
   const key = normalise(email);
   if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from(TABLES.users)
-        .select('*')
-        .eq('email', key)
-        .maybeSingle();
-      if (!error && data) return data as User;
-    } catch {
-      // Fall through to in-memory/demo lookup
-    }
+    // See getUser() above for why this doesn't fall back to demoUsers() when
+    // Supabase is configured.
+    const { data, error } = await supabase
+      .from(TABLES.users)
+      .select('*')
+      .eq('email', key)
+      .maybeSingle();
+    assertOk('users', error);
+    return (data as User) ?? null;
   }
-  const fromStore = store.users.find((u) => u.email === key);
-  if (fromStore) return fromStore;
-
-  return demoUsers().find((u) => u.email === key) ?? null;
+  return store.users.find((u) => u.email === key) ?? demoUsers().find((u) => u.email === key) ?? null;
 }
 
 export async function createUser(input: {
