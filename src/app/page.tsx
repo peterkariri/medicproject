@@ -75,6 +75,36 @@ const CONSOLES: { photo: Photo; eyebrow: string; title: string; points: string[]
   },
 ];
 
+const HOW_IT_WORKS: { icon: 'person' | 'diversity_3' | 'handshake' | 'monitor_heart'; title: string; body: string }[] = [
+  {
+    icon: 'person',
+    title: 'Create your account',
+    body: 'Sign up as a mentee, mentor or coordinator and verify your email — every account, no exceptions.',
+  },
+  {
+    icon: 'diversity_3',
+    title: 'Get matched',
+    body: 'The engine ranks candidates on specialty, capacity, language and timezone, and shows its reasoning.',
+  },
+  {
+    icon: 'handshake',
+    title: 'Work together',
+    body: 'Agenda, notes, sessions and messages live in one shared workspace for the pairing.',
+  },
+  {
+    icon: 'monitor_heart',
+    title: 'Track the health score',
+    body: 'Cadence, goals and engagement resolve into one number, recomputed every time either of you reads it.',
+  },
+];
+
+const BENEFITS = [
+  'One matching engine, explainable end to end — no black-box score',
+  'A shared workspace instead of email and spreadsheets for every pairing',
+  'An at-risk queue so a coordinator finds a lapsing pair before it lapses',
+  'Two-factor authentication and role-scoped access on every account',
+];
+
 const COMMITMENTS = [
   'Works on the connection the ward actually has',
   'Every score shows its own arithmetic',
@@ -269,6 +299,37 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      {/* How it works ------------------------------------------------------- */}
+      <section className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin">
+        <Reveal>
+          <p className="text-center text-label-sm uppercase tracking-[0.2em] text-secondary">
+            How it works
+          </p>
+          <h2 className="mx-auto mt-4 max-w-xl text-center font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
+            From sign-up to a scored pairing
+          </h2>
+        </Reveal>
+
+        <ol className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {HOW_IT_WORKS.map((step, index) => (
+            <li key={step.title}>
+              <Reveal delay={index * 90} className="h-full text-center">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-on-primary">
+                  <Icon name={step.icon} size={24} />
+                </div>
+                <p className="mt-4 text-label-sm font-bold uppercase tracking-wider text-secondary">
+                  Step {index + 1}
+                </p>
+                <h3 className="mt-1 font-display text-body-lg font-bold text-primary">
+                  {step.title}
+                </h3>
+                <p className="mt-2 text-label-md text-on-surface-variant">{step.body}</p>
+              </Reveal>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       {/* Headline numbers -------------------------------------------------- */}
       <section className="mx-auto w-[99%] max-w-none px-gutter py-14 md:px-container-margin">
         <ul className="grid gap-8 text-center sm:grid-cols-3">
@@ -340,6 +401,84 @@ export default async function LandingPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      {/* Benefits + product preview ----------------------------------------- */}
+      <section className="border-y border-outline-variant/30 bg-surface-container-low py-16">
+        <div className="mx-auto grid w-[99%] max-w-none items-center gap-12 px-gutter md:px-container-margin lg:grid-cols-2">
+          <Reveal direction="left">
+            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">
+              Why programmes switch
+            </p>
+            <h2 className="mt-4 font-display text-[28px] font-bold leading-tight text-primary md:text-[36px]">
+              Built for the pairing, not just the paperwork
+            </h2>
+            <ul className="mt-8 flex flex-col gap-4">
+              {BENEFITS.map((benefit) => (
+                <li key={benefit} className="flex items-start gap-3 text-body-md text-on-surface">
+                  <Icon
+                    name="check_circle"
+                    size={20}
+                    className="mt-0.5 shrink-0 text-secondary"
+                  />
+                  {benefit}
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+
+          <Reveal direction="right">
+            <div className="mx-auto max-w-md overflow-hidden rounded-3xl border border-outline-variant/30 bg-surface shadow-ambient-lg">
+              <div className="flex items-center gap-1.5 border-b border-outline-variant/20 bg-surface-container-low px-4 py-3">
+                <span className="h-2.5 w-2.5 rounded-full bg-error/60" aria-hidden />
+                <span className="h-2.5 w-2.5 rounded-full bg-secondary/60" aria-hidden />
+                <span className="h-2.5 w-2.5 rounded-full bg-primary/40" aria-hidden />
+                <span className="ml-3 text-label-sm text-on-surface-variant">
+                  Mentorship health
+                </span>
+              </div>
+              <div className="flex items-center gap-5 p-6">
+                <svg viewBox="0 0 96 96" width={88} height={88} className="shrink-0 -rotate-90">
+                  <circle cx={48} cy={48} r={40} fill="none" stroke="currentColor" strokeWidth={9} className="text-outline-variant/30" />
+                  <circle
+                    cx={48}
+                    cy={48}
+                    r={40}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={9}
+                    strokeDasharray={2 * Math.PI * 40}
+                    strokeDashoffset={2 * Math.PI * 40 * (1 - snapshot.averageHealth / 100)}
+                    strokeLinecap="round"
+                    className="text-secondary"
+                  />
+                </svg>
+                <div>
+                  <p className="font-display text-[32px] font-bold leading-none text-primary">
+                    {snapshot.averageHealth}%
+                  </p>
+                  <p className="mt-1 text-label-sm text-on-surface-variant">
+                    {snapshot.healthy} of {snapshot.activePairs} pairs healthy
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3 border-t border-outline-variant/20 p-6 pt-5">
+                <div className="rounded-2xl bg-surface-container-low p-4">
+                  <p className="text-label-sm text-on-surface-variant">At risk</p>
+                  <p className="mt-1 font-display text-headline-sm font-bold text-error">
+                    {snapshot.atRisk}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-surface-container-low p-4">
+                  <p className="text-label-sm text-on-surface-variant">Active in 30d</p>
+                  <p className="mt-1 font-display text-headline-sm font-bold text-primary">
+                    {programme.engagementRate}%
+                  </p>
+                </div>
+              </div>
+            </div>
+          </Reveal>
+        </div>
       </section>
 
       <MentorSection />
