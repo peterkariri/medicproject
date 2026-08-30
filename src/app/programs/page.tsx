@@ -1,0 +1,217 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Reveal } from '@/components/marketing/Reveal';
+import { SiteFooter } from '@/components/marketing/SiteFooter';
+import { SiteHeader } from '@/components/marketing/SiteHeader';
+import { LinkButton } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { readAuth } from '@/lib/auth/session';
+import { ROLE_HOME } from '@/lib/roles';
+
+export const metadata: Metadata = {
+  title: 'Get involved — Global Health Mentorships',
+  description: 'Apply as a mentor or as a student / young professional (SYP) for the five-month mentoring programme.',
+};
+
+export const dynamic = 'force-dynamic';
+
+const MENTOR_POINTS = [
+  'Guide a group of 2–4 students and young professionals through a five-month facilitated mentorship',
+  'Exchange fresh perspectives with practitioners and peers across the global health field',
+  'A monthly platform for research groups, project teams and new interventions with younger colleagues',
+];
+
+const MENTOR_REQUIREMENTS = [
+  'At least 5 years of global health work experience',
+  'Comfortable working across cultural contexts and disciplines',
+  'Can commit roughly 8 hours a month over the 5-month cycle',
+];
+
+const SYP_POINTS = [
+  'Structured access to senior colleagues and peers, inside and beyond your area of interest',
+  'Career advice from mentors who have been exactly where you are',
+  'A 5-month platform to start research groups, projects and interventions of your own',
+];
+
+const MATCH_FACTORS = [
+  { icon: 'target' as const, label: 'Professional interests and mentoring goals' },
+  { icon: 'workspace_premium' as const, label: 'Skills and qualifications on both sides' },
+  { icon: 'public' as const, label: 'Geographic location and time zone' },
+  { icon: 'menu_book' as const, label: 'Working-language proficiency' },
+  { icon: 'diversity_3' as const, label: 'Personality and working-style fit' },
+];
+
+export default async function ProgramsPage() {
+  const auth = await readAuth();
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
+
+      <section className="border-b border-outline-variant/30 bg-surface-container-low">
+        <div className="mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
+          <Reveal>
+            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">Get involved</p>
+            <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
+              Two ways in: mentor, or SYP
+            </h1>
+            <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
+              Every cohort runs the same five-month cycle for both sides of the pairing —
+              structured groups, monthly modules, and a facilitation team supporting the
+              relationship throughout, not just at the introduction.
+            </p>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Mentor track */}
+      <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
+        <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr]">
+          <Reveal direction="left">
+            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">For mentors</p>
+            <h2 className="mt-3 font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
+              Mentor a small group for one cycle
+            </h2>
+            <p className="mt-4 text-body-md text-on-surface-variant">
+              We refer to mentors as established global health professionals — people with
+              enough runway in the field to guide someone just starting theirs.
+            </p>
+            <ul className="mt-6 flex flex-col gap-3">
+              {MENTOR_POINTS.map((point) => (
+                <li key={point} className="flex gap-3 text-label-md text-on-surface">
+                  <Icon name="check_circle" size={18} className="mt-0.5 shrink-0 text-secondary" />
+                  {point}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8">
+              <LinkButton href="/signup" size="lg" className="rounded-full px-7">
+                Apply as a mentor
+                <span aria-hidden>→</span>
+              </LinkButton>
+            </div>
+          </Reveal>
+
+          <Reveal direction="right">
+            <div className="rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-7">
+              <h3 className="font-display text-body-lg font-bold text-primary">What we look for</h3>
+              <ul className="mt-4 flex flex-col gap-3">
+                {MENTOR_REQUIREMENTS.map((req) => (
+                  <li key={req} className="flex gap-3 text-label-md text-on-surface-variant">
+                    <Icon name="star" size={16} className="mt-1 shrink-0 text-primary" />
+                    {req}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* SYP track */}
+      <section className="border-y border-outline-variant/30 bg-surface-container-low py-16">
+        <div className="mx-auto max-w-content px-gutter md:px-container-margin">
+          <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr]">
+            <Reveal direction="left" className="lg:order-2">
+              <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">
+                For students & young professionals
+              </p>
+              <h2 className="mt-3 font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
+                Join as an SYP
+              </h2>
+              <p className="mt-4 text-body-md text-on-surface-variant">
+                SYP is our term for mentee — a student or young professional building a global
+                health career, or figuring out where in it to start.
+              </p>
+              <ul className="mt-6 flex flex-col gap-3">
+                {SYP_POINTS.map((point) => (
+                  <li key={point} className="flex gap-3 text-label-md text-on-surface">
+                    <Icon name="check_circle" size={18} className="mt-0.5 shrink-0 text-secondary" />
+                    {point}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-8">
+                <LinkButton href="/signup" size="lg" className="rounded-full px-7">
+                  Apply as an SYP
+                  <span aria-hidden>→</span>
+                </LinkButton>
+              </div>
+            </Reveal>
+
+            <Reveal direction="right" className="lg:order-1">
+              <div className="rounded-3xl bg-surface p-7 shadow-sm">
+                <h3 className="font-display text-body-lg font-bold text-primary">
+                  Applications each year
+                </h3>
+                <p className="mt-2 text-label-md text-on-surface-variant">
+                  We receive well over a hundred SYP applications a cycle. Because the programme
+                  runs on a small-group model, be specific — a role and its outcomes tell us more
+                  than a general description of where you volunteered.
+                </p>
+              </div>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* Matching */}
+      <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
+        <Reveal>
+          <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">How matching works</p>
+          <h2 className="mt-3 max-w-xl font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
+            One algorithm, five weighted factors
+          </h2>
+          <p className="mt-4 max-w-2xl text-body-md text-on-surface-variant">
+            Every pairing runs through the same matching process, refined over years of cycles —
+            the same approach this platform&rsquo;s own{' '}
+            <Link href="/#platform" className="font-semibold text-primary hover:underline">
+              matching engine
+            </Link>{' '}
+            makes explainable end to end.
+          </p>
+        </Reveal>
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {MATCH_FACTORS.map((factor, index) => (
+            <Reveal key={factor.label} delay={index * 70}>
+              <li className="flex h-full flex-col items-start gap-3 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Icon name={factor.icon} size={18} />
+                </span>
+                <p className="text-label-md text-on-surface">{factor.label}</p>
+              </li>
+            </Reveal>
+          ))}
+        </ul>
+      </section>
+
+      <section className="bg-primary py-16 text-on-primary">
+        <div className="mx-auto max-w-content px-gutter text-center md:px-container-margin">
+          <Reveal>
+            <h2 className="mx-auto max-w-lg font-display text-[28px] font-bold leading-tight md:text-[36px]">
+              Applications open every year in late April
+            </h2>
+            <p className="mx-auto mt-4 max-w-md text-body-md opacity-85">
+              The cycle itself runs May to September. Create an account now and you&rsquo;ll be
+              ready the moment the next one opens.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <LinkButton href="/signup" size="lg" variant="inverse" className="rounded-full px-7">
+                Create account
+                <span aria-hidden>→</span>
+              </LinkButton>
+              <Link
+                href="/faq"
+                className="inline-flex items-center gap-2 rounded-full border border-on-primary/40 px-7 py-3 text-label-md text-on-primary transition-colors hover:bg-on-primary/10"
+              >
+                Read the FAQ
+              </Link>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <SiteFooter />
+    </div>
+  );
+}

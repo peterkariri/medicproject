@@ -4,21 +4,21 @@ import { BrandMark } from './BrandMark';
 
 const COLUMNS = [
   {
-    title: 'Platform',
+    title: 'Organisation',
     links: [
-      { label: 'Mentorship health', href: '#platform' },
-      { label: 'Matching engine', href: '#platform' },
-      { label: 'Meeting workspace', href: '#platform' },
-      { label: 'Career roadmap', href: '#platform' },
+      { label: 'About us', href: '/about' },
+      { label: 'Our team', href: '/team' },
+      { label: 'Partnerships', href: '/partnerships' },
+      { label: 'FAQ', href: '/faq' },
     ],
   },
   {
-    title: 'Consoles',
+    title: 'Programmes',
     links: [
-      { label: 'Mentee', href: '#consoles' },
-      { label: 'Mentor', href: '#consoles' },
-      { label: 'Coordinator', href: '#consoles' },
-      { label: 'Institution', href: '#consoles' },
+      { label: 'Get involved', href: '/programs' },
+      { label: 'Women Mentoring Women', href: '/women-mentoring-women' },
+      { label: 'Platform', href: '/#platform' },
+      { label: 'Consoles', href: '/#consoles' },
     ],
   },
   {

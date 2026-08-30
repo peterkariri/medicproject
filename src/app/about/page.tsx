@@ -1,0 +1,205 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Reveal } from '@/components/marketing/Reveal';
+import { SiteFooter } from '@/components/marketing/SiteFooter';
+import { SiteHeader } from '@/components/marketing/SiteHeader';
+import { LinkButton } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { readAuth } from '@/lib/auth/session';
+import { ROLE_HOME } from '@/lib/roles';
+
+export const metadata: Metadata = {
+  title: 'About us — Global Health Mentorships',
+  description:
+    'How Global Health Mentorships started, what it does, and the volunteer-run nonprofit behind the programme.',
+};
+
+export const dynamic = 'force-dynamic';
+
+const VALUES = [
+  {
+    icon: 'visibility' as const,
+    title: 'Visibility',
+    body: 'Mentoring works best when it is a normal, visible part of a career — not something a lucky few stumble into. We try to make it ordinary at every level, from a single pairing to a national programme.',
+  },
+  {
+    icon: 'public' as const,
+    title: 'Equitable access',
+    body: 'A mentor should not depend on which conference you happened to attend or who your supervisor happens to know. We built a structured programme precisely so that access does not run through informal networks alone.',
+  },
+  {
+    icon: 'diversity_3' as const,
+    title: 'Reciprocity',
+    body: "Mentoring here runs in both directions — a mentee's questions and fresh perspective are part of what a mentor gets out of it too, not a one-way transfer of advice.",
+  },
+];
+
+const TIMELINE = [
+  {
+    year: '2015',
+    title: 'Founded',
+    body: 'Started in January 2015 as a joint initiative of the Swedish Network for International Health and the Global Health Next Generation Network, to give early-career global health professionals structured access to experienced mentors.',
+  },
+  {
+    year: '2016 – 2017',
+    title: 'First partnerships',
+    body: 'Joined the WHO-linked Global Health Workforce Network and became an official member of the UN SDSN Youth network, and began a standing collaboration with the Canadian Society for International Health’s MentorNet.',
+  },
+  {
+    year: '2021',
+    title: 'Women Mentoring Women',
+    body: 'Launched a dedicated track pairing female students and young professionals with senior women in global health, run alongside the general programme with the same matching approach.',
+  },
+  {
+    year: 'Today',
+    title: 'A global volunteer team',
+    body: 'Registered as a nonprofit in Copenhagen, Denmark, and run entirely by volunteers spread across the countries the programme itself serves — coordinating a five-month mentoring cycle each year.',
+  },
+];
+
+export default async function AboutPage() {
+  const auth = await readAuth();
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
+
+      <section className="border-b border-outline-variant/30 bg-surface-container-low">
+        <div className="mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
+          <Reveal>
+            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">About us</p>
+            <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
+              Mentoring made structured, not left to chance
+            </h1>
+            <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
+              Global Health Mentorships pairs students and young professionals with experienced
+              global health practitioners for a facilitated, five-month mentoring relationship —
+              built so that a good mentor is something you can apply for, not something you have
+              to already know the right people to find.
+            </p>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
+        <Reveal>
+          <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">What we do</p>
+          <h2 className="mt-4 max-w-2xl font-display text-[28px] font-bold leading-tight text-primary md:text-[36px]">
+            An online mentorship programme, run as a structured five-month cycle
+          </h2>
+          <p className="mt-4 max-w-2xl text-body-md text-on-surface-variant">
+            Students and young professionals (SYPs) are matched with mentors who have at least
+            five years of global health experience, in small groups of two to four. Each group
+            works through a shared set of monthly modules, with the pairing itself run and
+            supported by a team of programme facilitators throughout.
+          </p>
+        </Reveal>
+
+        <div className="mt-10 grid gap-6 sm:grid-cols-3">
+          {VALUES.map((value, index) => (
+            <Reveal key={value.title} delay={index * 90} className="h-full">
+              <div className="h-full rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-7">
+                <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Icon name={value.icon} size={22} />
+                </div>
+                <h3 className="font-display text-body-lg font-bold text-primary">{value.title}</h3>
+                <p className="mt-2 text-label-md leading-relaxed text-on-surface-variant">
+                  {value.body}
+                </p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      <section className="border-y border-outline-variant/30 bg-surface-container-low py-16">
+        <div className="mx-auto max-w-content px-gutter md:px-container-margin">
+          <Reveal>
+            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">Since 2015</p>
+            <h2 className="mt-4 max-w-xl font-display text-[28px] font-bold leading-tight text-primary md:text-[36px]">
+              How it grew
+            </h2>
+          </Reveal>
+
+          <ol className="mt-12 flex flex-col gap-8">
+            {TIMELINE.map((item, index) => (
+              <Reveal key={item.year} delay={index * 80}>
+                <li className="grid gap-2 border-l-2 border-primary/25 pl-6 sm:grid-cols-[7rem_1fr] sm:gap-6 sm:pl-0 sm:border-l-0">
+                  <p className="font-display text-body-lg font-bold text-primary">{item.year}</p>
+                  <div>
+                    <h3 className="text-body-lg font-bold text-primary">{item.title}</h3>
+                    <p className="mt-1 max-w-2xl text-label-md text-on-surface-variant">
+                      {item.body}
+                    </p>
+                  </div>
+                </li>
+              </Reveal>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
+        <div className="grid gap-8 md:grid-cols-2">
+          <Reveal direction="left" className="h-full">
+            <div className="h-full rounded-3xl bg-surface-container-lowest border border-outline-variant/30 p-8">
+              <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Icon name="visibility" size={22} />
+              </div>
+              <h3 className="font-display text-[22px] font-bold text-primary">Our vision</h3>
+              <p className="mt-3 text-body-md leading-relaxed text-on-surface-variant">
+                To make mentoring more visible at the individual, national and global level, and
+                to make access to it equitable rather than incidental.
+              </p>
+            </div>
+          </Reveal>
+          <Reveal direction="right" className="h-full">
+            <div className="h-full rounded-3xl bg-surface-container-lowest border border-outline-variant/30 p-8">
+              <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
+                <Icon name="rocket_launch" size={22} />
+              </div>
+              <h3 className="font-display text-[22px] font-bold text-primary">Our mission</h3>
+              <p className="mt-3 text-body-md leading-relaxed text-on-surface-variant">
+                To create and nurture mutually beneficial mentoring relationships through active
+                facilitation, knowledge exchange and international networking.
+              </p>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="bg-primary py-16 text-on-primary">
+        <div className="mx-auto max-w-content px-gutter text-center md:px-container-margin">
+          <Reveal>
+            <h2 className="mx-auto max-w-xl font-display text-[28px] font-bold leading-tight md:text-[36px]">
+              Registered nonprofit, run by volunteers worldwide
+            </h2>
+            <p className="mx-auto mt-4 max-w-lg text-body-md opacity-85">
+              Global Health Mentorships is registered as a nonprofit in Copenhagen, Denmark. The
+              programme itself is run entirely online, by a volunteer team based across the
+              countries it serves —{' '}
+              <Link href="/team" className="underline underline-offset-2 hover:opacity-90">
+                meet the team
+              </Link>
+              .
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <LinkButton href="/programs" size="lg" variant="inverse" className="rounded-full px-7">
+                See how to get involved
+                <span aria-hidden>→</span>
+              </LinkButton>
+              <Link
+                href="/faq"
+                className="inline-flex items-center gap-2 rounded-full border border-on-primary/40 px-7 py-3 text-label-md text-on-primary transition-colors hover:bg-on-primary/10"
+              >
+                Read the FAQ
+              </Link>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <SiteFooter />
+    </div>
+  );
+}

@@ -1,0 +1,113 @@
+import type { Metadata } from 'next';
+import { Reveal } from '@/components/marketing/Reveal';
+import { SiteFooter } from '@/components/marketing/SiteFooter';
+import { SiteHeader } from '@/components/marketing/SiteHeader';
+import { Icon } from '@/components/ui/Icon';
+import { readAuth } from '@/lib/auth/session';
+import { ROLE_HOME } from '@/lib/roles';
+
+export const metadata: Metadata = {
+  title: 'Partnerships — Global Health Mentorships',
+  description: 'The organisations Global Health Mentorships partners and cooperates with.',
+};
+
+export const dynamic = 'force-dynamic';
+
+interface Partner {
+  name: string;
+  since?: string;
+  body: string;
+}
+
+const PARTNERS: Partner[] = [
+  {
+    name: 'Women in Global Health — Finland Chapter',
+    since: 'Since 2021',
+    body: 'Technical and advising partner for the Women Mentoring Women campaign, supporting the matching and facilitation of female-only mentoring groups.',
+  },
+  {
+    name: 'Women in Global Health — India Chapter',
+    since: 'Since 2021',
+    body: 'Technical and advising partner for the Women Mentoring Women campaign alongside the Finland chapter.',
+  },
+  {
+    name: 'Irish Global Health Network (IGHN)',
+    body: 'Its Student Outreach Team, based at the Royal College of Surgeons in Dublin, works to widen global health awareness and opportunity for students across Ireland — open to any third-level student or young professional there.',
+  },
+  {
+    name: 'UN SDSN Youth',
+    since: 'Member since August 2017',
+    body: 'The youth arm of the UN Sustainable Development Solutions Network, connecting young people to the Sustainable Development Goals and giving them a platform to shape how those goals get implemented regionally.',
+  },
+  {
+    name: 'Global Health Workforce Network',
+    body: 'A World Health Organization mechanism for stakeholder dialogue on health workforce policy. Global Health Mentorships is part of its Youth Hub.',
+  },
+  {
+    name: 'Swedish Network for International Health (SNIH)',
+    since: 'Co-founder, January 2015',
+    body: 'Co-founded Global Health Mentorships together with the Global Health Next Generation Network, and regularly hosts the programme at its conferences.',
+  },
+  {
+    name: 'Global Health Next Generation Network (GHNGN)',
+    since: 'Co-founder, January 2015',
+    body: 'Co-founded Global Health Mentorships together with the Swedish Network for International Health.',
+  },
+  {
+    name: 'Canadian Society for International Health — MentorNet',
+    since: 'Since June 2016',
+    body: 'A standing collaboration that has included co-authoring a book chapter on graduate global health practicums, published in a 2017 global health education text.',
+  },
+];
+
+export default async function PartnershipsPage() {
+  const auth = await readAuth();
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
+
+      <section className="border-b border-outline-variant/30 bg-surface-container-low">
+        <div className="mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
+          <Reveal>
+            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">Partnerships</p>
+            <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
+              Built alongside the global health community, not apart from it
+            </h1>
+            <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
+              From the two networks that founded the programme in 2015 to the chapters running
+              Women Mentoring Women today, these are the organisations we cooperate with directly.
+            </p>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
+        <ul className="grid gap-6 md:grid-cols-2">
+          {PARTNERS.map((partner, index) => (
+            <Reveal key={partner.name} delay={index * 60} className="h-full">
+              <li className="h-full rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-7">
+                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Icon name="handshake" size={22} />
+                </div>
+                <h2 className="font-display text-body-lg font-bold text-primary">
+                  {partner.name}
+                </h2>
+                {partner.since && (
+                  <p className="mt-1 text-label-sm uppercase tracking-wider text-secondary">
+                    {partner.since}
+                  </p>
+                )}
+                <p className="mt-3 text-label-md leading-relaxed text-on-surface-variant">
+                  {partner.body}
+                </p>
+              </li>
+            </Reveal>
+          ))}
+        </ul>
+      </section>
+
+      <SiteFooter />
+    </div>
+  );
+}

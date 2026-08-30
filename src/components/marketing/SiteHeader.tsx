@@ -8,10 +8,11 @@ import { BrandMark } from './BrandMark';
 import { ThemeSwitch } from './ThemeSwitch';
 
 const LINKS = [
-  { label: 'Platform', href: '#platform' },
-  { label: 'Outcomes', href: '#outcomes' },
-  { label: 'Programmes', href: '#programmes' },
-  { label: 'Consoles', href: '#consoles' },
+  { label: 'About', href: '/about' },
+  { label: 'Team', href: '/team' },
+  { label: 'Programmes', href: '/programs' },
+  { label: 'Partnerships', href: '/partnerships' },
+  { label: 'FAQ', href: '/faq' },
 ];
 
 /**
@@ -66,13 +67,13 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
             aria-label="Sections"
           >
             {LINKS.map((link) => (
-              <a
+              <Link
                 key={link.href}
                 href={link.href}
                 className="rounded-full px-4 py-2 text-label-md text-on-surface-variant transition-colors hover:bg-surface hover:text-primary"
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
           </nav>
 
@@ -141,13 +142,13 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
           <ul className="mx-auto flex max-w-content flex-col px-gutter py-2">
             {LINKS.map((link) => (
               <li key={link.href}>
-                <a
+                <Link
                   href={link.href}
                   onClick={() => setOpen(false)}
                   className="block rounded-lg px-3 py-3 text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
                 >
                   {link.label}
-                </a>
+                </Link>
               </li>
             ))}
             {!signedIn && (
