@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { hydrate } from '@/lib/data/hydrate';
 import Image from 'next/image';
 import Link from 'next/link';
+import { HeroCarousel } from '@/components/marketing/HeroCarousel';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
@@ -101,12 +102,13 @@ export default async function LandingPage() {
 
       {/* Hero ------------------------------------------------------------- */}
       <section className="relative flex min-h-[600px] items-center overflow-hidden lg:min-h-[750px]">
-        <Image
-          src={PHOTOS.heroCollaboration.src}
-          alt={PHOTOS.heroCollaboration.alt}
-          fill
-          priority
-          className="object-cover object-[center_30%]"
+        <HeroCarousel
+          photos={[
+            PHOTOS.heroCollaboration,
+            PHOTOS.consoleProgrammes,
+            PHOTOS.communityCare,
+            PHOTOS.ctaTheatre,
+          ]}
         />
         <div className="absolute inset-0 bg-surface/70 lg:bg-transparent lg:bg-gradient-to-r lg:from-surface lg:via-surface/50 lg:to-transparent" />
 

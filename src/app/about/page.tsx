@@ -95,12 +95,15 @@ export default async function AboutPage() {
           </p>
         </Reveal>
 
-        <div className="mt-10 grid gap-6 sm:grid-cols-3">
+        <div className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-3">
           {VALUES.map((value, index) => (
             <Reveal key={value.title} delay={index * 90} className="h-full">
-              <div className="h-full rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-7">
-                <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Icon name={value.icon} size={22} />
+              <div className="flex h-full flex-col border-t-2 border-primary/20 pt-6">
+                <span className="font-display text-[40px] font-bold leading-none text-primary/25">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <div className="mt-3 mb-4 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Icon name={value.icon} size={18} />
                 </div>
                 <h3 className="font-display text-body-lg font-bold text-primary">{value.title}</h3>
                 <p className="mt-2 text-label-md leading-relaxed text-on-surface-variant">
@@ -121,11 +124,21 @@ export default async function AboutPage() {
             </h2>
           </Reveal>
 
-          <ol className="mt-12 flex flex-col gap-8">
+          <ol className="relative mt-12 flex flex-col gap-10">
+            <div
+              aria-hidden
+              className="absolute bottom-2 top-2 w-px bg-primary/20 left-[4.25rem] sm:left-[7rem]"
+            />
             {TIMELINE.map((item, index) => (
               <Reveal key={item.year} delay={index * 80}>
-                <li className="grid gap-2 border-l-2 border-primary/25 pl-6 sm:grid-cols-[7rem_1fr] sm:gap-6 sm:pl-0 sm:border-l-0">
-                  <p className="font-display text-body-lg font-bold text-primary">{item.year}</p>
+                <li className="relative grid grid-cols-[4.5rem_1fr] gap-4 sm:grid-cols-[7rem_1fr] sm:gap-8">
+                  <p className="font-display text-headline-sm font-bold leading-tight text-primary sm:text-right">
+                    {item.year}
+                  </p>
+                  <span
+                    aria-hidden
+                    className="absolute top-1.5 h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-primary bg-surface left-[4.25rem] sm:left-[7rem]"
+                  />
                   <div>
                     <h3 className="text-body-lg font-bold text-primary">{item.title}</h3>
                     <p className="mt-1 max-w-2xl text-label-md text-on-surface-variant">
