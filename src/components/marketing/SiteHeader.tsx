@@ -13,6 +13,7 @@ const LINKS = [
   { label: 'Programmes', href: '/programs' },
   { label: 'Partnerships', href: '/partnerships' },
   { label: 'FAQ', href: '/faq' },
+  { label: 'Contact', href: '/contact' },
 ];
 
 /**

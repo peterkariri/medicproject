@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from 'nodemailer';
+import { escapeHtml } from '../validation';
 
 /**
  * Transactional email.
@@ -127,6 +128,14 @@ export async function sendMail(message: MailMessage): Promise<DeliveryResult> {
 /* Templates                                                                   */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Every caller's `heading` is meant to be plain text — several embed a
+ * user-supplied name (a signup name, a contact-form name) with no HTML
+ * escaping upstream. Escaping once here, rather than trusting each call
+ * site to remember, is what actually closes the injection: a name of
+ * `<img src=x onerror=...>` would otherwise render live in the recipient's
+ * mail client.
+ */
 const shell = (heading: string, body: string) => `
 <!doctype html>
 <html>
@@ -140,7 +149,7 @@ const shell = (heading: string, body: string) => `
       </tr>
       <tr>
         <td style="padding:32px">
-          <h1 style="margin:0 0 16px;font-size:22px;line-height:30px;color:#0f172a">${heading}</h1>
+          <h1 style="margin:0 0 16px;font-size:22px;line-height:30px;color:#0f172a">${escapeHtml(heading)}</h1>
           ${body}
           <p style="margin:32px 0 0;font-size:12px;line-height:18px;color:#64748b">
             If you did not request this email you can safely ignore it — no changes were made to your account.
@@ -188,6 +197,26 @@ export function verificationEmail(input: {
     html: shell(
       heading,
       `<p style="margin:0 0 24px;font-size:15px;line-height:24px;color:#45464d">${intro}</p>${codeBlock(input.code)}`,
+    ),
+  };
+}
+
+/** A visitor's message from the public contact form, relayed to the team inbox. */
+export function contactEmail(input: {
+  to: string;
+  name: string;
+  fromEmail: string;
+  message: string;
+}): MailMessage {
+  const heading = `New message from ${input.name}`;
+  return {
+    to: input.to,
+    subject: `Contact form: ${input.name}`,
+    text: `${heading}\n\nFrom: ${input.name} <${input.fromEmail}>\n\n${input.message}`,
+    html: shell(
+      heading,
+      `<p style="margin:0 0 8px;font-size:14px;color:#45464d">From ${escapeHtml(input.name)} &lt;${escapeHtml(input.fromEmail)}&gt;</p>
+       <p style="margin:16px 0 0;font-size:15px;line-height:24px;color:#1b1b1d;white-space:pre-wrap">${escapeHtml(input.message)}</p>`,
     ),
   };
 }

@@ -55,6 +55,8 @@ export const LIMITS = {
   signup: { limit: 5, windowMs: 60 * 60_000 },
   /** Anything that causes an email to be sent to an address of the caller's choosing. */
   email: { limit: 5, windowMs: 15 * 60_000 },
+  /** The public contact form — sends to a fixed inbox, but still a free write + a send. */
+  contact: { limit: 5, windowMs: 15 * 60_000 },
 } satisfies Record<string, Limit>;
 
 export interface RateResult {

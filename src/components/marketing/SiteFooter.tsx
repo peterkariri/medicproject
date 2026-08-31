@@ -10,6 +10,7 @@ const COLUMNS = [
       { label: 'Our team', href: '/team' },
       { label: 'Partnerships', href: '/partnerships' },
       { label: 'FAQ', href: '/faq' },
+      { label: 'Contact us', href: '/contact' },
     ],
   },
   {

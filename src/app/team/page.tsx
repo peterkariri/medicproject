@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
@@ -91,7 +92,7 @@ export default async function TeamPage() {
               <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {group.members.map((member, index) => (
                   <Reveal key={member.name} delay={groupIndex * 60 + index * 60}>
-                    <li className="flex items-center gap-4 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5">
+                    <li className="lift flex items-center gap-4 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 hover:shadow-ambient">
                       <Avatar name={member.name} id={member.name} size="lg" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-label-lg font-bold text-primary">
@@ -124,8 +125,9 @@ export default async function TeamPage() {
         </div>
       </section>
 
-      <section className="bg-primary py-16 text-on-primary">
-        <div className="mx-auto max-w-content px-gutter text-center md:px-container-margin">
+      <section className="relative overflow-hidden bg-primary py-16 text-on-primary">
+        <AuroraGlow />
+        <div className="relative mx-auto max-w-content px-gutter text-center md:px-container-margin">
           <Reveal>
             <h2 className="mx-auto max-w-lg font-display text-[28px] font-bold leading-tight md:text-[36px]">
               Want to join this international team?

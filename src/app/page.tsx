@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { hydrate } from '@/lib/data/hydrate';
 import Image from 'next/image';
 import Link from 'next/link';
+import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { HeroCarousel } from '@/components/marketing/HeroCarousel';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -484,8 +485,9 @@ export default async function LandingPage() {
       <MentorSection />
 
       {/* Outcomes band ----------------------------------------------------- */}
-      <section id="outcomes" className="bg-primary py-16 text-on-primary">
-        <div className="mx-auto w-[99%] max-w-none px-gutter md:px-container-margin">
+      <section id="outcomes" className="relative overflow-hidden bg-primary py-16 text-on-primary">
+        <AuroraGlow />
+        <div className="relative mx-auto w-[99%] max-w-none px-gutter md:px-container-margin">
           <Reveal>
             <h2 className="mx-auto max-w-2xl text-center font-display text-[28px] font-bold leading-tight md:text-[36px]">
               What a scored programme looks like after a year

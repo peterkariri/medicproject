@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
@@ -98,11 +99,11 @@ export default async function AboutPage() {
         <div className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-3">
           {VALUES.map((value, index) => (
             <Reveal key={value.title} delay={index * 90} className="h-full">
-              <div className="flex h-full flex-col border-t-2 border-primary/20 pt-6">
-                <span className="font-display text-[40px] font-bold leading-none text-primary/25">
+              <div className="group lift flex h-full flex-col border-t-2 border-primary/20 pt-6 transition-colors hover:border-primary/60">
+                <span className="font-display text-[40px] font-bold leading-none text-primary/25 transition-colors duration-300 group-hover:text-primary/40">
                   {String(index + 1).padStart(2, '0')}
                 </span>
-                <div className="mt-3 mb-4 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <div className="mt-3 mb-4 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
                   <Icon name={value.icon} size={18} />
                 </div>
                 <h3 className="font-display text-body-lg font-bold text-primary">{value.title}</h3>
@@ -181,8 +182,9 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section className="bg-primary py-16 text-on-primary">
-        <div className="mx-auto max-w-content px-gutter text-center md:px-container-margin">
+      <section className="relative overflow-hidden bg-primary py-16 text-on-primary">
+        <AuroraGlow />
+        <div className="relative mx-auto max-w-content px-gutter text-center md:px-container-margin">
           <Reveal>
             <h2 className="mx-auto max-w-xl font-display text-[28px] font-bold leading-tight md:text-[36px]">
               Registered nonprofit, run by volunteers worldwide

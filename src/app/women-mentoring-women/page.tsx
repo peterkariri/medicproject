@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
@@ -104,8 +105,9 @@ export default async function WomenMentoringWomenPage() {
         </div>
       </section>
 
-      <section className="bg-primary py-16 text-on-primary">
-        <div className="mx-auto max-w-content px-gutter text-center md:px-container-margin">
+      <section className="relative overflow-hidden bg-primary py-16 text-on-primary">
+        <AuroraGlow />
+        <div className="relative mx-auto max-w-content px-gutter text-center md:px-container-margin">
           <Reveal>
             <h2 className="mx-auto max-w-lg font-display text-[28px] font-bold leading-tight md:text-[36px]">
               Apply to the next Women Mentoring Women cohort
