@@ -8,6 +8,7 @@ import MentorSection from '@/components/marketing/MentorSection';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
+import { StatsRoad } from '@/components/marketing/StatsRoad';
 import { LinkButton } from '@/components/ui/Button';
 import { readAuth } from '@/lib/auth/session';
 import { cn } from '@/lib/cn';
@@ -165,27 +166,16 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* Floating stat bar --------------------------------------------------- */}
-      <div className="relative z-10 mx-auto -mt-14 w-[92%] max-w-5xl px-2 md:-mt-16">
-        <Reveal>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-8 rounded-3xl border border-outline-variant/30 bg-surface px-8 py-8 shadow-ambient-lg sm:grid-cols-4 md:px-10 md:py-10">
-            {[
-              { value: `${compactNumber(stats.totalUsers)}+`, label: 'Clinicians on the platform' },
-              { value: `${institutions.length}+`, label: 'Partner institutions' },
-              { value: programme.activeMentorships.toLocaleString(), label: 'Active mentorships' },
-              { value: `${programme.engagementRate}%`, label: 'Active in the last 30 days' },
-            ].map((stat) => (
-              <div key={stat.label} className="text-center sm:text-left">
-                <p className="font-display text-[32px] font-bold leading-none text-primary md:text-[38px]">
-                  {stat.value}
-                </p>
-                <p className="mx-auto mt-2 max-w-[11rem] text-label-sm text-on-surface-variant sm:mx-0">
-                  {stat.label}
-                </p>
-              </div>
-            ))}
-          </div>
-        </Reveal>
+      {/* Stats, as waypoints along a road rather than a flat number grid ----- */}
+      <div className="relative z-10 -mt-10 md:-mt-14">
+        <StatsRoad
+          stats={[
+            { value: `${compactNumber(stats.totalUsers)}+`, label: 'Clinicians on the platform' },
+            { value: `${institutions.length}+`, label: 'Partner institutions' },
+            { value: programme.activeMentorships.toLocaleString(), label: 'Active mentorships' },
+            { value: `${programme.engagementRate}%`, label: 'Active in the last 30 days' },
+          ]}
+        />
       </div>
 
       {/* Try the matching engine --------------------------------------------- */}
