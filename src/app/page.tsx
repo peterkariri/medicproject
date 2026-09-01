@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { hydrate } from '@/lib/data/hydrate';
+import { hydrate, SETS } from '@/lib/data/hydrate';
 import Image from 'next/image';
 import Link from 'next/link';
 import { HeroCarousel } from '@/components/marketing/HeroCarousel';
@@ -51,7 +51,16 @@ const CONSOLES: { photo: Photo; eyebrow: string; title: string; points: string[]
 export const dynamic = 'force-dynamic';
 
 export default async function LandingPage() {
-  await hydrate();
+  try {
+    // Only the small set the stat bar actually needs (see SETS.marketing) —
+    // and non-fatal: an anonymous visitor's home page should never 500
+    // because the database is briefly unreachable. The store already carries
+    // sensible seed data underneath, so a failed hydrate just means those
+    // numbers instead of live ones, not a broken page.
+    await hydrate(SETS.marketing);
+  } catch (error) {
+    console.warn('[LandingPage] hydrate failed, rendering with seed data:', error);
+  }
 
   const auth = await readAuth();
   const snapshot = programmeSnapshot(ALL_PROGRAMMES);

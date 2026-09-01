@@ -146,6 +146,17 @@ export const SETS = {
   /** Notification bell and its mark-read actions. */
   notifications: ['people', 'notifications'] as Collection[],
 
+  /**
+   * The public marketing site's stat bar — deliberately the smallest set that
+   * covers `analytics.platformStats`, `analytics.programmeStats`,
+   * `getInstitutions` and `programmeSnapshot`. An anonymous visitor on the
+   * home page has no session and no decision riding on this number being
+   * exact, unlike a coordinator's dashboard — so this set stays small, and
+   * the caller is expected to treat a hydrate() failure here as non-fatal
+   * (see the try/catch in src/app/page.tsx) rather than failing the request.
+   */
+  marketing: ['people', 'institutions', 'mentorships', 'meetings', 'calls', 'goals', 'messages'] as Collection[],
+
   /** Everything. Consoles that render cross-cutting dashboards use this. */
   full: ALL_COLLECTIONS,
 } satisfies Record<string, Collection[]>;
