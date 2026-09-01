@@ -1,13 +1,11 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
-import { Avatar } from '@/components/ui/Avatar';
+import { TeamMemberCard, type TeamMember } from '@/components/marketing/TeamMemberCard';
 import { LinkButton } from '@/components/ui/Button';
-import { Icon } from '@/components/ui/Icon';
 import { readAuth } from '@/lib/auth/session';
 import { PHOTOS } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
@@ -19,15 +17,7 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-interface Member {
-  name: string;
-  role: string;
-  country: string;
-  linkedin?: string;
-  photo?: string;
-}
-
-const GROUPS: { title: string; members: Member[] }[] = [
+const GROUPS: { title: string; members: TeamMember[] }[] = [
   {
     title: 'Directors',
     members: [
@@ -42,8 +32,20 @@ const GROUPS: { title: string; members: Member[] }[] = [
       { name: 'Mackenna Schwarz', role: 'Program Facilitator', country: 'Denmark', linkedin: 'https://www.linkedin.com/in/mackenna-schwarz-7a2714137/' },
       { name: 'Sher Khan', role: 'Program Facilitator', country: 'Canada', linkedin: 'https://www.linkedin.com/in/sher-khan-19182114a/' },
       { name: 'Kathleen Mae Nebre', role: 'Women Mentoring Women Campaign Lead', country: 'Canada', linkedin: 'https://www.linkedin.com/in/kathleen-mae-nebre-a461a218a/' },
-      { name: 'Francis C. Oraeki', role: 'Team Lead, General Programme Facilitator', country: 'Nigeria', photo: '/images/photos/francis-oraeki.jpg' },
-      { name: 'Yogesh Bhamare', role: 'Program Facilitator', country: 'India', photo: '/images/photos/yogesh-bhamare.jpg' },
+      {
+        name: 'Francis C. Oraeki',
+        role: 'Team Lead, General Programme Facilitator',
+        country: 'Nigeria',
+        photo: '/images/photos/francis-oraeki.jpg',
+        bio: 'Amb. Francis C. Oraeki is a Scientific Officer I at the National Biotechnology Research and Development Agency (NBRDA), Abuja, with a B.Sc. in Applied Microbiology and Brewing. He is also a social development and community leadership professional with many years of experience in programme coordination, research, youth leadership, advocacy, stakeholder engagement, and community development.\n\nHe serves as a Team Lead General Programme Facilitator with GHMe, President of the Network of Effective African Leaders (NEAL), Program Coordinator, Africa Women Cancer Awareness Association (AWCAA), and Global Youth Ambassador for the SDGs. His work is driven by a passion for youth empowerment, inclusive development, innovation, and sustainable impact across Africa and the globe.',
+      },
+      {
+        name: 'Yogesh Bhamare',
+        role: 'Program Facilitator',
+        country: 'India',
+        photo: '/images/photos/yogesh-bhamare.jpg',
+        bio: 'Technical Expert & Independent Consultant — Immunization Supply Chain & Cold Chain.\n\nWith 25+ years of experience blending Engineering and Management (MBA), I specialize in building resilient, data-driven Immunization Supply Chain (ISC) and Cold Chain systems globally. My work spans pioneering national infrastructure — such as establishing India\'s National Cold Chain Resource Centre (NCCRC) and NABL-accredited QA lab — to shaping international strategy with UNICEF across South Asia, Africa, the Pacific, and the Middle East. As a UNICEF-empaneled Vaccine Management Specialist, I focus on sustainable "Green Cold Chain" solutions, solar infrastructure, and capacity development, having trained over 3,000 healthcare professionals worldwide.',
+      },
     ],
   },
   {
@@ -98,42 +100,7 @@ export default async function TeamPage() {
               <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {group.members.map((member, index) => (
                   <Reveal key={member.name} delay={groupIndex * 60 + index * 60} className="h-full">
-                    <li className="lift group flex h-full flex-col items-center rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-7 text-center hover:border-primary/40 hover:shadow-ambient">
-                      {member.photo ? (
-                        <Image
-                          src={member.photo}
-                          alt={member.name}
-                          width={160}
-                          height={160}
-                          className="h-20 w-20 rounded-full object-cover ring-2 ring-surface transition-transform duration-300 group-hover:scale-105"
-                        />
-                      ) : (
-                        <Avatar
-                          name={member.name}
-                          id={member.name}
-                          size="2xl"
-                          className="transition-transform duration-300 group-hover:scale-105"
-                        />
-                      )}
-                      <p className="mt-4 text-label-lg font-bold text-primary">{member.name}</p>
-                      <p className="mt-1 text-label-sm text-on-surface-variant">{member.role}</p>
-                      {member.country && (
-                        <p className="mt-0.5 text-label-sm text-outline">{member.country}</p>
-                      )}
-                      {member.linkedin ? (
-                        <a
-                          href={member.linkedin}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-4 py-1.5 text-label-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-on-primary"
-                        >
-                          View profile
-                          <Icon name="open_in_new" size={14} />
-                        </a>
-                      ) : (
-                        <div className="mt-5 h-[34px]" aria-hidden />
-                      )}
-                    </li>
+                    <TeamMemberCard member={member} />
                   </Reveal>
                 ))}
               </ul>
