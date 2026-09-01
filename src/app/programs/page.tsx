@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
+import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { LinkButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { readAuth } from '@/lib/auth/session';
+import { PHOTOS } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
 
 export const metadata: Metadata = {
@@ -49,8 +51,9 @@ export default async function ProgramsPage() {
     <div className="min-h-screen bg-surface">
       <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
 
-      <section className="border-b border-outline-variant/30 bg-surface-container-low">
-        <div className="mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
+      <section className="relative overflow-hidden border-b border-outline-variant/30">
+        <PhotoBand photo={PHOTOS.capabilityRoadmap} overlayClassName="bg-gradient-to-r from-surface via-surface/75 to-surface/25" priority />
+        <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
             <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">Get involved</p>
             <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
@@ -187,6 +190,7 @@ export default async function ProgramsPage() {
       </section>
 
       <section className="relative overflow-hidden bg-primary py-16 text-on-primary">
+        <PhotoBand photo={PHOTOS.ctaTheatre} overlayClassName="bg-primary/70" />
         <AuroraGlow />
         <div className="relative mx-auto max-w-content px-gutter text-center md:px-container-margin">
           <Reveal>
