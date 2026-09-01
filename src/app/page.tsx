@@ -235,6 +235,29 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      {/* Floating stat bar --------------------------------------------------- */}
+      <div className="relative z-10 mx-auto -mt-14 w-[92%] max-w-5xl px-2 md:-mt-16">
+        <Reveal>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 rounded-3xl border border-outline-variant/30 bg-surface px-8 py-8 shadow-ambient-lg sm:grid-cols-4 md:px-10 md:py-10">
+            {[
+              { value: `${compactNumber(stats.totalUsers)}+`, label: 'Clinicians on the platform' },
+              { value: `${institutions.length}+`, label: 'Partner institutions' },
+              { value: programme.activeMentorships.toLocaleString(), label: 'Active mentorships' },
+              { value: `${programme.engagementRate}%`, label: 'Active in the last 30 days' },
+            ].map((stat) => (
+              <div key={stat.label} className="text-center sm:text-left">
+                <p className="font-display text-[32px] font-bold leading-none text-primary md:text-[38px]">
+                  {stat.value}
+                </p>
+                <p className="mx-auto mt-2 max-w-[11rem] text-label-sm text-on-surface-variant sm:mx-0">
+                  {stat.label}
+                </p>
+              </div>
+            ))}
+          </div>
+        </Reveal>
+      </div>
+
       {/* GHMe content: What / Vision / Mission --------------------------- */}
       <section className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin bg-surface-container-low">
         <div className="mx-auto max-w-4xl">

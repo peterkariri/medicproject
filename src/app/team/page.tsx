@@ -94,30 +94,31 @@ export default async function TeamPage() {
               </Reveal>
               <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {group.members.map((member, index) => (
-                  <Reveal key={member.name} delay={groupIndex * 60 + index * 60}>
-                    <li className="lift flex items-center gap-4 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 hover:shadow-ambient">
-                      <Avatar name={member.name} id={member.name} size="lg" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-label-lg font-bold text-primary">
-                          {member.name}
-                        </p>
-                        <p className="truncate text-label-sm text-on-surface-variant">
-                          {member.role}
-                        </p>
-                        {member.country && (
-                          <p className="truncate text-label-sm text-outline">{member.country}</p>
-                        )}
-                      </div>
-                      {member.linkedin && (
+                  <Reveal key={member.name} delay={groupIndex * 60 + index * 60} className="h-full">
+                    <li className="lift group flex h-full flex-col items-center rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-7 text-center hover:border-primary/40 hover:shadow-ambient">
+                      <Avatar
+                        name={member.name}
+                        id={member.name}
+                        size="2xl"
+                        className="transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <p className="mt-4 text-label-lg font-bold text-primary">{member.name}</p>
+                      <p className="mt-1 text-label-sm text-on-surface-variant">{member.role}</p>
+                      {member.country && (
+                        <p className="mt-0.5 text-label-sm text-outline">{member.country}</p>
+                      )}
+                      {member.linkedin ? (
                         <a
                           href={member.linkedin}
                           target="_blank"
                           rel="noopener noreferrer"
-                          aria-label={`${member.name} on LinkedIn`}
-                          className="shrink-0 text-on-surface-variant transition-colors hover:text-primary"
+                          className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-4 py-1.5 text-label-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-on-primary"
                         >
-                          <Icon name="open_in_new" size={18} />
+                          View profile
+                          <Icon name="open_in_new" size={14} />
                         </a>
+                      ) : (
+                        <div className="mt-5 h-[34px]" aria-hidden />
                       )}
                     </li>
                   </Reveal>

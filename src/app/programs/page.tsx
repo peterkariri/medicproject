@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
@@ -8,6 +9,7 @@ import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { LinkButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { readAuth } from '@/lib/auth/session';
+import { cn } from '@/lib/cn';
 import { PHOTOS } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
 
@@ -97,16 +99,26 @@ export default async function ProgramsPage() {
           </Reveal>
 
           <Reveal direction="right">
-            <div className="rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-7">
-              <h3 className="font-display text-body-lg font-bold text-primary">What we look for</h3>
-              <ul className="mt-4 flex flex-col gap-3">
-                {MENTOR_REQUIREMENTS.map((req) => (
-                  <li key={req} className="flex gap-3 text-label-md text-on-surface-variant">
-                    <Icon name="star" size={16} className="mt-1 shrink-0 text-primary" />
-                    {req}
-                  </li>
-                ))}
-              </ul>
+            <div className="overflow-hidden rounded-3xl border border-outline-variant/30 bg-surface-container-lowest">
+              <Image
+                src={PHOTOS.consoleClinicians.src}
+                alt={PHOTOS.consoleClinicians.alt}
+                width={PHOTOS.consoleClinicians.width}
+                height={PHOTOS.consoleClinicians.height}
+                sizes="(max-width: 1024px) 100vw, 40vw"
+                className={cn('aspect-[16/9] w-full object-cover', PHOTOS.consoleClinicians.focal ?? 'object-center')}
+              />
+              <div className="p-7">
+                <h3 className="font-display text-body-lg font-bold text-primary">What we look for</h3>
+                <ul className="mt-4 flex flex-col gap-3">
+                  {MENTOR_REQUIREMENTS.map((req) => (
+                    <li key={req} className="flex gap-3 text-label-md text-on-surface-variant">
+                      <Icon name="star" size={16} className="mt-1 shrink-0 text-primary" />
+                      {req}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </Reveal>
         </div>
@@ -144,15 +156,25 @@ export default async function ProgramsPage() {
             </Reveal>
 
             <Reveal direction="right" className="lg:order-1">
-              <div className="rounded-3xl bg-surface p-7 shadow-sm">
-                <h3 className="font-display text-body-lg font-bold text-primary">
-                  Applications each year
-                </h3>
-                <p className="mt-2 text-label-md text-on-surface-variant">
-                  We receive well over a hundred SYP applications a cycle. Because the programme
-                  runs on a small-group model, be specific — a role and its outcomes tell us more
-                  than a general description of where you volunteered.
-                </p>
+              <div className="overflow-hidden rounded-3xl bg-surface shadow-sm">
+                <Image
+                  src={PHOTOS.voiceCoordinator.src}
+                  alt={PHOTOS.voiceCoordinator.alt}
+                  width={PHOTOS.voiceCoordinator.width}
+                  height={PHOTOS.voiceCoordinator.height}
+                  sizes="(max-width: 1024px) 100vw, 40vw"
+                  className={cn('aspect-[16/9] w-full object-cover', PHOTOS.voiceCoordinator.focal ?? 'object-top')}
+                />
+                <div className="p-7">
+                  <h3 className="font-display text-body-lg font-bold text-primary">
+                    Applications each year
+                  </h3>
+                  <p className="mt-2 text-label-md text-on-surface-variant">
+                    We receive well over a hundred SYP applications a cycle. Because the programme
+                    runs on a small-group model, be specific — a role and its outcomes tell us more
+                    than a general description of where you volunteered.
+                  </p>
+                </div>
               </div>
             </Reveal>
           </div>

@@ -82,6 +82,15 @@ export default async function AboutPage() {
               to already know the right people to find.
             </p>
           </Reveal>
+
+          <Reveal delay={100} className="mt-10 inline-flex">
+            <div className="flex items-center gap-4 rounded-2xl border border-outline-variant/30 bg-surface/90 px-6 py-4 shadow-ambient backdrop-blur">
+              <p className="font-display text-[36px] font-bold leading-none text-primary">11</p>
+              <p className="max-w-[9rem] text-label-sm text-on-surface-variant">
+                years coordinating global health mentorships, since 2015
+              </p>
+            </div>
+          </Reveal>
         </div>
       </section>
 
