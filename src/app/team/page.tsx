@@ -29,8 +29,7 @@ const GROUPS: { title: string; members: Member[] }[] = [
   {
     title: 'Directors',
     members: [
-      { name: 'Chioma Ekene-Ugwu', role: 'Co-Director', country: 'Nigeria', linkedin: 'https://www.linkedin.com/in/chiomaginikanwa/' },
-      { name: 'Janet Michel', role: 'Co-Director', country: 'Switzerland', linkedin: 'https://www.linkedin.com/in/janet-michel-28531892/' },
+      { name: 'Janet Michel', role: 'Director', country: 'Switzerland', linkedin: 'https://www.linkedin.com/in/janet-michel-28531892/' },
       { name: 'Margaret Zou', role: 'Co-Director', country: 'Canada', linkedin: 'https://www.linkedin.com/in/margaretzou/' },
     ],
   },
