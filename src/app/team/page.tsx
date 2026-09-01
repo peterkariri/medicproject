@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
+import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -77,7 +78,7 @@ export default async function TeamPage() {
         <PhotoBand photo={PHOTOS.consoleProgrammes} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">Our team</p>
+            <KineticText text="Our team" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
             <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               A volunteer team spread across the world
             </h1>

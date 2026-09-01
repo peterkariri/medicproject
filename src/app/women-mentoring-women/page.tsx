@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
+import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -32,9 +33,10 @@ export default async function WomenMentoringWomenPage() {
         <PhotoBand photo={PHOTOS.capabilityHealth} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">
-              Women Mentoring Women
-            </p>
+            <KineticText
+              text="Women Mentoring Women"
+              className="text-label-sm uppercase tracking-[0.2em] text-secondary"
+            />
             <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Women supporting women, on purpose
             </h1>
@@ -111,9 +113,10 @@ export default async function WomenMentoringWomenPage() {
       <section className="border-y border-outline-variant/30 bg-surface-container-low py-16">
         <div className="mx-auto max-w-content px-gutter md:px-container-margin">
           <Reveal>
-            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">
-              Campaign partners
-            </p>
+            <KineticText
+              text="Campaign partners"
+              className="text-label-sm uppercase tracking-[0.2em] text-secondary"
+            />
             <h2 className="mt-3 font-display text-[24px] font-bold text-primary">
               Run with Women in Global Health
             </h2>

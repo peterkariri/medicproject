@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
+import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -57,7 +58,7 @@ export default async function ProgramsPage() {
         <PhotoBand photo={PHOTOS.capabilityRoadmap} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">Get involved</p>
+            <KineticText text="Get involved" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
             <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Two ways in: mentor, or SYP
             </h1>
@@ -74,7 +75,7 @@ export default async function ProgramsPage() {
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr]">
           <Reveal direction="left">
-            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">For mentors</p>
+            <KineticText text="For mentors" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
             <h2 className="mt-3 font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
               Mentor a small group for one cycle
             </h2>
@@ -129,9 +130,10 @@ export default async function ProgramsPage() {
         <div className="mx-auto max-w-content px-gutter md:px-container-margin">
           <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr]">
             <Reveal direction="left" className="lg:order-2">
-              <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">
-                For students & young professionals
-              </p>
+              <KineticText
+                text="For students & young professionals"
+                className="text-label-sm uppercase tracking-[0.2em] text-secondary"
+              />
               <h2 className="mt-3 font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
                 Join as an SYP
               </h2>
@@ -199,7 +201,7 @@ export default async function ProgramsPage() {
             />
           </Reveal>
           <Reveal direction="right">
-            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">How matching works</p>
+            <KineticText text="How matching works" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
             <h2 className="mt-3 max-w-xl font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
               One algorithm, five weighted factors
             </h2>

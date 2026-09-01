@@ -3,6 +3,7 @@ import { hydrate } from '@/lib/data/hydrate';
 import Image from 'next/image';
 import Link from 'next/link';
 import { HeroCarousel } from '@/components/marketing/HeroCarousel';
+import { KineticText } from '@/components/marketing/KineticText';
 import { MatchDemo } from '@/components/marketing/MatchDemo';
 import MentorSection from '@/components/marketing/MentorSection';
 import { Reveal } from '@/components/marketing/Reveal';
@@ -181,9 +182,10 @@ export default async function LandingPage() {
       {/* Try the matching engine --------------------------------------------- */}
       <section id="platform" className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin">
         <Reveal>
-          <p className="text-center text-label-sm uppercase tracking-[0.2em] text-secondary">
-            No black-box score
-          </p>
+          <KineticText
+            text="No black-box score"
+            className="text-center text-label-sm uppercase tracking-[0.2em] text-secondary"
+          />
           <h2 className="mx-auto mt-4 max-w-xl text-center font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
             Every match shows its reasoning
           </h2>
@@ -222,7 +224,7 @@ export default async function LandingPage() {
         className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin"
       >
         <Reveal>
-          <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">The consoles</p>
+          <KineticText text="The consoles" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
           <h2 className="mt-4 max-w-xl font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
             Built for both sides of the pairing
           </h2>

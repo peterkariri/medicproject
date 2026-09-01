@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
+import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -73,7 +74,7 @@ export default async function AboutPage() {
         <PhotoBand photo={PHOTOS.authClinic} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">About us</p>
+            <KineticText text="About us" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
             <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Mentoring made structured, not left to chance
             </h1>
@@ -99,7 +100,7 @@ export default async function AboutPage() {
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="grid items-center gap-10 md:grid-cols-2">
           <Reveal direction="left">
-            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">What we do</p>
+            <KineticText text="What we do" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
             <h2 className="mt-4 max-w-lg font-display text-[28px] font-bold leading-tight text-primary md:text-[36px]">
               An online mentorship programme, run as a structured five-month cycle
             </h2>
@@ -157,7 +158,7 @@ export default async function AboutPage() {
           <div className="grid gap-12 lg:grid-cols-[1fr_22rem]">
             <div>
               <Reveal>
-                <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">Since 2015</p>
+                <KineticText text="Since 2015" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
                 <h2 className="mt-4 max-w-xl font-display text-[28px] font-bold leading-tight text-primary md:text-[36px]">
                   How it grew
                 </h2>

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { LinkButton } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { BrandMark } from './BrandMark';
+import { CustomCursor } from './CustomCursor';
 import { ThemeSwitch } from './ThemeSwitch';
 
 const LINKS = [
@@ -29,7 +30,9 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50">
+    <>
+      <CustomCursor />
+      <header className="sticky top-0 z-50">
       <div className="hidden bg-primary text-on-primary md:block">
         <div className="mx-auto flex max-w-content items-center justify-between gap-6 px-container-margin py-2 text-label-sm">
           <p>Career intelligence for clinicians, programmes and teaching institutions</p>
@@ -187,5 +190,6 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
         </nav>
       </div>
     </header>
+    </>
   );
 }

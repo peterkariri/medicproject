@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
+import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -76,7 +77,7 @@ export default async function PartnershipsPage() {
         <PhotoBand photo={PHOTOS.capabilityMatching} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">Partnerships</p>
+            <KineticText text="Partnerships" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
             <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Built alongside the global health community, not apart from it
             </h1>
