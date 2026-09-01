@@ -183,20 +183,36 @@ export default async function ProgramsPage() {
 
       {/* Matching */}
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
-        <Reveal>
-          <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">How matching works</p>
-          <h2 className="mt-3 max-w-xl font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
-            One algorithm, five weighted factors
-          </h2>
-          <p className="mt-4 max-w-2xl text-body-md text-on-surface-variant">
-            Every pairing runs through the same matching process, refined over years of cycles —
-            the same approach this platform&rsquo;s own{' '}
-            <Link href="/#platform" className="font-semibold text-primary hover:underline">
-              matching engine
-            </Link>{' '}
-            makes explainable end to end.
-          </p>
-        </Reveal>
+        <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.2fr]">
+          <Reveal direction="left">
+            <Image
+              src={PHOTOS.capabilityHealth.src}
+              alt={PHOTOS.capabilityHealth.alt}
+              width={PHOTOS.capabilityHealth.width}
+              height={PHOTOS.capabilityHealth.height}
+              sizes="(max-width: 1024px) 100vw, 40vw"
+              className={cn(
+                'aspect-[16/10] w-full object-cover shadow-ambient-lg',
+                'rounded-tl-[3.5rem] rounded-br-[3.5rem] rounded-tr-2xl rounded-bl-2xl',
+                PHOTOS.capabilityHealth.focal ?? 'object-center',
+              )}
+            />
+          </Reveal>
+          <Reveal direction="right">
+            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">How matching works</p>
+            <h2 className="mt-3 max-w-xl font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
+              One algorithm, five weighted factors
+            </h2>
+            <p className="mt-4 max-w-2xl text-body-md text-on-surface-variant">
+              Every pairing runs through the same matching process, refined over years of cycles —
+              the same approach this platform&rsquo;s own{' '}
+              <Link href="/#platform" className="font-semibold text-primary hover:underline">
+                matching engine
+              </Link>{' '}
+              makes explainable end to end.
+            </p>
+          </Reveal>
+        </div>
         <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {MATCH_FACTORS.map((factor, index) => (
             <Reveal key={factor.label} delay={index * 70}>

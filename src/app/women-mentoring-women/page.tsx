@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
@@ -8,6 +9,7 @@ import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { LinkButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { readAuth } from '@/lib/auth/session';
+import { cn } from '@/lib/cn';
 import { PHOTOS } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
 
@@ -46,8 +48,22 @@ export default async function WomenMentoringWomenPage() {
       </section>
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
-        <div className="grid gap-10 lg:grid-cols-2">
+        <div className="grid items-center gap-10 md:grid-cols-2">
           <Reveal direction="left">
+            <Image
+              src={PHOTOS.consoleClinicians.src}
+              alt={PHOTOS.consoleClinicians.alt}
+              width={PHOTOS.consoleClinicians.width}
+              height={PHOTOS.consoleClinicians.height}
+              sizes="(max-width: 768px) 100vw, 45vw"
+              className={cn(
+                'aspect-[4/3] w-full object-cover shadow-ambient-lg',
+                'rounded-[3rem_1rem_3rem_1rem]',
+                PHOTOS.consoleClinicians.focal ?? 'object-center',
+              )}
+            />
+          </Reveal>
+          <Reveal direction="right">
             <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Icon name="insights" size={22} />
             </div>
@@ -60,8 +76,24 @@ export default async function WomenMentoringWomenPage() {
               its own; a track built specifically to counter it can.
             </p>
           </Reveal>
+        </div>
 
-          <Reveal direction="right">
+        <div className="mt-16 grid items-center gap-10 md:grid-cols-2">
+          <Reveal direction="left" className="md:order-2">
+            <Image
+              src={PHOTOS.capabilityMatching.src}
+              alt={PHOTOS.capabilityMatching.alt}
+              width={PHOTOS.capabilityMatching.width}
+              height={PHOTOS.capabilityMatching.height}
+              sizes="(max-width: 768px) 100vw, 45vw"
+              className={cn(
+                'aspect-[4/3] w-full object-cover shadow-ambient-lg',
+                'rounded-[1rem_3rem_1rem_3rem]',
+                PHOTOS.capabilityMatching.focal ?? 'object-center',
+              )}
+            />
+          </Reveal>
+          <Reveal direction="right" className="md:order-1">
             <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
               <Icon name="diversity_3" size={22} />
             </div>
