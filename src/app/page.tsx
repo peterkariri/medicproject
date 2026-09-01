@@ -141,7 +141,7 @@ export default async function LandingPage() {
             PHOTOS.ctaTheatre,
           ]}
         />
-        <div className="absolute inset-0 bg-surface/70 lg:bg-transparent lg:bg-gradient-to-r lg:from-surface lg:via-surface/50 lg:to-transparent" />
+        <div className="absolute inset-0 bg-surface/50 lg:bg-transparent lg:bg-gradient-to-r lg:from-surface/90 lg:via-surface/35 lg:to-transparent" />
 
         <div className="relative mx-auto flex w-[99%] max-w-none justify-start px-gutter py-14 md:px-container-margin lg:py-20">
           <Reveal direction="left" className="w-full lg:w-[55%] lg:pr-12">
@@ -637,8 +637,8 @@ export default async function LandingPage() {
               sizes="(max-width: 1400px) 100vw, 1400px"
               className="absolute inset-0 h-full w-full object-cover"
             />
-            {/* Navy wash: the photograph is atmosphere, the words are the point. */}
-            <div className="absolute inset-0 bg-primary/85" aria-hidden />
+            {/* A lighter navy wash: the photograph should still read as itself, not just texture. */}
+            <div className="absolute inset-0 bg-primary/45" aria-hidden />
             <div className="relative px-8 py-16 text-center text-on-primary md:py-20">
               <h2 className="mx-auto max-w-2xl font-display text-[32px] font-bold leading-tight md:text-[42px]">
                 Start in under two minutes

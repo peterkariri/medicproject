@@ -8,6 +8,7 @@ import { BrandMark } from './BrandMark';
 import { ThemeSwitch } from './ThemeSwitch';
 
 const LINKS = [
+  { label: 'Home', href: '/' },
   { label: 'About', href: '/about' },
   { label: 'Team', href: '/team' },
   { label: 'Programmes', href: '/programs' },

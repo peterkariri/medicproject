@@ -68,7 +68,7 @@ export default async function AboutPage() {
       <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
 
       <section className="relative overflow-hidden border-b border-outline-variant/30">
-        <PhotoBand photo={PHOTOS.authClinic} overlayClassName="bg-gradient-to-r from-surface via-surface/75 to-surface/25" priority />
+        <PhotoBand photo={PHOTOS.authClinic} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
             <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">About us</p>
@@ -195,7 +195,7 @@ export default async function AboutPage() {
       </section>
 
       <section className="relative overflow-hidden bg-primary py-16 text-on-primary">
-        <PhotoBand photo={PHOTOS.communityCare} overlayClassName="bg-primary/70" />
+        <PhotoBand photo={PHOTOS.communityCare} overlayClassName="bg-primary/45" />
         <AuroraGlow />
         <div className="relative mx-auto max-w-content px-gutter text-center md:px-container-margin">
           <Reveal>

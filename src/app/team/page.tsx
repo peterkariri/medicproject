@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
@@ -23,6 +24,7 @@ interface Member {
   role: string;
   country: string;
   linkedin?: string;
+  photo?: string;
 }
 
 const GROUPS: { title: string; members: Member[] }[] = [
@@ -40,6 +42,8 @@ const GROUPS: { title: string; members: Member[] }[] = [
       { name: 'Mackenna Schwarz', role: 'Program Facilitator', country: 'Denmark', linkedin: 'https://www.linkedin.com/in/mackenna-schwarz-7a2714137/' },
       { name: 'Sher Khan', role: 'Program Facilitator', country: 'Canada', linkedin: 'https://www.linkedin.com/in/sher-khan-19182114a/' },
       { name: 'Kathleen Mae Nebre', role: 'Women Mentoring Women Campaign Lead', country: 'Canada', linkedin: 'https://www.linkedin.com/in/kathleen-mae-nebre-a461a218a/' },
+      { name: 'Francis C. Oraeki', role: 'Team Lead, General Programme Facilitator', country: 'Nigeria', photo: '/images/photos/francis-oraeki.jpg' },
+      { name: 'Yogesh Bhamare', role: 'Program Facilitator', country: 'India', photo: '/images/photos/yogesh-bhamare.jpg' },
     ],
   },
   {
@@ -68,7 +72,7 @@ export default async function TeamPage() {
       <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
 
       <section className="relative overflow-hidden border-b border-outline-variant/30">
-        <PhotoBand photo={PHOTOS.consoleProgrammes} overlayClassName="bg-gradient-to-r from-surface via-surface/75 to-surface/25" priority />
+        <PhotoBand photo={PHOTOS.consoleProgrammes} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
             <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">Our team</p>
@@ -95,12 +99,22 @@ export default async function TeamPage() {
                 {group.members.map((member, index) => (
                   <Reveal key={member.name} delay={groupIndex * 60 + index * 60} className="h-full">
                     <li className="lift group flex h-full flex-col items-center rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-7 text-center hover:border-primary/40 hover:shadow-ambient">
-                      <Avatar
-                        name={member.name}
-                        id={member.name}
-                        size="2xl"
-                        className="transition-transform duration-300 group-hover:scale-105"
-                      />
+                      {member.photo ? (
+                        <Image
+                          src={member.photo}
+                          alt={member.name}
+                          width={160}
+                          height={160}
+                          className="h-20 w-20 rounded-full object-cover ring-2 ring-surface transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <Avatar
+                          name={member.name}
+                          id={member.name}
+                          size="2xl"
+                          className="transition-transform duration-300 group-hover:scale-105"
+                        />
+                      )}
                       <p className="mt-4 text-label-lg font-bold text-primary">{member.name}</p>
                       <p className="mt-1 text-label-sm text-on-surface-variant">{member.role}</p>
                       {member.country && (
@@ -129,7 +143,7 @@ export default async function TeamPage() {
       </section>
 
       <section className="relative overflow-hidden bg-primary py-16 text-on-primary">
-        <PhotoBand photo={PHOTOS.authClinic} overlayClassName="bg-primary/70" />
+        <PhotoBand photo={PHOTOS.authClinic} overlayClassName="bg-primary/45" />
         <AuroraGlow />
         <div className="relative mx-auto max-w-content px-gutter text-center md:px-container-margin">
           <Reveal>

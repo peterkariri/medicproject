@@ -189,6 +189,13 @@
     color: rgb(var(--brand-blue));
   }
 
+  /* ...except inside a filled on-primary band (navy CTA sections), where a
+     heading should read white like the body text around it, not brand-blue. */
+  .text-on-primary h1, .text-on-primary h2, .text-on-primary h3,
+  .text-on-primary h4, .text-on-primary h5, .text-on-primary h6 {
+    color: inherit;
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
