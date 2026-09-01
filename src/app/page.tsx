@@ -2,14 +2,13 @@ import type { Metadata } from 'next';
 import { hydrate } from '@/lib/data/hydrate';
 import Image from 'next/image';
 import Link from 'next/link';
-import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { HeroCarousel } from '@/components/marketing/HeroCarousel';
+import { MatchDemo } from '@/components/marketing/MatchDemo';
+import MentorSection from '@/components/marketing/MentorSection';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
-import MentorSection from '@/components/marketing/MentorSection';
 import { LinkButton } from '@/components/ui/Button';
-import { Icon } from '@/components/ui/Icon';
 import { readAuth } from '@/lib/auth/session';
 import { cn } from '@/lib/cn';
 import { analytics, getInstitutions, programmeSnapshot, ALL_PROGRAMMES } from '@/lib/db';
@@ -22,36 +21,6 @@ export const metadata: Metadata = {
   description:
     'We provide an online mentorship program which facilitates focused engagement between students and young professionals and experienced global health professionals.',
 };
-
-/**
- * The four capabilities, as photographs rather than glyphs.
- *
- * Each one is a moment from the work the feature describes — a clinician
- * reading a record, a pair talking a case through — because a photograph of
- * the job carries the promise better than an abstract mark of it.
- */
-const CAPABILITIES: { photo: Photo; title: string; body: string }[] = [
-  {
-    photo: PHOTOS.capabilityHealth,
-    title: 'Health scoring',
-    body: 'Cadence, goals, engagement, recency and reliability resolve into one number per pairing, recomputed on every read.',
-  },
-  {
-    photo: PHOTOS.capabilityMatching,
-    title: 'Explainable matching',
-    body: 'Specialty, language, capacity and timezone weighed openly — every recommendation shows the reasoning behind it.',
-  },
-  {
-    photo: PHOTOS.capabilityWorkspace,
-    title: 'Shared workspace',
-    body: 'Agenda, notes and action items in one place, so the next session starts where the last one finished.',
-  },
-  {
-    photo: PHOTOS.capabilityRoadmap,
-    title: 'Career roadmap',
-    body: 'Milestones from first rotation through to fellowship, tracked against the timeline each mentee actually set.',
-  },
-];
 
 const CONSOLES: { photo: Photo; eyebrow: string; title: string; points: string[] }[] = [
   {
@@ -76,43 +45,6 @@ const CONSOLES: { photo: Photo; eyebrow: string; title: string; points: string[]
   },
 ];
 
-const HOW_IT_WORKS: { icon: 'person' | 'diversity_3' | 'handshake' | 'monitor_heart'; title: string; body: string }[] = [
-  {
-    icon: 'person',
-    title: 'Create your account',
-    body: 'Sign up as a mentee, mentor or coordinator and verify your email — every account, no exceptions.',
-  },
-  {
-    icon: 'diversity_3',
-    title: 'Get matched',
-    body: 'The engine ranks candidates on specialty, capacity, language and timezone, and shows its reasoning.',
-  },
-  {
-    icon: 'handshake',
-    title: 'Work together',
-    body: 'Agenda, notes, sessions and messages live in one shared workspace for the pairing.',
-  },
-  {
-    icon: 'monitor_heart',
-    title: 'Track the health score',
-    body: 'Cadence, goals and engagement resolve into one number, recomputed every time either of you reads it.',
-  },
-];
-
-const BENEFITS = [
-  'One matching engine, explainable end to end — no black-box score',
-  'A shared workspace instead of email and spreadsheets for every pairing',
-  'An at-risk queue so a coordinator finds a lapsing pair before it lapses',
-  'Two-factor authentication and role-scoped access on every account',
-];
-
-const COMMITMENTS = [
-  'Works on the connection the ward actually has',
-  'Every score shows its own arithmetic',
-  'Language and timezone treated as first-class match criteria',
-  'Two-factor authentication on every account',
-];
-
 /** Reads cookies and live programme data, so it is always rendered per request. */
 export const dynamic = 'force-dynamic';
 
@@ -124,7 +56,6 @@ export default async function LandingPage() {
   const stats = analytics.platformStats;
   const programme = analytics.programmeStats(ALL_PROGRAMMES);
   const institutions = getInstitutions();
-  const publications = institutions.reduce((sum, i) => sum + i.metrics.publicationsYtd, 0);
   const matchRate = institutions[0]!.metrics.residencyMatchRate;
 
   return (
@@ -155,9 +86,8 @@ export default async function LandingPage() {
             </h1>
 
             <p className="mt-6 max-w-md text-body-lg text-on-surface-variant">
-              “Every great achiever is inspired by a great mentor.” — Lailah Gifty Akita.
-              We provide an online mentorship programme that facilitates focused engagement
-              between students and young professionals and experienced global health professionals.
+              An online mentorship programme pairing students and young professionals with
+              experienced global health practitioners — matched by an engine that shows its work.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
@@ -258,48 +188,19 @@ export default async function LandingPage() {
         </Reveal>
       </div>
 
-      {/* GHMe content: What / Vision / Mission --------------------------- */}
-      <section className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin bg-surface-container-low">
-        <div className="mx-auto max-w-4xl">
-          <Reveal>
-            <h2 className="text-center font-display text-[32px] font-bold text-primary">What is Global Health Mentorships?</h2>
-            <p className="mt-4 text-center text-label-sm uppercase tracking-[0.2em] text-secondary">WHAT WE DO</p>
-            <p className="mt-2 text-center text-body-lg text-on-surface-variant max-w-2xl mx-auto">
-              We provide an online mentorship programme which facilitates focused engagement
-              between students and young professionals (SYPs) and experienced global health
-              professionals (Mentors).
-            </p>
-          </Reveal>
-
-          <div className="mt-12 grid gap-8 md:grid-cols-2">
-            <Reveal direction="up" delay={100} className="h-full">
-              <div className="group h-full rounded-[2rem] bg-surface p-8 transition-all duration-500 hover:-translate-y-2 hover:shadow-[10px_10px_20px_rgba(0,0,0,0.05),-10px_-10px_20px_rgba(255,255,255,0.8)] shadow-[5px_5px_15px_rgba(0,0,0,0.05),-5px_-5px_15px_rgba(255,255,255,0.8)] dark:shadow-[5px_5px_15px_rgba(0,0,0,0.3),-5px_-5px_15px_rgba(255,255,255,0.05)] border border-outline-variant/10">
-                <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:scale-110 transition-transform duration-300">
-                  <Icon name="visibility" size={24} />
-                </div>
-                <h3 className="font-display text-[24px] font-bold text-primary">Our Vision</h3>
-                <p className="mt-3 text-body-md leading-relaxed text-on-surface-variant">
-                  To make mentoring more visible at the individual, national and global levels; and to
-                  provide equitable access to mentoring.
-                </p>
-              </div>
-            </Reveal>
-
-            <Reveal direction="up" delay={200} className="h-full">
-              <div className="group h-full rounded-[2rem] bg-surface p-8 transition-all duration-500 hover:-translate-y-2 hover:shadow-[10px_10px_20px_rgba(0,0,0,0.05),-10px_-10px_20px_rgba(255,255,255,0.8)] shadow-[5px_5px_15px_rgba(0,0,0,0.05),-5px_-5px_15px_rgba(255,255,255,0.8)] dark:shadow-[5px_5px_15px_rgba(0,0,0,0.3),-5px_-5px_15px_rgba(255,255,255,0.05)] border border-outline-variant/10">
-                <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-secondary/10 text-secondary group-hover:scale-110 transition-transform duration-300">
-                  <Icon name="rocket_launch" size={24} />
-                </div>
-                <h3 className="font-display text-[24px] font-bold text-primary">Our Mission</h3>
-                <p className="mt-3 text-body-md leading-relaxed text-on-surface-variant">
-                  To create and nurture mutually beneficial SYP and Mentor working relationships
-                  through active facilitation, knowledge exchange and promotion of international
-                  networking.
-                </p>
-              </div>
-            </Reveal>
-          </div>
-        </div>
+      {/* Try the matching engine --------------------------------------------- */}
+      <section id="platform" className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin">
+        <Reveal>
+          <p className="text-center text-label-sm uppercase tracking-[0.2em] text-secondary">
+            No black-box score
+          </p>
+          <h2 className="mx-auto mt-4 max-w-xl text-center font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
+            Every match shows its reasoning
+          </h2>
+        </Reveal>
+        <Reveal delay={80} className="mt-10">
+          <MatchDemo />
+        </Reveal>
       </section>
 
       {/* Trust strip ------------------------------------------------------ */}
@@ -323,217 +224,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* How it works ------------------------------------------------------- */}
-      <section className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin">
-        <Reveal>
-          <p className="text-center text-label-sm uppercase tracking-[0.2em] text-secondary">
-            How it works
-          </p>
-          <h2 className="mx-auto mt-4 max-w-xl text-center font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
-            From sign-up to a scored pairing
-          </h2>
-        </Reveal>
-
-        <ol className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {HOW_IT_WORKS.map((step, index) => (
-            <li key={step.title}>
-              <Reveal delay={index * 90} className="h-full text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-on-primary">
-                  <Icon name={step.icon} size={24} />
-                </div>
-                <p className="mt-4 text-label-sm font-bold uppercase tracking-wider text-secondary">
-                  Step {index + 1}
-                </p>
-                <h3 className="mt-1 font-display text-body-lg font-bold text-primary">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-label-md text-on-surface-variant">{step.body}</p>
-              </Reveal>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* Headline numbers -------------------------------------------------- */}
-      <section className="mx-auto w-[99%] max-w-none px-gutter py-14 md:px-container-margin">
-        <ul className="grid gap-8 text-center sm:grid-cols-3">
-          {[
-            { value: `${snapshot.activePairs}`, label: 'Active mentorships being scored' },
-            { value: `${programme.engagementRate}%`, label: 'Pairs active in the last 30 days' },
-            { value: `${snapshot.averageHealth}`, label: 'Average mentorship health score' },
-          ].map((stat, index) => (
-            <li key={stat.label}>
-              <Reveal delay={index * 90}>
-                <p className="font-display text-[44px] font-bold leading-none text-primary md:text-[56px]">
-                  {stat.value}
-                </p>
-                <p className="mx-auto mt-3 max-w-[15rem] text-label-md text-on-surface-variant">
-                  {stat.label}
-                </p>
-              </Reveal>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Capabilities ------------------------------------------------------ */}
-      <section
-        id="platform"
-        className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin"
-      >
-        <Reveal>
-          <p className="text-center text-label-sm uppercase tracking-[0.2em] text-secondary">
-            What the platform does
-          </p>
-          <h2 className="mx-auto mt-4 max-w-2xl text-center font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
-            Four systems, one scoreboard
-          </h2>
-          <p className="mx-auto mt-4 max-w-xl text-center text-body-md text-on-surface-variant">
-            Each one feeds the same score, so a change anywhere shows up everywhere it matters.
-          </p>
-        </Reveal>
-
-        <ul className="mt-12 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-          {CAPABILITIES.map((capability, index) => (
-            <li key={capability.title}>
-              <Reveal delay={index * 90} className="h-full">
-                <article className="lift group h-full overflow-hidden rounded-3xl border border-outline-variant/40 bg-surface-container-lowest shadow-sm hover:shadow-ambient">
-                  <div className="relative overflow-hidden">
-                    <Image
-                      src={capability.photo.src}
-                      alt={capability.photo.alt}
-                      width={capability.photo.width}
-                      height={capability.photo.height}
-                      sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
-                      className={cn(
-                        'aspect-[4/3] w-full object-cover transition-transform duration-700 group-hover:scale-105',
-                        capability.photo.focal,
-                      )}
-                    />
-                    <span className="absolute left-4 top-4 rounded-full bg-surface/90 px-3 py-1 font-display text-label-sm font-bold text-primary backdrop-blur">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                  </div>
-                  <div className="p-6">
-                    <h3 className="font-display text-body-lg font-bold text-primary">
-                      {capability.title}
-                    </h3>
-                    <p className="mt-2 text-label-md text-on-surface-variant">{capability.body}</p>
-                  </div>
-                </article>
-              </Reveal>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Benefits + product preview ----------------------------------------- */}
-      <section className="border-y border-outline-variant/30 bg-surface-container-low py-16">
-        <div className="mx-auto grid w-[99%] max-w-none items-center gap-12 px-gutter md:px-container-margin lg:grid-cols-2">
-          <Reveal direction="left">
-            <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">
-              Why programmes switch
-            </p>
-            <h2 className="mt-4 font-display text-[28px] font-bold leading-tight text-primary md:text-[36px]">
-              Built for the pairing, not just the paperwork
-            </h2>
-            <ul className="mt-8 flex flex-col gap-4">
-              {BENEFITS.map((benefit) => (
-                <li key={benefit} className="flex items-start gap-3 text-body-md text-on-surface">
-                  <Icon
-                    name="check_circle"
-                    size={20}
-                    className="mt-0.5 shrink-0 text-secondary"
-                  />
-                  {benefit}
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-
-          <Reveal direction="right">
-            <div className="mx-auto max-w-md overflow-hidden rounded-3xl border border-outline-variant/30 bg-surface shadow-ambient-lg">
-              <div className="flex items-center gap-1.5 border-b border-outline-variant/20 bg-surface-container-low px-4 py-3">
-                <span className="h-2.5 w-2.5 rounded-full bg-error/60" aria-hidden />
-                <span className="h-2.5 w-2.5 rounded-full bg-secondary/60" aria-hidden />
-                <span className="h-2.5 w-2.5 rounded-full bg-primary/40" aria-hidden />
-                <span className="ml-3 text-label-sm text-on-surface-variant">
-                  Mentorship health
-                </span>
-              </div>
-              <div className="flex items-center gap-5 p-6">
-                <svg viewBox="0 0 96 96" width={88} height={88} className="shrink-0 -rotate-90">
-                  <circle cx={48} cy={48} r={40} fill="none" stroke="currentColor" strokeWidth={9} className="text-outline-variant/30" />
-                  <circle
-                    cx={48}
-                    cy={48}
-                    r={40}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={9}
-                    strokeDasharray={2 * Math.PI * 40}
-                    strokeDashoffset={2 * Math.PI * 40 * (1 - snapshot.averageHealth / 100)}
-                    strokeLinecap="round"
-                    className="text-secondary"
-                  />
-                </svg>
-                <div>
-                  <p className="font-display text-[32px] font-bold leading-none text-primary">
-                    {snapshot.averageHealth}%
-                  </p>
-                  <p className="mt-1 text-label-sm text-on-surface-variant">
-                    {snapshot.healthy} of {snapshot.activePairs} pairs healthy
-                  </p>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3 border-t border-outline-variant/20 p-6 pt-5">
-                <div className="rounded-2xl bg-surface-container-low p-4">
-                  <p className="text-label-sm text-on-surface-variant">At risk</p>
-                  <p className="mt-1 font-display text-headline-sm font-bold text-error">
-                    {snapshot.atRisk}
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-surface-container-low p-4">
-                  <p className="text-label-sm text-on-surface-variant">Active in 30d</p>
-                  <p className="mt-1 font-display text-headline-sm font-bold text-primary">
-                    {programme.engagementRate}%
-                  </p>
-                </div>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
       <MentorSection />
-
-      {/* Outcomes band ----------------------------------------------------- */}
-      <section id="outcomes" className="relative overflow-hidden bg-primary py-16 text-on-primary">
-        <AuroraGlow />
-        <div className="relative mx-auto w-[99%] max-w-none px-gutter md:px-container-margin">
-          <Reveal>
-            <h2 className="mx-auto max-w-2xl text-center font-display text-[28px] font-bold leading-tight md:text-[36px]">
-              What a scored programme looks like after a year
-            </h2>
-          </Reveal>
-
-          <dl className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { value: compactNumber(stats.totalUsers), label: 'Clinicians on the platform' },
-              { value: programme.activeMentorships.toLocaleString(), label: 'Active mentorships' },
-              { value: compactNumber(publications), label: 'Publications this year' },
-              { value: `${matchRate}%`, label: 'Residency match rate' },
-            ].map((stat, index) => (
-              <Reveal key={stat.label} delay={index * 90}>
-                <div className="border-t border-on-primary/25 pt-5">
-                  <dd className="font-display text-[44px] font-bold leading-none">{stat.value}</dd>
-                  <dt className="mt-3 text-label-md opacity-80">{stat.label}</dt>
-                </div>
-              </Reveal>
-            ))}
-          </dl>
-        </div>
-      </section>
 
       {/* Consoles ---------------------------------------------------------- */}
       <section
