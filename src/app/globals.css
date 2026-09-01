@@ -199,6 +199,7 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    overflow-x: hidden;
   }
 
   body {
@@ -208,6 +209,11 @@
     line-height: 24px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    /* Scroll-reveal sections translate content off its final position
+       (±2.5rem) until they scroll into view — below-the-fold ones sitting in
+       that pre-reveal state would otherwise open a real horizontal scrollbar
+       on mobile, wide enough to swipe into and see cut-off content. */
+    overflow-x: hidden;
   }
 
   /* Visible, consistent focus ring for keyboard users only. */
