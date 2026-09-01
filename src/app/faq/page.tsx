@@ -83,7 +83,7 @@ export default async function FaqPage() {
         <dl className="mx-auto flex max-w-3xl flex-col divide-y divide-outline-variant/25 rounded-3xl border border-outline-variant/30 bg-surface-container-lowest">
           {FAQS.map((item, index) => (
             <Reveal key={item.q} delay={Math.min(index, 6) * 40}>
-              <div className="p-7">
+              <div className="p-7 transition-colors duration-200 hover:bg-surface-container-high/40">
                 <dt className="text-body-lg font-bold text-primary">{item.q}</dt>
                 <dd className="mt-2 text-body-md leading-relaxed text-on-surface-variant">
                   {item.a}

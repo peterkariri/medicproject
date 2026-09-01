@@ -87,8 +87,8 @@ export default async function WomenMentoringWomenPage() {
             {['Women in Global Health — Finland Chapter', 'Women in Global Health — India Chapter'].map(
               (partner, index) => (
                 <Reveal key={partner} delay={index * 80}>
-                  <div className="flex items-center gap-4 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-6">
-                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <div className="lift group flex items-center gap-4 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-6 hover:border-primary/40 hover:shadow-ambient">
+                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
                       <Icon name="handshake" size={20} />
                     </span>
                     <div>

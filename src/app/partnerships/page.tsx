@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
+import { LinkButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { readAuth } from '@/lib/auth/session';
 import { ROLE_HOME } from '@/lib/roles';
@@ -86,8 +89,8 @@ export default async function PartnershipsPage() {
         <ul className="grid gap-6 md:grid-cols-2">
           {PARTNERS.map((partner, index) => (
             <Reveal key={partner.name} delay={index * 60} className="h-full">
-              <li className="h-full rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-7">
-                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <li className="lift group h-full rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-7 hover:border-primary/40 hover:shadow-ambient">
+                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
                   <Icon name="handshake" size={22} />
                 </div>
                 <h2 className="font-display text-body-lg font-bold text-primary">
@@ -105,6 +108,33 @@ export default async function PartnershipsPage() {
             </Reveal>
           ))}
         </ul>
+      </section>
+
+      <section className="relative overflow-hidden bg-primary py-16 text-on-primary">
+        <AuroraGlow />
+        <div className="relative mx-auto max-w-content px-gutter text-center md:px-container-margin">
+          <Reveal>
+            <h2 className="mx-auto max-w-lg font-display text-[28px] font-bold leading-tight md:text-[36px]">
+              Interested in partnering with us?
+            </h2>
+            <p className="mx-auto mt-4 max-w-md text-body-md opacity-85">
+              We&rsquo;re always open to working with organisations sharing this mission — reach
+              out and tell us how you&rsquo;d like to work together.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <LinkButton href="/contact" size="lg" variant="inverse" className="rounded-full px-7">
+                Get in touch
+                <span aria-hidden>→</span>
+              </LinkButton>
+              <Link
+                href="/about"
+                className="inline-flex items-center gap-2 rounded-full border border-on-primary/40 px-7 py-3 text-label-md text-on-primary transition-colors hover:bg-on-primary/10"
+              >
+                About the programme
+              </Link>
+            </div>
+          </Reveal>
+        </div>
       </section>
 
       <SiteFooter />

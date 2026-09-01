@@ -175,8 +175,8 @@ export default async function ProgramsPage() {
         <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {MATCH_FACTORS.map((factor, index) => (
             <Reveal key={factor.label} delay={index * 70}>
-              <li className="flex h-full flex-col items-start gap-3 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <li className="lift group flex h-full flex-col items-start gap-3 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 hover:shadow-ambient">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
                   <Icon name={factor.icon} size={18} />
                 </span>
                 <p className="text-label-md text-on-surface">{factor.label}</p>
