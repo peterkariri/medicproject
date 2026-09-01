@@ -71,7 +71,7 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
               <Link
                 key={link.href}
                 href={link.href}
-                className="rounded-full px-4 py-2 text-label-md text-on-surface-variant transition-colors hover:bg-surface hover:text-primary"
+                className="rounded-full px-4 py-2 text-label-md text-on-surface-variant transition-all duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.04] hover:bg-surface hover:text-primary hover:shadow-sm active:translate-y-0 active:scale-100"
               >
                 {link.label}
               </Link>
@@ -135,34 +135,54 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
 
         <nav
           className={cn(
-            'overflow-hidden border-t border-outline-variant/30 lg:hidden',
-            open ? 'block' : 'hidden',
+            'grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:hidden',
+            open ? 'grid-rows-[1fr] border-t border-outline-variant/30' : 'grid-rows-[0fr]',
           )}
           aria-label="Sections"
         >
-          <ul className="mx-auto flex max-w-content flex-col px-gutter py-2">
-            {LINKS.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  className="block rounded-lg px-3 py-3 text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
+          <div className="overflow-hidden">
+            <ul
+              className={cn(
+                'mx-auto flex max-w-content flex-col px-gutter py-2 transition-opacity duration-200',
+                open ? 'opacity-100 delay-100' : 'opacity-0',
+              )}
+            >
+              {LINKS.map((link, index) => (
+                <li
+                  key={link.href}
+                  className={cn(
+                    'transition-all duration-300 ease-out',
+                    open ? 'translate-x-0 opacity-100' : '-translate-x-3 opacity-0',
+                  )}
+                  style={open ? { transitionDelay: `${index * 40}ms` } : undefined}
                 >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-            {!signedIn && (
-              <li>
-                <Link
-                  href="/login"
-                  className="block rounded-lg px-3 py-3 text-label-md font-semibold text-primary"
+                  <Link
+                    href={link.href}
+                    onClick={() => setOpen(false)}
+                    className="block rounded-lg px-3 py-3 text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+              {!signedIn && (
+                <li
+                  className={cn(
+                    'transition-all duration-300 ease-out',
+                    open ? 'translate-x-0 opacity-100' : '-translate-x-3 opacity-0',
+                  )}
+                  style={open ? { transitionDelay: `${LINKS.length * 40}ms` } : undefined}
                 >
-                  Sign in
-                </Link>
-              </li>
-            )}
-          </ul>
+                  <Link
+                    href="/login"
+                    className="block rounded-lg px-3 py-3 text-label-md font-semibold text-primary"
+                  >
+                    Sign in
+                  </Link>
+                </li>
+              )}
+            </ul>
+          </div>
         </nav>
       </div>
     </header>

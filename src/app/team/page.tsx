@@ -91,7 +91,7 @@ export default async function TeamPage() {
               <Reveal delay={groupIndex * 60}>
                 <h2 className="font-display text-[22px] font-bold text-primary">{group.title}</h2>
               </Reveal>
-              <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {group.members.map((member, index) => (
                   <Reveal key={member.name} delay={groupIndex * 60 + index * 60} className="h-full">
                     <li className="lift group flex h-full flex-col items-center rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-7 text-center hover:border-primary/40 hover:shadow-ambient">
