@@ -74,7 +74,21 @@ export default async function LandingPage() {
       <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
 
       {/* Hero ------------------------------------------------------------- */}
-      <section className="relative flex min-h-[600px] items-center overflow-hidden lg:min-h-[750px]">
+      {/* A single gentle wave along the bottom edge rather than a hard line —
+          defined once as a reusable clipPath in fractional (objectBoundingBox)
+          units, so it holds its shape at any width instead of needing a fixed
+          pixel path. */}
+      <svg width="0" height="0" aria-hidden className="absolute">
+        <defs>
+          <clipPath id="hero-wave-clip" clipPathUnits="objectBoundingBox">
+            <path d="M0,0 H1 V0.9 C0.85,0.9 0.85,1 0.65,1 L0.35,1 C0.15,1 0.15,0.88 0,0.88 Z" />
+          </clipPath>
+        </defs>
+      </svg>
+      <section
+        className="relative flex min-h-[600px] items-center overflow-hidden lg:min-h-[750px]"
+        style={{ clipPath: 'url(#hero-wave-clip)' }}
+      >
         <HeroCarousel
           photos={[
             PHOTOS.heroCollaboration,

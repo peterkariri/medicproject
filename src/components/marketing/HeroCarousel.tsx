@@ -48,7 +48,7 @@ export function HeroCarousel({ photos, intervalMs = 6000 }: { photos: Photo[]; i
 
       {photos.length > 1 && (
         <>
-          <div className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 gap-2 lg:bottom-8 lg:left-[27%] lg:translate-x-0">
+          <div className="absolute bottom-10 left-1/2 z-10 flex -translate-x-1/2 gap-2 lg:bottom-12 lg:left-[27%] lg:translate-x-0">
             {photos.map((photo, index) => (
               <button
                 key={photo.src}
@@ -65,7 +65,7 @@ export function HeroCarousel({ photos, intervalMs = 6000 }: { photos: Photo[]; i
           </div>
 
           {/* Cinematic counter + prev/next, tucked in the hero's bottom-right corner. */}
-          <div className="absolute bottom-6 right-6 z-10 hidden items-center gap-3 lg:flex">
+          <div className="absolute bottom-10 right-6 z-10 hidden items-center gap-3 lg:flex">
             <span className="font-display text-label-sm tabular-nums text-white/80">
               {String(active + 1).padStart(2, '0')}
               <span className="mx-1 text-white/40">/</span>
