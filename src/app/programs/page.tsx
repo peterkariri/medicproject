@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
+import { CurtainReveal } from '@/components/marketing/CurtainReveal';
 import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
@@ -186,7 +187,10 @@ export default async function ProgramsPage() {
       {/* Matching */}
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.2fr]">
-          <Reveal direction="left">
+          <CurtainReveal
+            variant="scale-out-hor-left"
+            className="rounded-tl-[3.5rem] rounded-br-[3.5rem] rounded-tr-2xl rounded-bl-2xl shadow-ambient-lg"
+          >
             <Image
               src={PHOTOS.capabilityHealth.src}
               alt={PHOTOS.capabilityHealth.alt}
@@ -194,12 +198,11 @@ export default async function ProgramsPage() {
               height={PHOTOS.capabilityHealth.height}
               sizes="(max-width: 1024px) 100vw, 40vw"
               className={cn(
-                'aspect-[16/10] w-full object-cover shadow-ambient-lg',
-                'rounded-tl-[3.5rem] rounded-br-[3.5rem] rounded-tr-2xl rounded-bl-2xl',
+                'aspect-[16/10] w-full object-cover',
                 PHOTOS.capabilityHealth.focal ?? 'object-center',
               )}
             />
-          </Reveal>
+          </CurtainReveal>
           <Reveal direction="right">
             <KineticText text="How matching works" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
             <h2 className="mt-3 max-w-xl font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">

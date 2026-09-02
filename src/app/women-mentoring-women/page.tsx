@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
+import { CurtainReveal } from '@/components/marketing/CurtainReveal';
 import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
@@ -51,7 +52,10 @@ export default async function WomenMentoringWomenPage() {
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="grid items-center gap-10 md:grid-cols-2">
-          <Reveal direction="left">
+          <CurtainReveal
+            variant="slide-out-blurred-top"
+            className="rounded-[3rem_1rem_3rem_1rem] shadow-ambient-lg"
+          >
             <Image
               src={PHOTOS.consoleClinicians.src}
               alt={PHOTOS.consoleClinicians.alt}
@@ -59,12 +63,11 @@ export default async function WomenMentoringWomenPage() {
               height={PHOTOS.consoleClinicians.height}
               sizes="(max-width: 768px) 100vw, 45vw"
               className={cn(
-                'aspect-[4/3] w-full object-cover shadow-ambient-lg',
-                'rounded-[3rem_1rem_3rem_1rem]',
+                'aspect-[4/3] w-full object-cover',
                 PHOTOS.consoleClinicians.focal ?? 'object-center',
               )}
             />
-          </Reveal>
+          </CurtainReveal>
           <Reveal direction="right">
             <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Icon name="insights" size={22} />

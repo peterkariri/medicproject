@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AnimateIn } from '@/components/marketing/AnimateIn';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
@@ -86,14 +87,14 @@ export default async function FaqPage() {
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <dl className="mx-auto flex max-w-3xl flex-col divide-y divide-outline-variant/25 rounded-3xl border border-outline-variant/30 bg-surface-container-lowest">
           {FAQS.map((item, index) => (
-            <Reveal key={item.q} delay={Math.min(index, 6) * 40}>
+            <AnimateIn key={item.q} variant="roll-in-bottom" delay={Math.min(index, 6) * 40}>
               <div className="p-7 transition-colors duration-200 hover:bg-surface-container-high/40">
                 <dt className="text-body-lg font-bold text-primary">{item.q}</dt>
                 <dd className="mt-2 text-body-md leading-relaxed text-on-surface-variant">
                   {item.a}
                 </dd>
               </div>
-            </Reveal>
+            </AnimateIn>
           ))}
         </dl>
       </section>

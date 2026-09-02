@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { hydrate, SETS } from '@/lib/data/hydrate';
 import Image from 'next/image';
 import Link from 'next/link';
+import { AnimateIn } from '@/components/marketing/AnimateIn';
 import { HeroCarousel } from '@/components/marketing/HeroCarousel';
 import { KineticText } from '@/components/marketing/KineticText';
 import { MatchDemo } from '@/components/marketing/MatchDemo';
@@ -254,10 +255,10 @@ export default async function LandingPage() {
           </h2>
         </Reveal>
 
-        <ul className="mt-12 grid gap-6 md:grid-cols-2">
+        <ul className="mt-12 grid gap-6 [perspective:1200px] md:grid-cols-2">
           {CONSOLES.map((console, index) => (
             <li key={console.title}>
-              <Reveal direction={index === 0 ? 'left' : 'right'} className="h-full">
+              <AnimateIn variant="tilt-in-fwd-bl" delay={index * 120} className="h-full">
                 <article className="lift group flex h-full flex-col overflow-hidden rounded-3xl border border-outline-variant/40 bg-surface-container-lowest shadow-sm hover:shadow-ambient">
                   <div className="overflow-hidden">
                     <Image
@@ -295,7 +296,7 @@ export default async function LandingPage() {
                     </ul>
                   </div>
                 </article>
-              </Reveal>
+              </AnimateIn>
             </li>
           ))}
         </ul>
@@ -346,10 +347,12 @@ export default async function LandingPage() {
             />
             {/* A lighter navy wash: the photograph should still read as itself, not just texture. */}
             <div className="absolute inset-0 bg-primary/45" aria-hidden />
-            <div className="relative px-8 py-16 text-center text-on-primary md:py-20">
-              <h2 className="mx-auto max-w-2xl font-display text-[32px] font-bold leading-tight md:text-[42px]">
-                Start in under two minutes
-              </h2>
+            <div className="relative px-8 py-16 text-center text-on-primary [perspective:1200px] md:py-20">
+              <AnimateIn variant="slide-in-elliptic-top-fwd">
+                <h2 className="mx-auto max-w-2xl font-display text-[32px] font-bold leading-tight md:text-[42px]">
+                  Start in under two minutes
+                </h2>
+              </AnimateIn>
               <p className="mx-auto mt-4 max-w-md text-body-md opacity-85">
                 Pick your role, verify your email, open your console.
               </p>

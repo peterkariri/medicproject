@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AnimateIn } from '@/components/marketing/AnimateIn';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
@@ -90,9 +91,9 @@ export default async function PartnershipsPage() {
       </section>
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
-        <ul className="grid gap-6 md:grid-cols-2">
+        <ul className="grid gap-6 [perspective:1200px] md:grid-cols-2">
           {PARTNERS.map((partner, index) => (
-            <Reveal key={partner.name} delay={index * 60} className="h-full">
+            <AnimateIn key={partner.name} variant="swing-in-top-fwd" delay={index * 60} className="h-full">
               <li className="lift group h-full rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-7 hover:border-primary/40 hover:shadow-ambient">
                 <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
                   <Icon name="handshake" size={22} />
@@ -109,7 +110,7 @@ export default async function PartnershipsPage() {
                   {partner.body}
                 </p>
               </li>
-            </Reveal>
+            </AnimateIn>
           ))}
         </ul>
       </section>

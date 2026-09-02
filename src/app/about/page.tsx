@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { AnimateIn } from '@/components/marketing/AnimateIn';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
@@ -135,7 +136,7 @@ export default async function AboutPage() {
 
         <div className="mt-14 grid gap-x-8 gap-y-10 sm:grid-cols-3">
           {VALUES.map((value, index) => (
-            <Reveal key={value.title} delay={index * 90} className="h-full">
+            <AnimateIn key={value.title} variant="roll-in-right" delay={index * 90} className="h-full">
               <div className="group lift flex h-full flex-col border-t-2 border-primary/20 pt-6 transition-colors hover:border-primary/60">
                 <span className="font-display text-[40px] font-bold leading-none text-primary/25 transition-colors duration-300 group-hover:text-primary/40">
                   {String(index + 1).padStart(2, '0')}
@@ -148,7 +149,7 @@ export default async function AboutPage() {
                   {value.body}
                 </p>
               </div>
-            </Reveal>
+            </AnimateIn>
           ))}
         </div>
       </section>
