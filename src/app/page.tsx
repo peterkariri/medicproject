@@ -7,6 +7,7 @@ import { KineticText } from '@/components/marketing/KineticText';
 import { MatchDemo } from '@/components/marketing/MatchDemo';
 import MentorSection from '@/components/marketing/MentorSection';
 import { Reveal } from '@/components/marketing/Reveal';
+import { ScaleInSection } from '@/components/marketing/ScaleInSection';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { StatsRoad } from '@/components/marketing/StatsRoad';
@@ -204,7 +205,7 @@ export default async function LandingPage() {
 
       {/* Try the matching engine --------------------------------------------- */}
       <section id="platform" className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin">
-        <Reveal>
+        <ScaleInSection>
           <KineticText
             text="No black-box score"
             className="text-center text-label-sm uppercase tracking-[0.2em] text-secondary"
@@ -212,10 +213,10 @@ export default async function LandingPage() {
           <h2 className="mx-auto mt-4 max-w-xl text-center font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
             Every match shows its reasoning
           </h2>
-        </Reveal>
-        <Reveal delay={80} className="mt-10">
+        </ScaleInSection>
+        <ScaleInSection className="mt-10">
           <MatchDemo />
-        </Reveal>
+        </ScaleInSection>
       </section>
 
       {/* Trust strip ------------------------------------------------------ */}
