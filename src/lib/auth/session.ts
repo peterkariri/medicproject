@@ -82,6 +82,17 @@ async function fetchPersonDirect(id: string): Promise<Person | null> {
 }
 
 /**
+ * The bulk store first, then one row by primary key — see `fetchPersonDirect`
+ * above for why the fallback matters. Exported so any caller resolving a
+ * *known* person id (not a signed-in user's own profile — that stays in
+ * `readAuth`) gets the same resilience, e.g. the invite claim flow looking up
+ * the name behind an already-imported person.
+ */
+export async function resolvePerson(id: string): Promise<Person | undefined> {
+  return getPerson(id) ?? (await fetchPersonDirect(id)) ?? undefined;
+}
+
+/**
  * Resolves the signed-in account, or null when there is genuinely no valid
  * session — an absent/unsigned cookie, or a session/account row that really
  * doesn't exist.
@@ -110,10 +121,7 @@ export async function readAuth(): Promise<AuthContext | null> {
 
   const impersonating = account.role === 'admin' && session.viewAs !== null;
   const role: Role = impersonating ? session.viewAs! : account.role;
-  let person = impersonating ? getIdentityFor(role) : getPerson(account.personId);
-  if (!person && !impersonating) {
-    person = (await fetchPersonDirect(account.personId)) ?? undefined;
-  }
+  const person = impersonating ? getIdentityFor(role) : await resolvePerson(account.personId);
   if (!person) {
     throw new Error(
       `Signed in as ${account.email}, but their profile (${account.personId}) didn't load — likely a transient database hiccup, not a real missing account. Refreshing usually resolves this.`,

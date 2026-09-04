@@ -13,6 +13,7 @@ interface ImportResponse {
   errorCount: number;
   errors: { row: number; error: string }[];
   assignments: { mentorName: string; mentorEmail: string; assignedCoordinatorName: string }[];
+  invites: { mentorName: string; mentorEmail: string; delivered: boolean; error?: string }[];
 }
 
 export function MentorImportModal({
@@ -170,6 +171,27 @@ export function MentorImportModal({
                     <li key={idx} className="flex justify-between border-b border-outline-variant/10 pb-1">
                       <span className="font-medium text-primary">{a.mentorName}</span>
                       <span className="text-secondary">Assigned to: {a.assignedCoordinatorName}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {result.invites.length > 0 && (
+              <div className="mt-2">
+                <p className="mb-2 text-label-sm font-semibold text-primary">Account activation emails:</p>
+                <ul className="flex flex-col gap-1.5 text-label-sm">
+                  {result.invites.map((invite, idx) => (
+                    <li key={idx} className="flex flex-col gap-0.5 border-b border-outline-variant/10 pb-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-primary">{invite.mentorName}</span>
+                        <span className={invite.delivered ? 'text-success' : 'text-error'}>
+                          {invite.delivered ? 'Sent' : 'Not sent'}
+                        </span>
+                      </div>
+                      {invite.error && (
+                        <span className="text-label-sm text-on-surface-variant">{invite.error}</span>
+                      )}
                     </li>
                   ))}
                 </ul>

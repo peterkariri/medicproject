@@ -1,10 +1,11 @@
 import { createPerson, getPerson } from '../db';
 import { DEMO_PROGRAMME_ID } from '../seed';
 import { isSelfServiceRole } from '../roles';
+import { getInviteByCode, inviteStatus, markInviteAccepted } from '../invites';
 import type { Role, Specialty } from '../types';
 import { codeMatches, generateCode, hashCode, verifyPassword } from './crypto';
 import { mailerConfigured, sendMail, verificationEmail, welcomeEmail } from './mailer';
-import { startSession } from './session';
+import { resolvePerson, startSession } from './session';
 import {
   MAX_CODE_ATTEMPTS,
   RESEND_COOLDOWN_MS,
@@ -162,6 +163,68 @@ export async function register(input: SignupInput): Promise<AuthResult<Challenge
   const issued = await issueChallenge({
     userId: user.id,
     email,
+    name: user.name,
+    purpose: 'signup',
+  });
+
+  return { ok: true, ...issued };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Invite redemption                                                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Turns an admin-issued invite into a working login.
+ *
+ * This is the *only* way a mentor, mentee or coordinator account comes into
+ * existence in production (see `SELF_SERVICE_ROLES`): the `Person` already
+ * exists from the bulk import that created this invite, so redeeming just
+ * attaches a `User` to it and — same as `register()` — hands back a signup
+ * challenge rather than a session, so the emailed code that already proves
+ * the recipient controls this address also satisfies the platform's "no
+ * login without 2FA" rule on this first sign-in.
+ */
+export async function redeemInvite(code: string, password: string): Promise<AuthResult<ChallengeIssued>> {
+  const invite = await getInviteByCode(code);
+  if (!invite) return { ok: false, error: 'That invite link is not valid.', code: 'invalid' };
+
+  const status = inviteStatus(invite);
+  if (status === 'accepted') {
+    return { ok: false, error: 'This invite has already been used — sign in instead.', code: 'invalid' };
+  }
+  if (status === 'revoked') {
+    return { ok: false, error: 'This invite has been revoked. Contact your programme admin.', code: 'invalid' };
+  }
+  if (status === 'expired') {
+    return { ok: false, error: 'This invite has expired. Ask your programme admin to resend it.', code: 'expired' };
+  }
+
+  if (await getUserByEmail(invite.email)) {
+    return { ok: false, error: 'An account already exists for that email — sign in instead.', code: 'exists' };
+  }
+
+  const problem = passwordProblem(password);
+  if (problem) return { ok: false, error: problem };
+
+  const person = await resolvePerson(invite.personId);
+  if (!person) {
+    return { ok: false, error: 'Your profile could not be found. Contact your programme admin.' };
+  }
+
+  const user = await createUser({
+    email: invite.email,
+    name: person.name,
+    role: invite.role,
+    personId: invite.personId,
+    password,
+  });
+
+  await markInviteAccepted(invite.id, user.id);
+
+  const issued = await issueChallenge({
+    userId: user.id,
+    email: user.email,
     name: user.name,
     purpose: 'signup',
   });

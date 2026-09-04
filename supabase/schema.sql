@@ -403,6 +403,29 @@ create table challenges (
 
 create index challenges_user_idx on challenges("userId", purpose);
 
+-- The seat an admin opens for one already-imported person to claim their own
+-- login. "programmeId" has no foreign key: programmes is a structural/tenant
+-- concept the app keeps in seed data, not a live table (nothing above
+-- references it either).
+create table invites (
+  id            text primary key,
+  "programmeId" text not null,
+  "personId"    text not null references people(id) on delete cascade,
+  email         text not null,
+  role          text not null check (role in ('mentor', 'mentee', 'coordinator')),
+  code          text not null,
+  "createdBy"   text not null references users(id) on delete restrict,
+  "createdAt"   timestamptz not null,
+  "expiresAt"   timestamptz not null,
+  "acceptedAt"  timestamptz,
+  "acceptedBy"  text references users(id) on delete set null,
+  "revokedAt"   timestamptz
+);
+
+create unique index invites_code_idx on invites(code);
+create index invites_person_idx on invites("personId");
+create index invites_email_idx on invites(lower(email));
+
 /* -------------------------------------------------------------------------- */
 /* Lock the tables down                                                       */
 /* -------------------------------------------------------------------------- */
@@ -436,5 +459,6 @@ alter table campaigns           enable row level security;
 alter table users               enable row level security;
 alter table sessions            enable row level security;
 alter table challenges          enable row level security;
+alter table invites             enable row level security;
 
 commit;

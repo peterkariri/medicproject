@@ -221,6 +221,36 @@ export function contactEmail(input: {
   };
 }
 
+/** Sent to each person an admin imports, with the link that activates their account. */
+export function inviteEmail(input: {
+  to: string;
+  name: string;
+  role: string;
+  claimUrl: string;
+}): MailMessage {
+  const firstName = input.name.split(' ')[0] ?? input.name;
+  const heading = `${firstName}, your GHMP ${input.role} account is ready`;
+  const intro = `Your application has been reviewed and you've been added to GHMP as a ${input.role}. Set a password to activate your account and sign in.`;
+  return {
+    to: input.to,
+    subject: 'Activate your GHMP account',
+    text: `${heading}\n\n${intro}\n\n${input.claimUrl}\n\nThis link expires in 14 days and can only be used once.`,
+    html: shell(
+      heading,
+      `<p style="margin:0 0 24px;font-size:15px;line-height:24px;color:#45464d">${escapeHtml(intro)}</p>
+       <p style="margin:0 0 24px">
+         <a href="${input.claimUrl}" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:999px;font-size:14px;font-weight:600">
+           Activate your account
+         </a>
+       </p>
+       <p style="margin:0;font-size:13px;line-height:20px;color:#64748b">
+         This link expires in 14 days and can only be used once. If the button doesn't work, paste this into your browser:<br>
+         <span style="word-break:break-all">${escapeHtml(input.claimUrl)}</span>
+       </p>`,
+    ),
+  };
+}
+
 export function welcomeEmail(input: { to: string; name: string; role: string }): MailMessage {
   const heading = `Your ${input.role} console is ready`;
   return {

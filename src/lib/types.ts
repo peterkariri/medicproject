@@ -41,24 +41,32 @@ export interface Programme {
 export type InviteRole = Extract<Role, 'mentor' | 'mentee' | 'coordinator'>;
 
 /**
- * A pending seat in a programme.
+ * A pending login for a person who already exists.
  *
- * The code is what a recipient types at sign-up to land inside the right
- * programme. Invites are single-use and bound to one address, so a forwarded
- * code cannot be redeemed by somebody else.
+ * This app has no self-service sign-up (see `SELF_SERVICE_ROLES` in
+ * `@/lib/roles`): the only way anyone gets a working account is an admin
+ * importing an application roster, at which point every imported row is
+ * both a `Person` (created immediately, so coordinators can start assigning
+ * and matching) and an `Invite` (a claim link emailed to that person). The
+ * `code` is embedded in that link — redeeming it creates the `User` that
+ * lets `personId` log in. Invites are single-use and bound to one address,
+ * so a forwarded link cannot be claimed by somebody else.
  */
 export interface Invite {
   id: string;
   programmeId: string;
+  /** The already-existing profile this invite grants a login for. */
+  personId: string;
   /** Lower-cased at creation; the address that may redeem this invite. */
   email: string;
   role: InviteRole;
   code: string;
+  /** The admin user id that triggered the import/invite. */
   createdBy: string;
   createdAt: string;
   expiresAt: string;
   acceptedAt: string | null;
-  /** The person created when the invite was redeemed. */
+  /** The User id created when the invite was redeemed. */
   acceptedBy: string | null;
   revokedAt: string | null;
 }

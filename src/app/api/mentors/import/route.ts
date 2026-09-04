@@ -3,6 +3,8 @@ import { guard } from '@/lib/api-auth';
 import { withStore } from '@/lib/api-scope';
 import { createPerson } from '@/lib/db';
 import { distributeEqually } from '@/lib/distribution';
+import { inviteEmail, sendMail } from '@/lib/auth/mailer';
+import { createInvite } from '@/lib/invites';
 import {
   formatGoogleSheetCsvUrl,
   parseCsvText,
@@ -68,6 +70,49 @@ export const POST = withStore(async (request: Request) => {
     plan.map((p) => createPerson({ ...p.item, assignedCoordinatorId: p.coordinatorId }))
   );
 
+  // A bulk import is the *only* way a mentor gets a login (see roles.ts —
+  // there is no self-service sign-up), so every row created above also gets
+  // a claim link. Nothing here is allowed to fail silently: an admin who
+  // just imported fifty real people needs to know if any of them didn't
+  // actually get emailed, rather than assuming "imported" means "can log in."
+  const origin = new URL(request.url).origin;
+  const invites = await Promise.all(
+    createdMentors.map(async (person) => {
+      const { invite, persisted } = await createInvite({
+        personId: person.id,
+        programmeId: person.programmeId,
+        email: person.email,
+        role: 'mentor',
+        createdBy: auth.auth.account.id,
+      });
+
+      if (!persisted) {
+        return {
+          mentorName: person.name,
+          mentorEmail: person.email,
+          delivered: false,
+          error: 'Could not save the invite record — apply the latest database migration and resend from the mentor\'s profile.',
+        };
+      }
+
+      const claimUrl = `${origin}/claim-account?code=${invite.code}`;
+      const delivery = await sendMail(
+        inviteEmail({ to: person.email, name: person.name, role: 'mentor', claimUrl }),
+      );
+
+      return {
+        mentorName: person.name,
+        mentorEmail: person.email,
+        delivered: delivery.delivered,
+        error: delivery.delivered
+          ? undefined
+          : delivery.transport === 'log'
+            ? 'Mailer not configured — the claim link was logged to the server console instead of emailed.'
+            : delivery.error,
+      };
+    }),
+  );
+
   return ok({
     importedCount: createdMentors.length,
     errorCount: errors.length,
@@ -77,5 +122,6 @@ export const POST = withStore(async (request: Request) => {
       mentorEmail: p.item.email,
       assignedCoordinatorName: p.coordinatorName,
     })),
+    invites,
   });
 });

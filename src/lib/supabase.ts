@@ -80,6 +80,7 @@ export const TABLES = {
   users: 'users',
   sessions: 'sessions',
   challenges: 'challenges',
+  invites: 'invites',
 } as const;
 
 export type TableName = (typeof TABLES)[keyof typeof TABLES];
