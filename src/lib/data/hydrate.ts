@@ -186,11 +186,23 @@ export async function hydrate(collections: Collection[] = ALL_COLLECTIONS): Prom
       const loader = LOADERS[name];
       if (!loader) return;
 
-      let query = client.from(loader.table).select('*');
-      if (loader.order) query = query.order(loader.order, { ascending: !loader.descending });
-      if (loader.limit) query = query.limit(loader.limit);
+      const runQuery = async () => {
+        let query = client.from(loader.table).select('*');
+        if (loader.order) query = query.order(loader.order, { ascending: !loader.descending });
+        if (loader.limit) query = query.limit(loader.limit);
+        return query;
+      };
 
-      const { data, error } = await query;
+      let { data, error } = await runQuery();
+      if (error) {
+        // A single flaky table shouldn't turn into missing data for the rest
+        // of the session on a request that would otherwise have succeeded —
+        // this is the fetch failing outright (DNS blip, connection reset),
+        // not a bad query, so one immediate retry covers the common
+        // transient case cheaply before falling through to the degraded or
+        // total-failure handling below.
+        ({ data, error } = await runQuery());
+      }
       assertOk(loader.table, error);
       setCollection(loader.key, (data ?? []) as Store[typeof loader.key]);
     }),
