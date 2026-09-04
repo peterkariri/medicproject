@@ -1,6 +1,7 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getIdentityFor, getPerson } from '../db';
+import { supabase, TABLES } from '../supabase';
 import type { Person, Role } from '../types';
 import { sign, unsign } from './crypto';
 import { homeFor } from './policy';
@@ -64,6 +65,23 @@ export async function endSession(): Promise<void> {
 }
 
 /**
+ * Falls back to a single-row Supabase lookup when the bulk `people` collection
+ * didn't make it into the in-memory store this request. That bulk fetch pulls
+ * up to 5,000 rows and is one of two dozen collections hydrate() loads in
+ * parallel — worth retrying once there already, but if it still came up
+ * empty, a full re-fetch of everyone isn't the fix. One row by primary key is
+ * a far smaller, faster query and often succeeds even when the bulk one just
+ * failed, since a transient hiccup (clock-skew JWT rejection, a dropped
+ * connection) doesn't reliably repeat across two differently-sized requests.
+ */
+async function fetchPersonDirect(id: string): Promise<Person | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from(TABLES.people).select('*').eq('id', id).maybeSingle();
+  if (error) return null;
+  return (data as Person) ?? null;
+}
+
+/**
  * Resolves the signed-in account, or null when there is genuinely no valid
  * session — an absent/unsigned cookie, or a session/account row that really
  * doesn't exist.
@@ -76,8 +94,8 @@ export async function endSession(): Promise<void> {
  * connection), not that the account stopped existing. Treating that the same
  * as "not logged in" used to silently bounce a fully authenticated user to
  * /login and back, which reads as the whole app randomly breaking on
- * navigation — a real profile lookup failure should surface as an error the
- * caller can retry, not an unexplained sign-out.
+ * navigation. `fetchPersonDirect` gets one more, cheaper chance to resolve it
+ * before this gives up and surfaces an error the caller can retry.
  */
 export async function readAuth(): Promise<AuthContext | null> {
   const store = await cookies();
@@ -92,7 +110,10 @@ export async function readAuth(): Promise<AuthContext | null> {
 
   const impersonating = account.role === 'admin' && session.viewAs !== null;
   const role: Role = impersonating ? session.viewAs! : account.role;
-  const person = impersonating ? getIdentityFor(role) : getPerson(account.personId);
+  let person = impersonating ? getIdentityFor(role) : getPerson(account.personId);
+  if (!person && !impersonating) {
+    person = (await fetchPersonDirect(account.personId)) ?? undefined;
+  }
   if (!person) {
     throw new Error(
       `Signed in as ${account.email}, but their profile (${account.personId}) didn't load — likely a transient database hiccup, not a real missing account. Refreshing usually resolves this.`,
