@@ -93,7 +93,7 @@ export default async function ProgramsPage() {
               ))}
             </ul>
             <div className="mt-8">
-              <LinkButton href="/signup" size="lg" className="rounded-full px-7">
+              <LinkButton href="/contact" size="lg" className="rounded-full px-7">
                 Apply as a mentor
                 <span aria-hidden>→</span>
               </LinkButton>
@@ -151,7 +151,7 @@ export default async function ProgramsPage() {
                 ))}
               </ul>
               <div className="mt-8">
-                <LinkButton href="/signup" size="lg" className="rounded-full px-7">
+                <LinkButton href="/contact" size="lg" className="rounded-full px-7">
                   Apply as an SYP
                   <span aria-hidden>→</span>
                 </LinkButton>
@@ -241,12 +241,12 @@ export default async function ProgramsPage() {
               Applications open every year in late April
             </h2>
             <p className="mx-auto mt-4 max-w-md text-body-md opacity-85">
-              The cycle itself runs May to September. Create an account now and you&rsquo;ll be
-              ready the moment the next one opens.
+              The cycle itself runs May to September. Get in touch now and we&rsquo;ll let you
+              know the moment the next one opens.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/signup" size="lg" variant="inverse" className="rounded-full px-7">
-                Create account
+              <LinkButton href="/contact" size="lg" variant="inverse" className="rounded-full px-7">
+                Apply now
                 <span aria-hidden>→</span>
               </LinkButton>
               <Link

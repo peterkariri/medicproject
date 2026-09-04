@@ -18,13 +18,15 @@ export function isRole(value: unknown): value is Role {
 /**
  * Roles a caller may grant *themselves* through public sign-up.
  *
- * `institution` and `admin` are deliberately excluded — both carry
- * programme- or platform-wide oversight, so granting one has to mean an
- * existing admin vouched for it (see `AddAdminForm`), never a value an
- * anonymous POST body can set. `isRole()` alone only confirms the string is
- * *a* role; it does not confirm it is one the caller is allowed to become.
+ * Empty on purpose: this is a live production system, and every account —
+ * every role, mentee included — is created by an admin, either directly or
+ * by importing an application roster and letting the recipient claim their
+ * own invite (see `/api/invites`). There is no anonymous path to a working
+ * login. `isRole()` alone only confirms a string is *a* role; it does not
+ * confirm it is one a caller is allowed to become, which is what this list
+ * (and `isSelfServiceRole`) actually gates.
  */
-export const SELF_SERVICE_ROLES: Role[] = ['mentee', 'mentor', 'coordinator'];
+export const SELF_SERVICE_ROLES: Role[] = [];
 
 export function isSelfServiceRole(value: unknown): value is Role {
   return isRole(value) && (SELF_SERVICE_ROLES as string[]).includes(value);

@@ -99,7 +99,7 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
                 >
                   Sign in
                 </LinkButton>
-                <LinkButton href="/signup" size="sm" className="rounded-full px-5">
+                <LinkButton href="/contact" size="sm" className="rounded-full px-5">
                   Get started
                 </LinkButton>
               </>

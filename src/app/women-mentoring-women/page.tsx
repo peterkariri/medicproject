@@ -155,12 +155,12 @@ export default async function WomenMentoringWomenPage() {
               Apply to the next Women Mentoring Women cohort
             </h2>
             <p className="mx-auto mt-4 max-w-md text-body-md opacity-85">
-              Sign up and note your interest in the Women Mentoring Women track when the next
-              application window opens.
+              Get in touch and note your interest in the Women Mentoring Women track when the
+              next application window opens.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/signup" size="lg" variant="inverse" className="rounded-full px-7">
-                Create account
+              <LinkButton href="/contact" size="lg" variant="inverse" className="rounded-full px-7">
+                Apply now
                 <span aria-hidden>→</span>
               </LinkButton>
               <Link

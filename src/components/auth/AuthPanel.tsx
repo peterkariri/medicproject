@@ -19,17 +19,17 @@ const PANELS: Record<string, { photo: Photo; eyebrow: string; heading: string; b
     heading: 'Every mentorship, scored the same way — every week.',
     body: 'Cadence, goals, engagement, recency and reliability roll into one number that decides who needs attention today.',
   },
-  '/signup': {
-    photo: PHOTOS.authStudent,
-    eyebrow: 'Join the platform',
-    heading: 'Your training, tracked from first rotation to fellowship.',
-    body: 'Pick your role, verify your email, and open a console built around the part of the work that is actually yours.',
-  },
   '/forgot-password': {
     photo: PHOTOS.authWard,
     eyebrow: 'Account recovery',
     heading: 'Back into your console in a couple of minutes.',
     body: 'We send a single-use code to your registered address. Nothing changes until you enter it.',
+  },
+  '/claim-account': {
+    photo: PHOTOS.authStudent,
+    eyebrow: 'Welcome to the platform',
+    heading: 'Your programme admin has already set you up.',
+    body: 'Set a password, verify your email, and open the console built around your role.',
   },
 };
 

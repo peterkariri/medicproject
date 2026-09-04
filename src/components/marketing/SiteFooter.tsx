@@ -26,7 +26,7 @@ const COLUMNS = [
     title: 'Account',
     links: [
       { label: 'Sign in', href: '/login' },
-      { label: 'Create account', href: '/signup' },
+      { label: 'Apply now', href: '/contact' },
       { label: 'Reset password', href: '/forgot-password' },
     ],
   },
@@ -88,7 +88,7 @@ export function SiteFooter() {
 
         <div className="md:col-span-2 lg:col-span-1 lg:self-start">
           <LinkButton
-            href="/signup"
+            href="/contact"
             variant="inverse"
             className="w-full rounded-full px-6 py-3 lg:w-auto"
           >

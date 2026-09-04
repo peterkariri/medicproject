@@ -228,18 +228,21 @@ describe('authorization policy', () => {
   });
 });
 
-describe('self-service sign-up cannot grant oversight or platform roles', () => {
+describe('self-service sign-up is fully disabled — no role grants a working login', () => {
   // `isRole()` alone only confirms the string is *a* role — it does not
   // confirm it is one a caller may grant themselves. A raw POST to
   // /api/auth/signup with role: "admin" used to pass that check and create
   // a full platform-admin account with no vetting, since nothing downstream
-  // re-checked it. `register()` is now the last line of defense: even a
-  // caller that bypasses the route's own check (or a future caller that
-  // forgets to add it) cannot escalate through this entry point.
-  it('rejects admin and institution — no self-service path grants oversight', async () => {
-    for (const role of ['admin', 'institution'] as const) {
+  // re-checked it. This is a live production system: every account, mentee
+  // included, is now created by an admin — either directly or by importing
+  // an application roster and letting the recipient claim their own invite.
+  // `register()` is the last line of defense: even a caller that bypasses
+  // the route's own check (or a future caller that forgets to add it)
+  // cannot create an account through this entry point at all.
+  it('rejects every role — admin, institution, and the roles the old sign-up form offered', async () => {
+    for (const role of ['admin', 'institution', 'mentee', 'mentor', 'coordinator'] as const) {
       const result = await register({
-        name: 'Attempted Escalation',
+        name: 'Attempted Signup',
         email: `escalate-${role}@example.org`,
         password: 'CorrectHorse42!!',
         role,
@@ -260,22 +263,10 @@ describe('self-service sign-up cannot grant oversight or platform roles', () => 
     expect(result.ok).toBe(false);
   });
 
-  it('still allows the three roles the sign-up form actually offers', async () => {
-    for (const role of ['mentee', 'mentor', 'coordinator'] as const) {
-      const result = await register({
-        name: `New ${role}`,
-        email: `new-${role}@example.org`,
-        password: 'CorrectHorse42!!',
-        role,
-      });
-      expect(result.ok).toBe(true);
-    }
-  });
-
-  it('isSelfServiceRole matches exactly the roles the sign-up UI offers', () => {
-    expect(isSelfServiceRole('mentee')).toBe(true);
-    expect(isSelfServiceRole('mentor')).toBe(true);
-    expect(isSelfServiceRole('coordinator')).toBe(true);
+  it('isSelfServiceRole rejects every role — self-service sign-up has no offering left', () => {
+    expect(isSelfServiceRole('mentee')).toBe(false);
+    expect(isSelfServiceRole('mentor')).toBe(false);
+    expect(isSelfServiceRole('coordinator')).toBe(false);
     expect(isSelfServiceRole('institution')).toBe(false);
     expect(isSelfServiceRole('admin')).toBe(false);
     expect(isSelfServiceRole('anything-else')).toBe(false);

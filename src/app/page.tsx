@@ -125,7 +125,7 @@ export default async function LandingPage() {
                 </LinkButton>
               ) : (
                 <>
-                  <LinkButton href="/signup" size="lg" className="rounded-full px-7">
+                  <LinkButton href="/contact" size="lg" className="rounded-full px-7">
                     Get started
                     <span aria-hidden>→</span>
                   </LinkButton>
@@ -350,15 +350,16 @@ export default async function LandingPage() {
             <div className="relative px-8 py-16 text-center text-on-primary [perspective:1200px] md:py-20">
               <AnimateIn variant="slide-in-elliptic-top-fwd">
                 <h2 className="mx-auto max-w-2xl font-display text-[32px] font-bold leading-tight md:text-[42px]">
-                  Start in under two minutes
+                  Apply in under two minutes
                 </h2>
               </AnimateIn>
               <p className="mx-auto mt-4 max-w-md text-body-md opacity-85">
-                Pick your role, verify your email, open your console.
+                Tell us about yourself, and we&rsquo;ll set up your console once your
+                application is reviewed.
               </p>
               <div className="mt-9 flex flex-wrap justify-center gap-3">
-                <LinkButton href="/signup" size="lg" variant="inverse" className="rounded-full px-7">
-                  Create account
+                <LinkButton href="/contact" size="lg" variant="inverse" className="rounded-full px-7">
+                  Apply now
                   <span aria-hidden>→</span>
                 </LinkButton>
                 <Link

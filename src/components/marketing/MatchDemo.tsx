@@ -179,7 +179,7 @@ export function MatchDemo() {
               </p>
 
               <div className="mt-6">
-                <LinkButton href="/signup" size="md" className="rounded-full px-6">
+                <LinkButton href="/contact" size="md" className="rounded-full px-6">
                   Get your real match
                   <span aria-hidden>→</span>
                 </LinkButton>
