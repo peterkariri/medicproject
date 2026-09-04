@@ -124,6 +124,55 @@ export function createStore(): Store {
   };
 }
 
+/**
+ * The per-request starting point when Supabase *is* configured — every
+ * collection `hydrate()` is responsible for starts empty rather than
+ * pre-filled with demo people and mentorships.
+ *
+ * This is not cosmetic. `hydrate()` tolerates a partial failure on any one
+ * collection (a transient Supabase hiccup shouldn't blank an entire
+ * dashboard) by leaving that collection exactly as this function set it and
+ * rendering anyway. If that starting point were `createStore()`'s seeded
+ * data, the same hiccup that used to make a single record disappear would
+ * instead make the whole page quietly show "Dr. Sarah Chen" and a dozen
+ * other fabricated people — a data-integrity problem far worse than an
+ * empty state, and one nobody would notice from the UI alone. `programmes`
+ * and `invites` are the two collections hydrate() never touches (programmes
+ * are a structural/tenant concept, not a live table), so they keep their
+ * seeded values here same as createStore() — there is nothing to protect
+ * them from.
+ */
+function emptyStore(): Store {
+  return {
+    programmes: [...seed.programmes, wmwProgramme],
+    invites: [],
+    people: [],
+    mentorships: [],
+    meetings: [],
+    workspaces: [],
+    goals: [],
+    milestones: [],
+    competencies: [],
+    researchProjects: [],
+    publications: [],
+    grants: [],
+    conferences: [],
+    institutions: [],
+    notifications: [],
+    insights: [],
+    networkConnections: [],
+    networkEvents: [],
+    archiveEntries: [],
+    supportArticles: [],
+    interventions: [],
+    approvedMatches: [],
+    messages: [],
+    campaigns: [],
+    tickets: [],
+    calls: [],
+  };
+}
+
 const globalStore = globalThis as unknown as { __ghmpStore?: Store };
 
 /**
@@ -232,7 +281,7 @@ function renderScope(): RequestScope | null {
  * already assumed every non-request caller (tests, scripts) gets.
  */
 function scopedStore(): Store {
-  return isSupabaseConfigured() ? createStore() : baseStore;
+  return isSupabaseConfigured() ? emptyStore() : baseStore;
 }
 
 function currentScope(): RequestScope | null {
