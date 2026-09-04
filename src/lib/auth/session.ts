@@ -63,7 +63,22 @@ export async function endSession(): Promise<void> {
   store.delete(SESSION_COOKIE);
 }
 
-/** Resolves the signed-in account, or null when there is no valid session. */
+/**
+ * Resolves the signed-in account, or null when there is genuinely no valid
+ * session — an absent/unsigned cookie, or a session/account row that really
+ * doesn't exist.
+ *
+ * Deliberately does *not* return null for a valid session whose person
+ * record can't be found: `getPerson` reads the in-memory store that
+ * `hydrate()` fills, and a real person going missing from an otherwise-valid
+ * account almost always means the `people` collection failed to hydrate for
+ * this request (a Supabase hiccup — clock skew rejecting the JWT, a dropped
+ * connection), not that the account stopped existing. Treating that the same
+ * as "not logged in" used to silently bounce a fully authenticated user to
+ * /login and back, which reads as the whole app randomly breaking on
+ * navigation — a real profile lookup failure should surface as an error the
+ * caller can retry, not an unexplained sign-out.
+ */
 export async function readAuth(): Promise<AuthContext | null> {
   const store = await cookies();
   const payload = unsign<CookiePayload>(store.get(SESSION_COOKIE)?.value);
@@ -78,7 +93,11 @@ export async function readAuth(): Promise<AuthContext | null> {
   const impersonating = account.role === 'admin' && session.viewAs !== null;
   const role: Role = impersonating ? session.viewAs! : account.role;
   const person = impersonating ? getIdentityFor(role) : getPerson(account.personId);
-  if (!person) return null;
+  if (!person) {
+    throw new Error(
+      `Signed in as ${account.email}, but their profile (${account.personId}) didn't load — likely a transient database hiccup, not a real missing account. Refreshing usually resolves this.`,
+    );
+  }
 
   return { session, account, role, user: person, impersonating };
 }
