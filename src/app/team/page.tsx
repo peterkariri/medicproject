@@ -47,6 +47,13 @@ const GROUPS: { title: string; members: TeamMember[] }[] = [
         photo: '/images/photos/yogesh-bhamare.jpg',
         bio: 'Technical Expert & Independent Consultant — Immunization Supply Chain & Cold Chain.\n\nWith 25+ years of experience blending Engineering and Management (MBA), I specialize in building resilient, data-driven Immunization Supply Chain (ISC) and Cold Chain systems globally. My work spans pioneering national infrastructure — such as establishing India\'s National Cold Chain Resource Centre (NCCRC) and NABL-accredited QA lab — to shaping international strategy with UNICEF across South Asia, Africa, the Pacific, and the Middle East. As a UNICEF-empaneled Vaccine Management Specialist, I focus on sustainable "Green Cold Chain" solutions, solar infrastructure, and capacity development, having trained over 3,000 healthcare professionals worldwide.',
       },
+      {
+        name: 'Dr. Suvigya Wadhwani',
+        role: 'Program Facilitator',
+        country: 'India',
+        photo: '/images/photos/suvigya-wadhwani.jpg',
+        bio: 'An MD Community Medicine professional from India, with an interest in health equity, research, and the social and structural determinants of health.\n\nAs a Program Facilitator at Global Health Mentorships, I support mentors and mentees engage through meaningful learning experiences to grow their skills, network and impact in global health.',
+      },
     ],
   },
   {
