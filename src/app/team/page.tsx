@@ -54,6 +54,20 @@ const GROUPS: { title: string; members: TeamMember[] }[] = [
         photo: '/images/photos/suvigya-wadhwani.jpg',
         bio: 'An MD Community Medicine professional from India, with an interest in health equity, research, and the social and structural determinants of health.\n\nAs a Program Facilitator at Global Health Mentorships, I support mentors and mentees engage through meaningful learning experiences to grow their skills, network and impact in global health.',
       },
+      {
+        name: 'Safa Sajith',
+        role: 'Program Facilitator, Women Mentoring Women Program',
+        country: '',
+        photo: '/images/photos/safa.jpg',
+        bio: 'MPH, a public health professional with an MPH in Global Health from Queen\'s University Belfast. Her interests centre on global health equity, health policy, and advocacy. She has experience in public health research, health communication, community engagement, and facilitating discussions and health education sessions.',
+      },
+      {
+        name: 'Tsion Teshome',
+        role: 'Program Facilitator, Women Mentoring Women Program',
+        country: 'Ethiopia',
+        photo: '/images/photos/teshome.png',
+        bio: 'MD, MSc. A medical doctor from Ethiopia, currently pursuing a master\'s in global health delivery on the global surgery track at the University of Global Health Equity. I am an enthusiast of mentorship, research and advocacy.',
+      },
     ],
   },
   {
