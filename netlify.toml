@@ -13,6 +13,12 @@
 #   SUPABASE_SERVICE_ROLE_KEY   required, server-only (never NEXT_PUBLIC_*)
 #   GMAIL_USER                  optional — 2FA email
 #   GMAIL_APP_PASSWORD          optional — 2FA email
+#   ERROR_WEBHOOK_URL           optional — a Slack "Incoming Webhook" URL (or
+#                               any endpoint accepting a JSON POST). Without
+#                               it, server errors still log to Netlify's
+#                               function logs exactly as before; with it, the
+#                               same errors also post there. See
+#                               src/lib/error-reporting.ts.
 # ---------------------------------------------------------------------------
 
 [build]

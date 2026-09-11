@@ -16,6 +16,14 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error('[app global error boundary]', error);
+    // The root layout crashed, so this is the worst failure mode the app
+    // has — worth reporting even though the router it would normally rely
+    // on may not be in a usable state, same reasoning as the plain <a> below.
+    fetch('/api/report-error', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: error.message, digest: error.digest, path: window.location.pathname }),
+    }).catch(() => {});
   }, [error]);
 
   return (

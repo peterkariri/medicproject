@@ -69,6 +69,8 @@ export const LIMITS = {
   adminAccount: { limit: 30, windowMs: 60 * 60_000 },
   /** Running the matching engine — a real coordinator clicks this a handful of times per session. */
   matchingRun: { limit: 30, windowMs: 60 * 60_000 },
+  /** Client-side crash reports — public and unauthenticated, so capped against being turned into a webhook flood. */
+  clientError: { limit: 10, windowMs: 15 * 60_000 },
 } satisfies Record<string, Limit>;
 
 export interface RateResult {

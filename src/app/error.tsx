@@ -21,6 +21,14 @@ export default function ErrorBoundary({
 }) {
   useEffect(() => {
     console.error('[app error boundary]', error);
+    fetch('/api/report-error', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: error.message, digest: error.digest, path: window.location.pathname }),
+    }).catch(() => {
+      // Reporting the crash failing too isn't something this boundary can
+      // act on — the console.error above already happened either way.
+    });
   }, [error]);
 
   return (
