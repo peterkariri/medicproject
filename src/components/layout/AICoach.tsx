@@ -81,7 +81,7 @@ export function AICoach({
         ]);
       })
       .finally(() => setBusy(false));
-  }, [open, loadedBriefing]);
+  }, [open, loadedBriefing, pathname]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
@@ -132,7 +132,7 @@ export function AICoach({
       setBusy(false);
       inputRef.current?.focus();
     }
-  }, [busy]);
+  }, [busy, pathname]);
 
   const lastSuggestions =
     [...messages].reverse().find((m) => m.author === 'coach')?.suggestions ?? [];
