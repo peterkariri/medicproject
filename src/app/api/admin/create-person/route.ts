@@ -5,6 +5,7 @@ import { createUser, getUserByEmail } from '@/lib/auth/store';
 import { isRole } from '@/lib/roles';
 import { DEMO_PROGRAMME_ID } from '@/lib/seed';
 import { withStore } from '@/lib/api-scope';
+import { LIMITS, rateLimit } from '@/lib/auth/rate-limit';
 import type { Role } from '@/lib/types';
 
 const ROLE_TITLE: Record<Role, string> = {
@@ -38,6 +39,9 @@ const ROLE_TITLE: Record<Role, string> = {
 export const POST = withStore(async (request: Request) => {
   const auth = await guard('platform.admin');
   if (!auth.ok) return auth.response;
+
+  const limited = rateLimit(request, LIMITS.adminAccount, 'admin-create-person', auth.auth.account.id);
+  if (limited) return limited;
 
   const body = await readJson<{ name?: string; email?: string; password?: string; role?: unknown }>(
     request,

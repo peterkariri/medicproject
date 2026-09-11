@@ -6,7 +6,7 @@ import { ExportButton } from '@/components/ui/ExportButton';
 import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
 import { api, ApiError } from '@/lib/api-client';
-import { MentorImportModal } from './MentorImportModal';
+import { ApplicantImportModal } from './ApplicantImportModal';
 import { useRouter } from 'next/navigation';
 
 interface BatchMatchResponse {
@@ -16,7 +16,7 @@ interface BatchMatchResponse {
 }
 
 export function CoordinatorHeaderActions() {
-  const [importOpen, setImportOpen] = useState(false);
+  const [importRole, setImportRole] = useState<'mentor' | 'mentee' | null>(null);
   const [matching, setMatching] = useState(false);
   const router = useRouter();
   const { push } = useToast();
@@ -51,18 +51,25 @@ export function CoordinatorHeaderActions() {
         <Icon name="diversity_3" size={16} />
         Run Matching
       </Button>
-      <Button onClick={() => setImportOpen(true)} variant="primary" size="sm">
+      <Button onClick={() => setImportRole('mentor')} variant="primary" size="sm">
         <Icon name="add" size={16} />
         Import Mentors
       </Button>
+      <Button onClick={() => setImportRole('mentee')} variant="outline" size="sm">
+        <Icon name="add" size={16} />
+        Import SYPs
+      </Button>
 
-      <MentorImportModal
-        open={importOpen}
-        onClose={() => setImportOpen(false)}
-        onImportComplete={() => {
-          router.refresh();
-        }}
-      />
+      {importRole && (
+        <ApplicantImportModal
+          role={importRole}
+          open={Boolean(importRole)}
+          onClose={() => setImportRole(null)}
+          onImportComplete={() => {
+            router.refresh();
+          }}
+        />
+      )}
     </div>
   );
 }

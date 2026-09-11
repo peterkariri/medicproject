@@ -19,6 +19,9 @@ export interface ParsedMentorResult {
   errors: { row: number; error: string }[];
 }
 
+/** The two roles a call-for-applications roster can be bulk-imported as. */
+export type ApplicantRole = 'mentor' | 'mentee';
+
 /**
  * Converts a Google Sheet URL to its direct CSV export link.
  *
@@ -85,21 +88,49 @@ export function parseCsvText(text: string): Record<string, string>[] {
   return results;
 }
 
-/** Normalizes and validates parsed rows into Person records */
-export function processMentorRows(rows: Record<string, string>[], programmeId = DEMO_PROGRAMME_ID): ParsedMentorResult {
+/**
+ * Normalizes and validates parsed rows into Person records.
+ *
+ * One parser for both sides of a cohort: a mentor roster and a mentee/SYP
+ * roster come off the same kind of Google Form export, differing only in
+ * which columns are meaningful (a mentee sheet has no "max mentees" column;
+ * a mentor sheet rarely has a "stage" one) and a few role-appropriate
+ * defaults. Splitting this into two near-identical functions was the
+ * original shape, and it was the reason mentee bulk-import didn't exist —
+ * every fix to header-matching or validation would have had to land twice.
+ */
+export function processApplicantRows(
+  rows: Record<string, string>[],
+  role: ApplicantRole,
+  programmeId = DEMO_PROGRAMME_ID,
+): ParsedMentorResult {
   const valid: Person[] = [];
   const errors: { row: number; error: string }[] = [];
 
   rows.forEach((row, index) => {
     const rowNum = index + 1;
     // Flexible header mapping (e.g. "Full Name", "Name", "Email Address", "Email")
-    const name = row['name'] || row['full name'] || row['mentor name'] || row['clinician'] || '';
+    const name =
+      row['name'] || row['full name'] || row[`${role} name`] || row['applicant name'] || row['clinician'] || '';
     const email = row['email'] || row['email address'] || row['contact email'] || '';
-    const specialtyRaw = row['specialty'] || row['clinical specialty'] || row['department'] || 'Internal Medicine';
-    const title = row['title'] || row['role/title'] || row['position'] || 'Attending Physician';
+    const specialtyRaw =
+      row['specialty'] || row['clinical specialty'] || row['department'] || row['area of interest'] || 'Internal Medicine';
+    const title =
+      row['title'] ||
+      row['role/title'] ||
+      row['position'] ||
+      (role === 'mentor' ? 'Attending Physician' : 'Medical Student');
+    const stage =
+      row['stage'] ||
+      row['level'] ||
+      row['year'] ||
+      row['training level'] ||
+      (role === 'mentor' ? 'Attending' : 'PGY-1');
+    const institutionId = row['institutionid'] || row['institution'] || row['institution id'] || 'inst-jhu';
     const location = row['location'] || row['city/country'] || row['region'] || 'Global';
     const capacityRaw = row['capacity'] || row['max mentees'] || '4';
-    const interestsRaw = row['interests'] || row['research interests'] || row['focus areas'] || '';
+    const interestsRaw =
+      row['interests'] || row['research interests'] || row['focus areas'] || row['mentoring goals'] || '';
     const languagesRaw = row['languages'] || row['spoken languages'] || 'English';
 
     if (!name.trim()) {
@@ -111,7 +142,6 @@ export function processMentorRows(rows: Record<string, string>[], programmeId = 
       return;
     }
 
-    const capacity = Math.max(1, Math.min(20, parseInt(capacityRaw, 10) || 4));
     const interests = typeof interestsRaw === 'string'
       ? interestsRaw.split(/[,;|]/).map((s) => s.trim()).filter(Boolean)
       : interestsRaw;
@@ -120,21 +150,28 @@ export function processMentorRows(rows: Record<string, string>[], programmeId = 
       : languagesRaw;
 
     const person: Person = {
-      id: randomId('p-mentor-imp'),
+      id: randomId(`p-${role}-imp`),
       name: name.trim(),
-      role: 'mentor',
+      role,
       title: title.trim(),
       specialty: specialtyRaw as Specialty,
-      stage: 'Attending',
-      institutionId: 'inst-jhu',
+      stage: stage.trim(),
+      institutionId: institutionId.trim(),
       location: location.trim(),
       languages: languages.length > 0 ? languages : ['English'],
       interests: interests.length > 0 ? interests : ['Clinical Teaching'],
       email: email.trim().toLowerCase(),
-      capacity,
-      impactScore: 85,
-      mentorshipHoursYtd: 0,
       programmeId,
+      // Capacity/impact tracking only means something for the side of the
+      // pairing that takes on mentees — createPerson() applies the same
+      // conditional, this just avoids computing a capacity nobody reads.
+      ...(role === 'mentor'
+        ? {
+            capacity: Math.max(1, Math.min(20, parseInt(String(capacityRaw), 10) || 4)),
+            impactScore: 85,
+            mentorshipHoursYtd: 0,
+          }
+        : {}),
     };
 
     valid.push(person);

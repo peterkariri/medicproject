@@ -57,6 +57,18 @@ export const LIMITS = {
   email: { limit: 5, windowMs: 15 * 60_000 },
   /** The public contact form — sends to a fixed inbox, but still a free write + a send. */
   contact: { limit: 5, windowMs: 15 * 60_000 },
+  /**
+   * Bulk roster import — scoped per admin/coordinator account (see the
+   * `scope` argument to `rateLimit()`), not per IP: the caller is always
+   * authenticated here, so the thing worth bounding is a runaway retry loop
+   * or a compromised session importing far more rows than any real cohort,
+   * not a spray from many anonymous clients.
+   */
+  bulkImport: { limit: 10, windowMs: 60 * 60_000 },
+  /** One-by-one admin-provisioned accounts — generous for real use, useless for a script. */
+  adminAccount: { limit: 30, windowMs: 60 * 60_000 },
+  /** Running the matching engine — a real coordinator clicks this a handful of times per session. */
+  matchingRun: { limit: 30, windowMs: 60 * 60_000 },
 } satisfies Record<string, Limit>;
 
 export interface RateResult {

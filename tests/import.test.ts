@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { formatGoogleSheetCsvUrl, parseCsvText, processMentorRows } from '@/lib/data/import';
+import { formatGoogleSheetCsvUrl, parseCsvText, processApplicantRows } from '@/lib/data/import';
 import { distributeEqually } from '@/lib/distribution';
 import { __resetStore, createPerson } from '@/lib/db';
 import { DEMO_PROGRAMME_ID } from '@/lib/seed';
@@ -31,13 +31,13 @@ describe('formatGoogleSheetCsvUrl', () => {
   });
 });
 
-describe('parseCsvText / processMentorRows', () => {
+describe('parseCsvText / processApplicantRows', () => {
   it('parses a well-formed CSV into valid mentor records', () => {
     const csv =
       'Name, Email, Specialty, Title, Location, Capacity, Interests, Languages\n' +
       'Dr. Jane Doe, jane@hospital.org, Cardiology, Attending, Boston MA, 6, Global Health, English';
 
-    const { valid, errors } = processMentorRows(parseCsvText(csv), DEMO_PROGRAMME_ID);
+    const { valid, errors } = processApplicantRows(parseCsvText(csv), 'mentor', DEMO_PROGRAMME_ID);
 
     expect(errors).toHaveLength(0);
     expect(valid).toHaveLength(1);
@@ -49,17 +49,39 @@ describe('parseCsvText / processMentorRows', () => {
   });
 
   it('clamps out-of-range capacity into 1..20', () => {
-    const rows = processMentorRows([{ name: 'A', email: 'a@x.org', capacity: '999' }]).valid;
+    const rows = processApplicantRows([{ name: 'A', email: 'a@x.org', capacity: '999' }], 'mentor').valid;
     expect(rows[0]!.capacity).toBe(20);
   });
 
   it('flags rows missing a name or a valid email', () => {
-    const { valid, errors } = processMentorRows([
-      { name: '', email: 'a@x.org' },
-      { name: 'B', email: 'not-an-email' },
-    ]);
+    const { valid, errors } = processApplicantRows(
+      [
+        { name: '', email: 'a@x.org' },
+        { name: 'B', email: 'not-an-email' },
+      ],
+      'mentor',
+    );
     expect(valid).toHaveLength(0);
     expect(errors).toHaveLength(2);
+  });
+
+  it('parses a mentee/SYP roster with mentee-appropriate defaults, not a mentor\'s', () => {
+    const csv =
+      'Name, Email, Stage, Area of Interest\n' +
+      'Amara Okafor, amara@student.edu, MS3, Global Surgery';
+
+    const { valid, errors } = processApplicantRows(parseCsvText(csv), 'mentee', DEMO_PROGRAMME_ID);
+
+    expect(errors).toHaveLength(0);
+    expect(valid).toHaveLength(1);
+    const mentee = valid[0]!;
+    expect(mentee.role).toBe('mentee');
+    expect(mentee.stage).toBe('MS3');
+    expect(mentee.specialty).toBe('Global Surgery');
+    // Capacity/impact tracking is a mentor-side concept — a mentee row must
+    // not carry it just because the shared parser also handles mentors.
+    expect(mentee.capacity).toBeUndefined();
+    expect(mentee.impactScore).toBeUndefined();
   });
 });
 

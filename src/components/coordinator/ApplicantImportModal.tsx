@@ -8,23 +8,58 @@ import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
 import { api, ApiError } from '@/lib/api-client';
 
+export type ApplicantRole = 'mentor' | 'mentee';
+
 interface ImportResponse {
   importedCount: number;
   errorCount: number;
   errors: { row: number; error: string }[];
-  assignments: { mentorName: string; mentorEmail: string; assignedCoordinatorName: string }[];
-  invites: { mentorName: string; mentorEmail: string; delivered: boolean; error?: string }[];
+  assignments: { name: string; email: string; assignedCoordinatorName: string }[];
+  invites: { name: string; email: string; delivered: boolean; error?: string }[];
 }
 
-export function MentorImportModal({
+const COPY: Record<ApplicantRole, {
+  title: string;
+  noun: string;
+  pluralNoun: string;
+  endpoint: string;
+  placeholder: string;
+}> = {
+  mentor: {
+    title: 'Import Mentors',
+    noun: 'mentor',
+    pluralNoun: 'mentors',
+    endpoint: '/api/mentors/import',
+    placeholder:
+      'Name, Email, Specialty, Title, Location, Capacity, Interests, Languages\nDr. Jane Doe, jane@hospital.org, Cardiology, Attending, Boston MA, 4, Global Health, English',
+  },
+  mentee: {
+    title: 'Import SYPs',
+    noun: 'SYP',
+    pluralNoun: 'SYPs',
+    endpoint: '/api/mentees/import',
+    placeholder:
+      'Name, Email, Stage, Area of Interest, Location, Languages\nAmara Okafor, amara@student.edu, MS3, Global Surgery, Lagos, English',
+  },
+};
+
+/**
+ * Bulk-roster import for either side of a cohort. One component because the
+ * two flows — pick a source, review the result, resend a failed invite —
+ * are identical; only the wording and which endpoint gets hit differ.
+ */
+export function ApplicantImportModal({
+  role,
   open,
   onClose,
   onImportComplete,
 }: {
+  role: ApplicantRole;
   open: boolean;
   onClose: () => void;
   onImportComplete?: () => void;
 }) {
+  const copy = COPY[role];
   const [tab, setTab] = useState<'csv' | 'google'>('csv');
   const [csvText, setCsvText] = useState('');
   const [googleUrl, setGoogleUrl] = useState('');
@@ -39,6 +74,14 @@ export function MentorImportModal({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ImportResponse | null>(null);
   const { push } = useToast();
+
+  function reset() {
+    setResult(null);
+    setCsvText('');
+    setRawRows(null);
+    setParsedFileName(null);
+    setGoogleUrl('');
+  }
 
   async function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -100,12 +143,12 @@ export function MentorImportModal({
           ? { rawRows }
           : { csvContent: csvText };
 
-      const res = await api.post<ImportResponse>('/api/mentors/import', payload);
+      const res = await api.post<ImportResponse>(copy.endpoint, payload);
       setResult(res);
-      push(`Successfully imported ${res.importedCount} mentors!`, 'success');
+      push(`Successfully imported ${res.importedCount} ${copy.pluralNoun}!`, 'success');
       if (onImportComplete) onImportComplete();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to import mentors. Check data format.');
+      setError(err instanceof ApiError ? err.message : `Failed to import ${copy.pluralNoun}. Check data format.`);
     } finally {
       setBusy(false);
     }
@@ -115,8 +158,8 @@ export function MentorImportModal({
     <Drawer
       open={open}
       onClose={onClose}
-      title="Import Mentors"
-      description="Upload CSV / Excel mentor data or link to a Google Sheet / Google Forms responses link."
+      title={copy.title}
+      description={`Upload CSV / Excel ${copy.noun} data or link to a Google Sheet / Google Forms responses link.`}
     >
       <div className="flex flex-col gap-6">
         <div className="flex rounded-xl bg-surface-container-high p-1">
@@ -158,7 +201,7 @@ export function MentorImportModal({
               <div>
                 <h4 className="text-label-lg font-bold">Import Completed</h4>
                 <p className="text-label-sm text-on-surface-variant">
-                  {result.importedCount} mentors imported & distributed across coordinators.
+                  {result.importedCount} {copy.pluralNoun} imported & distributed across coordinators.
                 </p>
               </div>
             </div>
@@ -169,7 +212,7 @@ export function MentorImportModal({
                 <ul className="flex flex-col gap-1.5 text-label-sm text-on-surface-variant">
                   {result.assignments.map((a, idx) => (
                     <li key={idx} className="flex justify-between border-b border-outline-variant/10 pb-1">
-                      <span className="font-medium text-primary">{a.mentorName}</span>
+                      <span className="font-medium text-primary">{a.name}</span>
                       <span className="text-secondary">Assigned to: {a.assignedCoordinatorName}</span>
                     </li>
                   ))}
@@ -184,7 +227,7 @@ export function MentorImportModal({
                   {result.invites.map((invite, idx) => (
                     <li key={idx} className="flex flex-col gap-0.5 border-b border-outline-variant/10 pb-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-primary">{invite.mentorName}</span>
+                        <span className="font-medium text-primary">{invite.name}</span>
                         <span className={invite.delivered ? 'text-success' : 'text-error'}>
                           {invite.delivered ? 'Sent' : 'Not sent'}
                         </span>
@@ -198,19 +241,8 @@ export function MentorImportModal({
               </div>
             )}
 
-            <Button
-              onClick={() => {
-                setResult(null);
-                setCsvText('');
-                setRawRows(null);
-                setParsedFileName(null);
-                setGoogleUrl('');
-              }}
-              variant="outline"
-              size="sm"
-              className="mt-2"
-            >
-              Import More Mentors
+            <Button onClick={reset} variant="outline" size="sm" className="mt-2">
+              Import More {copy.pluralNoun[0]!.toUpperCase() + copy.pluralNoun.slice(1)}
             </Button>
           </div>
         ) : (
@@ -247,7 +279,7 @@ export function MentorImportModal({
                       setRawRows(null);
                       setParsedFileName(null);
                     }}
-                    placeholder="Name, Email, Specialty, Title, Location, Capacity, Interests, Languages&#10;Dr. Jane Doe, jane@hospital.org, Cardiology, Attending, Boston MA, 4, Global Health, English"
+                    placeholder={copy.placeholder}
                   />
                 </div>
               </>
@@ -272,7 +304,7 @@ export function MentorImportModal({
               loading={busy}
               disabled={busy || (tab === 'csv' ? !(csvText.trim() || (rawRows && rawRows.length > 0)) : !googleUrl.trim())}
             >
-              Import Mentors
+              {copy.title}
             </Button>
           </form>
         )}

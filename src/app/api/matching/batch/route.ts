@@ -1,6 +1,7 @@
 import { ok } from '@/lib/api';
 import { guard } from '@/lib/api-auth';
 import { withStore } from '@/lib/api-scope';
+import { LIMITS, rateLimit } from '@/lib/auth/rate-limit';
 import {
   approveMatch,
   getMentorships,
@@ -10,9 +11,12 @@ import {
 } from '@/lib/db';
 import { rankMentors, sortByApplicationOrder } from '@/lib/matching';
 
-export const POST = withStore(async () => {
+export const POST = withStore(async (request: Request) => {
   const auth = await guard('matching.approve');
   if (!auth.ok) return auth.response;
+
+  const limited = rateLimit(request, LIMITS.matchingRun, 'matching-batch', auth.auth.account.id);
+  if (limited) return limited;
 
   const scope = auth.auth.user.programmeId;
   const mentors = getPeopleByRole(scope, 'mentor');
