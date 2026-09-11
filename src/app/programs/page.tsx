@@ -40,12 +40,16 @@ const SYP_POINTS = [
   'A 5-month platform to start research groups, projects and interventions of your own',
 ];
 
+// The real weighted factors the matching engine scores — see MATCH_WEIGHTS
+// in src/lib/matching.ts. Kept in sync with the algorithm on purpose: this
+// page used to list factors (skills/qualifications, personality fit) the
+// engine never actually reads.
 const MATCH_FACTORS = [
-  { icon: 'target' as const, label: 'Professional interests and mentoring goals' },
-  { icon: 'workspace_premium' as const, label: 'Skills and qualifications on both sides' },
-  { icon: 'public' as const, label: 'Geographic location and time zone' },
-  { icon: 'menu_book' as const, label: 'Working-language proficiency' },
-  { icon: 'diversity_3' as const, label: 'Personality and working-style fit' },
+  { icon: 'target' as const, label: 'Clinical specialty match', weight: '30%' },
+  { icon: 'diversity_3' as const, label: 'Shared research and professional interests', weight: '25%' },
+  { icon: 'group' as const, label: "Mentor's current capacity and availability", weight: '20%' },
+  { icon: 'menu_book' as const, label: 'A shared working language', weight: '15%' },
+  { icon: 'public' as const, label: 'Time zone overlap', weight: '10%' },
 ];
 
 export default async function ProgramsPage() {
@@ -222,9 +226,12 @@ export default async function ProgramsPage() {
           {MATCH_FACTORS.map((factor, index) => (
             <Reveal key={factor.label} delay={index * 70}>
               <li className="lift group flex h-full flex-col items-start gap-3 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 hover:border-primary/40 hover:shadow-ambient">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
-                  <Icon name={factor.icon} size={18} />
-                </span>
+                <div className="flex w-full items-center justify-between">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
+                    <Icon name={factor.icon} size={18} />
+                  </span>
+                  <span className="text-label-sm font-bold text-secondary">{factor.weight}</span>
+                </div>
                 <p className="text-label-md text-on-surface">{factor.label}</p>
               </li>
             </Reveal>
