@@ -217,6 +217,22 @@ export const updatePassword = (userId: string, password: string) =>
 export const setTwoFactor = (userId: string, enabled: boolean) =>
   patchUser(userId, { twoFactorEnabled: enabled });
 
+/**
+ * Permanently removes the login — the credential itself, not the person's
+ * mentorship history. Called by self-service account deletion; the caller is
+ * responsible for anonymizing the linked `Person` row separately, since that
+ * decision (keep the pairing history readable to the other party vs. erase
+ * everything) belongs with the domain model, not the auth store.
+ */
+export async function deleteUser(id: string): Promise<void> {
+  if (!supabase) {
+    store.users = store.users.filter((u) => u.id !== id);
+    return;
+  }
+  const { error } = await supabase.from(TABLES.users).delete().eq('id', id);
+  assertOk('users', error);
+}
+
 /** Five consecutive failures locks the account until a password reset. */
 export const MAX_FAILED_LOGINS = 5;
 

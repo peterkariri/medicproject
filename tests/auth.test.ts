@@ -16,6 +16,7 @@ import {
   createChallenge,
   createSession,
   createUser,
+  deleteUser,
   getSessionRecord,
   getUserByEmail,
   recordChallengeAttempt,
@@ -117,6 +118,21 @@ describe('account store', () => {
     expect(user.status).toBe('pending-verification');
     expect(user.twoFactorEnabled).toBe(true);
     expect(user.emailVerified).toBe(false);
+  });
+
+  it('deleteUser removes the login outright — self-service account deletion', async () => {
+    const user = await createUser({
+      email: 'delete-me@example.org',
+      name: 'Dr. Delete Me',
+      role: 'mentee',
+      personId: 'p-delete-me',
+      password: 'ValidPassword1',
+    });
+    expect(await getUserByEmail('delete-me@example.org')).toBeTruthy();
+
+    await deleteUser(user.id);
+
+    expect(await getUserByEmail('delete-me@example.org')).toBeFalsy();
   });
 
   it('locks an account after repeated failures', async () => {

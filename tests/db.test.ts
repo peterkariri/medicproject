@@ -3,6 +3,7 @@ import {
   __resetStore,
   addActionItem,
   advanceMilestone,
+  anonymizePerson,
   approveMatch,
   createPerson,
   createResearchProject,
@@ -17,6 +18,7 @@ import {
   getNotifications,
   getPeopleAssignedTo,
   getPendingGoalsForMentor,
+  getPerson,
   getUnreadCount,
   getWorkspace,
   markAllNotificationsRead,
@@ -361,5 +363,28 @@ describe('createPerson', () => {
       email: 'default-capacity@ghmp.health',
     });
     expect(person.capacity).toBe(4);
+  });
+});
+
+describe('anonymizePerson — the domain-model half of self-service account deletion', () => {
+  it('clears name, email and location but keeps the role and id resolvable', async () => {
+    const person = await createPerson({
+      name: 'Wants To Be Forgotten',
+      role: 'mentee',
+      programmeId: DEMO_PROGRAMME_ID,
+      email: 'forget-me@example.org',
+      location: 'Nairobi',
+    });
+
+    await anonymizePerson(person.id);
+
+    const after = getPerson(person.id);
+    expect(after?.name).toBe('Deleted user');
+    expect(after?.email).toBe(`deleted-${person.id}@ghmp.invalid`);
+    expect(after?.location).toBe('Unknown');
+    // A mentorship the other party is still in must keep resolving this id —
+    // that's the whole reason this anonymizes instead of deleting the row.
+    expect(after?.role).toBe('mentee');
+    expect(after?.id).toBe(person.id);
   });
 });

@@ -2,15 +2,18 @@ import { badRequest, ok, readJson } from '@/lib/api';
 import { guard } from '@/lib/api-auth';
 import { verifyPassword } from '@/lib/auth/crypto';
 import { passwordProblem } from '@/lib/auth/service';
+import { endSession } from '@/lib/auth/session';
 import {
+  deleteUser,
   getSessionRecord,
   getSessionsForUser,
   revokeSession,
+  revokeSessionsForUser,
   setTwoFactor,
   updatePassword,
   type User,
 } from '@/lib/auth/store';
-import { getPerson } from '@/lib/db';
+import { anonymizePerson, getPerson } from '@/lib/db';
 import { withStore } from '@/lib/api-scope';
 
 const publicUser = (user: User) => ({
@@ -100,4 +103,30 @@ export const PATCH = withStore(async (request: Request) => {
       current: s.id === session.id,
     })),
   });
+});
+
+/**
+ * DELETE /api/account — permanent, self-service.
+ *
+ * Requires the current password as confirmation, same bar as changing one.
+ * Removes the login outright and anonymizes the linked profile (see
+ * `anonymizePerson` for why that's anonymize, not delete) rather than
+ * leaving "email us to be removed" as the only option a real person has.
+ */
+export const DELETE = withStore(async (request: Request) => {
+  const auth = await guard();
+  if (!auth.ok) return auth.response;
+
+  const { account } = auth.auth;
+  const body = await readJson<{ password?: string }>(request);
+  if (!body?.password || !verifyPassword(body.password, account.passwordHash)) {
+    return badRequest('Enter your current password to confirm account deletion.');
+  }
+
+  await revokeSessionsForUser(account.id);
+  await anonymizePerson(account.personId);
+  await deleteUser(account.id);
+  await endSession();
+
+  return ok({ deleted: true });
 });

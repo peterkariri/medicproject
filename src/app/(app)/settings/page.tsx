@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { DeleteAccountCard } from '@/components/settings/DeleteAccountCard';
 import { SecurityPanel } from '@/components/settings/SecurityPanel';
 import { Avatar } from '@/components/ui/Avatar';
 import { LinkButton } from '@/components/ui/Button';
@@ -96,6 +97,8 @@ export default async function SettingsPage() {
               Download CV export
             </a>
           </Card>
+
+          <DeleteAccountCard />
         </div>
 
         <SecurityPanel

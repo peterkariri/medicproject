@@ -165,6 +165,24 @@ export function getIdentityFor(role: Role): Person {
   );
 }
 
+/**
+ * Self-service account deletion's other half — see `deleteUser` in
+ * `auth/store.ts` for the login side.
+ *
+ * Anonymizes rather than deletes the `Person` row: mentorships, workspaces
+ * and messages all reference it, and the other half of a real pairing has a
+ * legitimate reason to still see *that they had a mentor/mentee*, just not
+ * who. A hard delete would either cascade into destroying the other party's
+ * own history or leave dangling references, neither of which "the user
+ * asked to be forgotten" requires.
+ */
+export async function anonymizePerson(id: string): Promise<void> {
+  const patch = { name: 'Deleted user', email: `deleted-${id}@ghmp.invalid`, location: 'Unknown' };
+  const person = store.people.find((p) => p.id === id);
+  if (person) Object.assign(person, patch);
+  await persistUpdate(TABLES.people, { id }, patch);
+}
+
 /* -------------------------------------------------------------------------- */
 /* Mentorships                                                                 */
 /* -------------------------------------------------------------------------- */
