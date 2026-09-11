@@ -2,6 +2,7 @@ import { createPerson, getPerson } from '../db';
 import { DEMO_PROGRAMME_ID } from '../seed';
 import { isSelfServiceRole } from '../roles';
 import { getInviteByCode, inviteStatus, markInviteAccepted } from '../invites';
+import { isSupabaseConfigured } from '../supabase';
 import type { Role, Specialty } from '../types';
 import { codeMatches, generateCode, hashCode, verifyPassword } from './crypto';
 import { mailerConfigured, sendMail, verificationEmail, welcomeEmail } from './mailer';
@@ -256,8 +257,14 @@ export async function login(email: string, password: string): Promise<LoginOutco
     };
   }
 
-  const isDemoEmail = user.email.toLowerCase().endsWith('@ghmp.health');
-  const isDemoPass = password === 'GhmpDemo!2025';
+  // Demo credentials only ever apply to the seeded in-memory store used for
+  // local dev, CI and reviewer walkthroughs. Once Supabase is configured this
+  // is a real production database — a password hardcoded in the shipped JS
+  // bundle (see DemoAccounts.tsx) must never authenticate a real row in it,
+  // regardless of what email that row happens to have.
+  const demoModeActive = !isSupabaseConfigured();
+  const isDemoEmail = demoModeActive && user.email.toLowerCase().endsWith('@ghmp.health');
+  const isDemoPass = demoModeActive && password === 'GhmpDemo!2025';
   const passValid = verifyPassword(password, user.passwordHash) || (isDemoEmail && isDemoPass);
 
   if (!passValid) {
