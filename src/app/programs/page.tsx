@@ -40,6 +40,14 @@ const SYP_POINTS = [
   'A 5-month platform to start research groups, projects and interventions of your own',
 ];
 
+const MODULES = [
+  { month: '1', title: 'Getting Started' },
+  { month: '2', title: 'Critical Thinking & Analysis in Global Health' },
+  { month: '3', title: 'Presentation Skills, Leadership & Networking' },
+  { month: '4', title: 'Global Health Challenges' },
+  { month: '5', title: 'Launching Your Career' },
+];
+
 // The real weighted factors the matching engine scores — see MATCH_WEIGHTS
 // in src/lib/matching.ts. Kept in sync with the algorithm on purpose: this
 // page used to list factors (skills/qualifications, personality fit) the
@@ -73,6 +81,27 @@ export default async function ProgramsPage() {
               relationship throughout, not just at the introduction.
             </p>
           </Reveal>
+        </div>
+      </section>
+
+      {/* The five modules */}
+      <section className="border-b border-outline-variant/30 bg-surface-container-low py-14">
+        <div className="mx-auto max-w-content px-gutter md:px-container-margin">
+          <Reveal>
+            <KineticText text="One cycle, five months" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+          </Reveal>
+          <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {MODULES.map((module, index) => (
+              <Reveal key={module.month} delay={index * 60}>
+                <li className="h-full rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5">
+                  <p className="font-display text-[28px] font-bold leading-none text-primary/30">
+                    {module.month.padStart(2, '0')}
+                  </p>
+                  <p className="mt-3 text-label-md font-semibold text-on-surface">{module.title}</p>
+                </li>
+              </Reveal>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -143,8 +172,10 @@ export default async function ProgramsPage() {
                 Join as an SYP
               </h2>
               <p className="mt-4 text-body-md text-on-surface-variant">
-                SYP is our term for mentee — a student or young professional building a global
-                health career, or figuring out where in it to start.
+                SYP is our term for mentee. Working in a hard-to-reach area, particularly in the
+                Global South, with limited access to a mentor? Stuck on a project, or stuck in
+                your career and not sure which direction to take? If any of that sounds familiar,
+                this is who the programme is built for.
               </p>
               <ul className="mt-6 flex flex-col gap-3">
                 {SYP_POINTS.map((point) => (
@@ -177,9 +208,10 @@ export default async function ProgramsPage() {
                     Applications each year
                   </h3>
                   <p className="mt-2 text-label-md text-on-surface-variant">
-                    We receive well over a hundred SYP applications a cycle. Because the programme
-                    runs on a small-group model, be specific — a role and its outcomes tell us more
-                    than a general description of where you volunteered.
+                    966 SYPs applied in 2023; we could only offer 120 places. Because the
+                    programme runs on a small-group model, be specific in your application —
+                    clearly state what you need and how you believe mentorship will help you get
+                    there, rather than a general description of where you&rsquo;ve volunteered.
                   </p>
                 </div>
               </div>

@@ -65,6 +65,11 @@ const PARTNERS: Partner[] = [
     since: 'Since June 2016',
     body: 'A standing collaboration that has included co-authoring a book chapter on graduate global health practicums, published in a 2017 global health education text.',
   },
+  {
+    name: 'Rotary Club of Ryde, Australia',
+    since: 'Funding partner, 2016',
+    body: 'Funded our first online learning platform and programme domain in 2016 — the infrastructure the very first cohorts ran on — and later supported the mentor–mentee networking platform used today.',
+  },
 ];
 
 export default async function PartnershipsPage() {

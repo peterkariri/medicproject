@@ -146,6 +146,27 @@ export default async function WomenMentoringWomenPage() {
         </div>
       </section>
 
+      <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
+        <Reveal>
+          <figure className="mx-auto max-w-3xl rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-8 md:p-10">
+            <Icon name="diversity_3" size={28} className="text-primary/40" />
+            <blockquote className="mt-4 font-display text-[20px] font-medium leading-relaxed text-primary md:text-[24px]">
+              &ldquo;Experienced mentors are essential in empowering young female professionals by
+              offering guidance and support, providing emerging leaders with valuable role models,
+              and granting access to professional growth networks. The WMW program&rsquo;s support
+              of female future leaders in Global Health aligns with WGH&rsquo;s aim for
+              gender-transformative leadership to achieve equal representation of women in
+              leadership and decision-making roles.&rdquo;
+            </blockquote>
+            <figcaption className="mt-5 text-label-md text-on-surface-variant">
+              Ann Bacon
+              <span aria-hidden className="mx-2 text-outline">·</span>
+              Women in Global Health, Finland
+            </figcaption>
+          </figure>
+        </Reveal>
+      </section>
+
       <section className="relative overflow-hidden bg-primary py-16 text-on-primary">
         <PhotoBand photo={PHOTOS.communityCare} overlayClassName="bg-primary/45" />
         <AuroraGlow />

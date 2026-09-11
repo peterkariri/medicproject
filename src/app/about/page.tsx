@@ -45,7 +45,7 @@ const TIMELINE = [
   {
     year: '2015',
     title: 'Founded',
-    body: 'Started in January 2015 as a joint initiative of the Swedish Network for International Health and the Global Health Next Generation Network, to give early-career global health professionals structured access to experienced mentors.',
+    body: 'Started in January 2015 as a joint initiative of the Swedish Network for International Health and the Global Health Next Generation Network, to give early-career global health professionals structured access to experienced mentors. A trial cycle drew 126 applications; the next drew 321, from 65 countries.',
   },
   {
     year: '2016 – 2017',
@@ -53,14 +53,24 @@ const TIMELINE = [
     body: 'Joined the WHO-linked Global Health Workforce Network and became an official member of the UN SDSN Youth network, and began a standing collaboration with the Canadian Society for International Health’s MentorNet.',
   },
   {
+    year: '2018',
+    title: 'Relocated to Denmark',
+    body: 'Re-registered as an independent nonprofit in Copenhagen under Danielle Marie Agnello’s leadership, who paused the annual cycle for a year to rebuild the programme structure, matching process and recruitment around three years of participant feedback.',
+  },
+  {
     year: '2021',
     title: 'Women Mentoring Women',
-    body: 'Launched a dedicated track pairing female students and young professionals with senior women in global health, run alongside the general programme with the same matching approach.',
+    body: 'Launched a dedicated track pairing female students and young professionals with senior women in global health, in partnership with Women in Global Health — Finland, run alongside the general programme with the same matching approach.',
+  },
+  {
+    year: '2023',
+    title: 'Leadership passes to Janet Michel',
+    body: 'The programme received 966 mentee applications for the year — up from 126 at founding — and could offer 120 places. Janet Michel took over as Director, continuing from Danielle Marie Agnello.',
   },
   {
     year: 'Today',
     title: 'A global volunteer team',
-    body: 'Registered as a nonprofit in Copenhagen, Denmark, and run entirely by volunteers spread across the countries the programme itself serves — coordinating a five-month mentoring cycle each year.',
+    body: 'Run entirely by volunteers spread across the countries the programme itself serves, coordinating a five-month mentoring cycle each year — and, in 2026, the subject of a peer-reviewed chapter on digital mentorship in global health education.',
   },
 ];
 
@@ -190,6 +200,23 @@ export default async function AboutPage() {
                   </Reveal>
                 ))}
               </ol>
+
+              <Reveal delay={TIMELINE.length * 80}>
+                <p className="mt-10 max-w-2xl text-label-sm text-on-surface-variant">
+                  Our history, program design and matching approach are documented in{' '}
+                  <em>&ldquo;The Internationalization of Digital Mentorship: The GHMe Story&rdquo;</em>,
+                  a peer-reviewed chapter in{' '}
+                  <a
+                    href="https://doi.org/10.52305/LPDO4307"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-primary hover:underline"
+                  >
+                    Global Education Collaborations
+                  </a>{' '}
+                  (Nova Science Publishers, 2026).
+                </p>
+              </Reveal>
             </div>
 
             <Reveal direction="right" className="hidden lg:block">
@@ -211,7 +238,7 @@ export default async function AboutPage() {
       </section>
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
-        <div className="grid gap-8 md:grid-cols-2">
+        <div className="grid gap-8 md:grid-cols-3">
           <Reveal direction="left" className="h-full">
             <div className="h-full rounded-3xl bg-surface-container-lowest border border-outline-variant/30 p-8">
               <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -219,20 +246,40 @@ export default async function AboutPage() {
               </div>
               <h3 className="font-display text-[22px] font-bold text-primary">Our vision</h3>
               <p className="mt-3 text-body-md leading-relaxed text-on-surface-variant">
-                To make mentoring more visible at the individual, national and global level, and
-                to make access to it equitable rather than incidental.
+                To become the leading platform ensuring the global health workforce of today and
+                tomorrow has access to equitable mentorship and education — harnessing the power
+                of digital technology, research and partnerships.
               </p>
             </div>
           </Reveal>
-          <Reveal direction="right" className="h-full">
+          <Reveal className="h-full">
             <div className="h-full rounded-3xl bg-surface-container-lowest border border-outline-variant/30 p-8">
               <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
                 <Icon name="rocket_launch" size={22} />
               </div>
               <h3 className="font-display text-[22px] font-bold text-primary">Our mission</h3>
               <p className="mt-3 text-body-md leading-relaxed text-on-surface-variant">
-                To create and nurture mutually beneficial mentoring relationships through active
-                facilitation, knowledge exchange and international networking.
+                To equip the global health workforce of today and tomorrow with the knowledge and
+                skills they need to address the global health issues they face in their work,
+                through mutually beneficial SYP–mentor relationships and collaborative
+                partnerships.
+              </p>
+            </div>
+          </Reveal>
+          <Reveal direction="right" className="h-full">
+            <div className="h-full rounded-3xl bg-surface-container-lowest border border-outline-variant/30 p-8">
+              <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Icon name="diversity_3" size={22} />
+              </div>
+              <h3 className="font-display text-[22px] font-bold text-primary">Our philosophy</h3>
+              <p className="mt-3 text-body-md leading-relaxed text-on-surface-variant">
+                Online mentorship increases access to — and engagement between — students and
+                young professionals who otherwise wouldn&rsquo;t have a mentor, giving them an
+                edge to advance their careers and build the connections to tackle the challenges
+                they face themselves. Against a backdrop of workforce brain drain, we believe a
+                digital global health education platform, spanning nursing, midwifery, medicine
+                and allied professions, is a tool that can help produce more nurses, midwives and
+                doctors worldwide.
               </p>
             </div>
           </Reveal>
