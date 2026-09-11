@@ -99,9 +99,13 @@ export function SiteFooter() {
       </div>
 
       <div className="border-t border-on-primary/20">
-        <div className="mx-auto flex max-w-content flex-col justify-between gap-2 px-gutter py-5 text-label-sm opacity-70 md:flex-row md:px-container-margin">
+        <div className="mx-auto flex max-w-content flex-col justify-between gap-3 px-gutter py-5 text-label-sm opacity-70 md:flex-row md:items-center md:px-container-margin">
           <p>© {new Date().getFullYear()} Global Health Mentorship Platform.</p>
-          <p>Two-factor authentication on every account.</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <Link href="/privacy" className="hover:opacity-100">Privacy policy</Link>
+            <Link href="/terms" className="hover:opacity-100">Terms of service</Link>
+            <p>Two-factor authentication on every account.</p>
+          </div>
         </div>
       </div>
     </footer>
