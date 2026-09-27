@@ -2,7 +2,7 @@
   "name": "ghmp-career-intelligence",
   "version": "1.0.0",
   "private": true,
-  "description": "Global Health Mentorship Platform — Career Intelligence",
+  "description": "Global Health Mentorship Platform \u2014 Career Intelligence",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -14,24 +14,25 @@
     "db:seed": "tsx scripts/seed-supabase.ts",
     "db:reset": "tsx scripts/seed-supabase.ts --reset",
     "db:check": "tsx scripts/check-schema.ts",
-    "audit:fairness": "tsx scripts/fairness-report.ts"
+    "audit:fairness": "tsx scripts/fairness-report.ts",
+    "db:admin": "tsx scripts/create-admin.ts"
   },
   "overrides": {
     "postcss": "8.5.25",
-    "sharp": "0.35.3"
+    "sharp": "0.35.5"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
     "csv-parse": "^5.6.0",
     "next": "15.5.22",
-    "nodemailer": "^6.9.14",
+    "nodemailer": "^9.1.1",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "read-excel-file": "^9.3.10"
   },
   "devDependencies": {
     "@types/node": "20.14.10",
-    "@types/nodemailer": "^6.4.15",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "18.3.3",
     "@types/react-dom": "18.3.0",
     "autoprefixer": "10.4.19",
