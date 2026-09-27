@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-const GROUPS: { title: string; members: TeamMember[] }[] = [
+const GROUPS: { title: string; members: TeamMember[]; note?: string }[] = [
   {
     title: 'Directors',
     members: [
@@ -74,19 +74,13 @@ const GROUPS: { title: string; members: TeamMember[] }[] = [
   },
   {
     title: 'Programme evaluation',
-    members: [
-      { name: 'Pamela R. Chacón Uscamaita', role: 'Program Evaluator', country: 'United States', linkedin: 'https://www.linkedin.com/in/pamela-chacon-uscamaita/' },
-      { name: 'Priyanka Gudsoorkar', role: 'Program Evaluator', country: 'United States', linkedin: 'https://www.linkedin.com/in/priyankagudsoorkar/' },
-      { name: 'Esther González Hernando', role: 'Program Evaluator', country: 'United Kingdom', linkedin: 'https://www.linkedin.com/in/esther-gonz%C3%A1lez-hernando-77aa2015b/' },
-      { name: 'Ruth Wilkie', role: 'Program Evaluator', country: 'United Kingdom' },
-    ],
+    members: [],
+    note: 'Content coming soon.',
   },
   {
     title: 'Research & content',
-    members: [
-      { name: 'Tolu Bakare', role: 'Researcher', country: 'Nigeria', linkedin: 'https://www.linkedin.com/in/tolu-bakare/' },
-      { name: 'Amal Abdulrahman', role: 'Lead Content Writer', country: '' },
-    ],
+    members: [],
+    note: 'Content coming soon.',
   },
 ];
 
@@ -121,13 +115,24 @@ export default async function TeamPage() {
               <Reveal delay={groupIndex * 60}>
                 <h2 className="font-display text-[22px] font-bold text-primary">{group.title}</h2>
               </Reveal>
-              <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {group.members.map((member, index) => (
-                  <Reveal key={member.name} delay={groupIndex * 60 + index * 60} className="h-full">
-                    <TeamMemberCard member={member} />
-                  </Reveal>
-                ))}
-              </ul>
+              {group.members.length > 0 ? (
+                <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                  {group.members.map((member, index) => (
+                    <Reveal key={member.name} delay={groupIndex * 60 + index * 60} className="h-full">
+                      <TeamMemberCard member={member} />
+                    </Reveal>
+                  ))}
+                </ul>
+              ) : (
+                /* A group between line-ups. Rendered as a deliberate placeholder
+                   rather than an empty grid, so the heading does not read as a
+                   rendering fault. */
+                <Reveal delay={groupIndex * 60 + 60}>
+                  <p className="mt-6 rounded-3xl border border-dashed border-outline-variant/50 px-7 py-10 text-center text-body-md text-on-surface-variant">
+                    {group.note ?? 'Content coming soon.'}
+                  </p>
+                </Reveal>
+              )}
             </div>
           ))}
         </div>
