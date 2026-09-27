@@ -57,11 +57,20 @@ create table people (
   email               text not null,
   capacity            integer,
   "impactScore"       integer,
-  "mentorshipHoursYtd" integer
+  "mentorshipHoursYtd" integer,
+  -- Tenant assignment. No foreign key: programmes is a structural concept in
+  -- the app, not a table. Added by migration 20260813120000.
+  "programmeId"       text,
+  -- Coordinator triage and application tracking (migration 20260827120000).
+  "assignedCoordinatorId" text references people(id) on delete set null,
+  "appliedAt"         timestamptz
 );
 
 create index people_role_idx on people(role);
 create index people_institution_idx on people("institutionId");
+create index people_programme_idx on people("programmeId");
+create index people_assigned_coordinator_idx on people("assignedCoordinatorId");
+create index people_applied_at_idx on people("appliedAt");
 
 /* -------------------------------------------------------------------------- */
 /* Mentorships and everything hanging off them                                */
@@ -83,12 +92,15 @@ create table mentorships (
   "missedMeetings"    integer not null default 0,
   flags              text[] not null default '{}',
   "clinicalHealth"    integer not null default 0,
-  "researchProgress"  integer not null default 0
+  "researchProgress"  integer not null default 0,
+  -- Tenant assignment, mirroring people."programmeId" (migration 20260820120000).
+  "programmeId"       text
 );
 
 create index mentorships_mentor_idx on mentorships("mentorId");
 create index mentorships_mentee_idx on mentorships("menteeId");
 create index mentorships_status_idx on mentorships(status);
+create index mentorships_programme_idx on mentorships("programmeId");
 
 create table meetings (
   id             text primary key,
@@ -432,6 +444,47 @@ create index invites_email_idx on invites(lower(email));
 
 -- No policies are created, so RLS denies everything to the anon and
 -- authenticated keys. The service-role key used by the server bypasses RLS.
+-- ---------------------------------------------------------------------------
+-- AI coach / copilot event log (migration 20260815120000).
+--
+-- The sensitive text fields are written as an encrypted blob into `metadata`
+-- rather than into the question/response/suggestion columns; those columns
+-- remain for older rows and for deployments with no encryption key, where the
+-- app drops the text instead of storing it in the clear.
+-- ---------------------------------------------------------------------------
+
+create table copilot_interactions (
+  id           text primary key,
+  "userId"     text references users(id) on delete set null,
+  type         text not null,
+  path         text,
+  question     text,
+  response     text,
+  suggestion   text,
+  metadata     jsonb,
+  "createdAt"  timestamptz not null default now()
+);
+
+create index copilot_interactions_user_idx on copilot_interactions("userId");
+create index copilot_interactions_path_idx on copilot_interactions(path);
+
+-- ---------------------------------------------------------------------------
+-- Indexes backing every ordered, row-capped read (migration 20260810120000).
+-- Each collection in db.ts has an explicit `limit` with an ORDER BY; without
+-- these the cap still bounds the payload but Postgres sorts the whole table
+-- to find the top rows.
+-- ---------------------------------------------------------------------------
+
+create index notifications_created_idx    on notifications ("createdAt" desc);
+create index interventions_created_idx    on interventions ("createdAt" desc);
+create index approved_matches_created_idx on approved_matches ("createdAt" desc);
+create index campaigns_created_idx        on campaigns ("createdAt" desc);
+create index tickets_created_idx          on tickets ("createdAt" desc);
+create index calls_started_idx            on calls ("startedAt" desc);
+create index tickets_person_idx           on tickets ("personId");
+create index sessions_expires_idx         on sessions ("expiresAt");
+create index archive_entries_closed_idx   on archive_entries ("closedAt" desc);
+
 alter table institutions        enable row level security;
 alter table people              enable row level security;
 alter table mentorships         enable row level security;
@@ -460,5 +513,7 @@ alter table users               enable row level security;
 alter table sessions            enable row level security;
 alter table challenges          enable row level security;
 alter table invites             enable row level security;
+alter table matching_policies   enable row level security;
+alter table copilot_interactions enable row level security;
 
 commit;
