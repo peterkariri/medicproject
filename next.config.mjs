@@ -74,8 +74,17 @@ const nextConfig = {
         // produces a hydration mismatch that only shows up on the deployed
         // edge and never locally, where there is no cache layer at all.
         // Excludes the fingerprinted, genuinely-immutable build output.
-        source: '/((?!_next/static|_next/image).*)',
+        source: '/((?!_next/static|_next/image|images/).*)',
         headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
+      },
+      {
+        // Static marketing imagery from `public/images`. This previously came
+        // from netlify.toml, which Vercel does not read — without it the
+        // catch-all above would apply `no-store` and re-fetch every photo on
+        // every page view. Kept here rather than in a host config file so it
+        // survives the next change of host.
+        source: '/images/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }],
       },
     ];
   },
