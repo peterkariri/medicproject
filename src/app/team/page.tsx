@@ -119,7 +119,7 @@ export default async function TeamPage() {
                 <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                   {group.members.map((member, index) => (
                     <Reveal key={member.name} delay={groupIndex * 60 + index * 60} className="h-full">
-                      <TeamMemberCard member={member} />
+                      <TeamMemberCard member={member} index={index} />
                     </Reveal>
                   ))}
                 </ul>

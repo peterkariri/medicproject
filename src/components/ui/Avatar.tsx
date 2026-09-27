@@ -34,6 +34,7 @@ const SIZES = {
   lg: 'w-12 h-12 text-[15px]',
   xl: 'w-16 h-16 text-[20px]',
   '2xl': 'w-20 h-20 text-[26px]',
+  '3xl': 'w-24 h-24 text-[30px]',
 } as const;
 
 export interface AvatarProps {
@@ -42,14 +43,31 @@ export interface AvatarProps {
   size?: keyof typeof SIZES;
   className?: string;
   ring?: boolean;
+  /**
+   * Corner shape, as a `rounded-*` utility. Defaults to a circle.
+   *
+   * It is a prop rather than something callers pass through `className`
+   * because `cn` is a plain joiner, not tailwind-merge — two competing
+   * `rounded-*` classes would both be emitted and the winner would depend on
+   * their order in the generated stylesheet.
+   */
+  shape?: string;
 }
 
-export function Avatar({ name, id, size = 'md', className, ring }: AvatarProps) {
+export function Avatar({
+  name,
+  id,
+  size = 'md',
+  className,
+  ring,
+  shape = 'rounded-full',
+}: AvatarProps) {
   const tone = toneFor(id ?? name);
   return (
     <span
       className={cn(
-        'inline-flex select-none items-center justify-center rounded-full font-semibold tracking-tight',
+        'inline-flex select-none items-center justify-center font-semibold tracking-tight',
+        shape,
         SIZES[size],
         ring && 'ring-2 ring-surface',
         className,
