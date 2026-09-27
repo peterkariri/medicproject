@@ -23,16 +23,11 @@ const GROUPS: { title: string; members: TeamMember[] }[] = [
     title: 'Directors',
     members: [
       { name: 'Janet Michel', role: 'Director', country: 'Switzerland', linkedin: 'https://www.linkedin.com/in/janet-michel-28531892/' },
-      { name: 'Margaret Zou', role: 'Co-Director', country: 'Canada', linkedin: 'https://www.linkedin.com/in/margaretzou/' },
     ],
   },
   {
     title: 'Programme facilitation',
     members: [
-      { name: 'Kevin Antunes Lopes', role: 'Lead Program Facilitator', country: 'Switzerland', linkedin: 'https://www.linkedin.com/in/kevin-antunes-lopes/' },
-      { name: 'Mackenna Schwarz', role: 'Program Facilitator', country: 'Denmark', linkedin: 'https://www.linkedin.com/in/mackenna-schwarz-7a2714137/' },
-      { name: 'Sher Khan', role: 'Program Facilitator', country: 'Canada', linkedin: 'https://www.linkedin.com/in/sher-khan-19182114a/' },
-      { name: 'Kathleen Mae Nebre', role: 'Women Mentoring Women Campaign Lead', country: 'Canada', linkedin: 'https://www.linkedin.com/in/kathleen-mae-nebre-a461a218a/' },
       {
         name: 'Francis C. Oraeki',
         role: 'Team Lead, General Programme Facilitator',
