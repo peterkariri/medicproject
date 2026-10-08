@@ -25,7 +25,13 @@ import {
   revokeSessionsForUser,
   setViewAs,
 } from '@/lib/auth/store';
-import { passwordProblem, register } from '@/lib/auth/service';
+import {
+  applyForAccount,
+  approveApplication,
+  passwordProblem,
+  rejectApplication,
+} from '@/lib/auth/service';
+import { getPendingApplicationByEmail } from '@/lib/applications';
 import { __resetStore } from '@/lib/db';
 import { isSelfServiceRole } from '@/lib/roles';
 
@@ -244,44 +250,140 @@ describe('authorization policy', () => {
   });
 });
 
-describe('self-service sign-up is fully disabled — no role grants a working login', () => {
-  // `isRole()` alone only confirms the string is *a* role — it does not
-  // confirm it is one a caller may grant themselves. A raw POST to
-  // /api/auth/signup with role: "admin" used to pass that check and create
-  // a full platform-admin account with no vetting, since nothing downstream
-  // re-checked it. This is a live production system: every account, mentee
-  // included, is now created by an admin — either directly or by importing
-  // an application roster and letting the recipient claim their own invite.
-  // `register()` is the last line of defense: even a caller that bypasses
-  // the route's own check (or a future caller that forgets to add it)
-  // cannot create an account through this entry point at all.
-  it('rejects every role — admin, institution, and the roles the old sign-up form offered', async () => {
-    for (const role of ['admin', 'institution', 'mentee', 'mentor', 'coordinator'] as const) {
-      const result = await register({
-        name: 'Attempted Signup',
-        email: `escalate-${role}@example.org`,
+describe('self-service signup — an application, never a login', () => {
+  // The contract this replaced was "no anonymous path to an account at all".
+  // It is now "no anonymous path to an *account*" — a signup writes an
+  // Application and nothing else, and only an admin approving it creates a
+  // User. The distinction these tests exist to protect is that a caller who
+  // reaches `applyForAccount` directly, bypassing the route, still cannot end
+  // up with a login.
+
+  it('records an application for a self-service role and creates no user', async () => {
+    const email = 'applicant-mentee@example.org';
+    const result = await applyForAccount({
+      name: 'Hopeful Mentee',
+      email,
+      password: 'CorrectHorse42!!',
+      role: 'mentee',
+      institutionName: 'Example Medical School',
+    });
+
+    expect(result.ok).toBe(true);
+    // The whole point: approved or not, signup alone never yields an account.
+    expect(await getUserByEmail(email)).toBeFalsy();
+    const pending = await getPendingApplicationByEmail(email);
+    expect(pending?.requestedRole).toBe('mentee');
+    expect(pending?.status).toBe('pending');
+  });
+
+  it('refuses the roles nobody may request for themselves', async () => {
+    for (const role of ['admin', 'institution', 'coordinator'] as const) {
+      const email = `escalate-${role}@example.org`;
+      const result = await applyForAccount({
+        name: 'Attempted Escalation',
+        email,
         password: 'CorrectHorse42!!',
         role,
+        institutionName: 'Example Hospital',
       });
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error).toBe('Choose a valid role.');
-      expect(await getUserByEmail(`escalate-${role}@example.org`)).toBeFalsy();
+      expect(await getUserByEmail(email)).toBeFalsy();
+      expect(await getPendingApplicationByEmail(email)).toBeNull();
     }
   });
 
   it('rejects a role string that is not a role at all', async () => {
-    const result = await register({
-      name: 'Nonsense Role',
-      email: 'nonsense-role@example.org',
+    const result = await applyForAccount({
+      name: 'Attempted Signup',
+      email: 'bogus-role@example.org',
       password: 'CorrectHorse42!!',
-      role: 'superuser' as any,
+      role: 'superuser' as never,
+      institutionName: 'Example Hospital',
     });
     expect(result.ok).toBe(false);
   });
 
-  it('isSelfServiceRole rejects every role — self-service sign-up has no offering left', () => {
-    expect(isSelfServiceRole('mentee')).toBe(false);
-    expect(isSelfServiceRole('mentor')).toBe(false);
+  it('refuses a second open application for the same address', async () => {
+    const email = 'duplicate@example.org';
+    const first = await applyForAccount({
+      name: 'First Try', email, password: 'CorrectHorse42!!',
+      role: 'mentor', institutionName: 'Example Hospital',
+    });
+    expect(first.ok).toBe(true);
+
+    const second = await applyForAccount({
+      name: 'Second Try', email, password: 'CorrectHorse42!!',
+      role: 'mentor', institutionName: 'Example Hospital',
+    });
+    expect(second.ok).toBe(false);
+  });
+
+  it('approval creates the account, and the signup password works immediately', async () => {
+    const email = 'approve-me@example.org';
+    const password = 'CorrectHorse42!!';
+    const applied = await applyForAccount({
+      name: 'Approved Mentor', email, password,
+      role: 'mentor', institutionName: 'Example Hospital',
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) return;
+
+    const approved = await approveApplication(applied.applicationId, { id: 'usr_admin' });
+    expect(approved.ok).toBe(true);
+
+    const user = await getUserByEmail(email);
+    expect(user).toBeTruthy();
+    // Admin approval is the trust gate, so the account is usable with no
+    // emailed code — which is what lets this flow run without SMTP.
+    expect(user?.status).toBe('active');
+    expect(user?.emailVerified).toBe(true);
+    expect(user?.twoFactorEnabled).toBe(false);
+
+    // `login()` itself cannot run here — it issues a session, which needs
+    // Next's request scope. What matters is that the hash captured at signup
+    // is the one on the account, so the password the applicant already chose
+    // is the password that works.
+    expect(verifyPassword(password, user!.passwordHash)).toBe(true);
+    expect(verifyPassword('not-the-password', user!.passwordHash)).toBe(false);
+  });
+
+  it('refuses to grant admin even when an approver asks for it', async () => {
+    const email = 'sneaky@example.org';
+    const applied = await applyForAccount({
+      name: 'Sneaky Applicant', email, password: 'CorrectHorse42!!',
+      role: 'mentee', institutionName: 'Example Hospital',
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) return;
+
+    const result = await approveApplication(applied.applicationId, { id: 'usr_admin' }, { role: 'admin' });
+    expect(result.ok).toBe(false);
+    expect(await getUserByEmail(email)).toBeFalsy();
+  });
+
+  it('rejection closes the application and creates nothing', async () => {
+    const email = 'reject-me@example.org';
+    const applied = await applyForAccount({
+      name: 'Rejected Applicant', email, password: 'CorrectHorse42!!',
+      role: 'mentee', institutionName: 'Example Hospital',
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) return;
+
+    const rejected = await rejectApplication(applied.applicationId, { id: 'usr_admin' }, 'Not this cohort.');
+    expect(rejected.ok).toBe(true);
+    expect(await getUserByEmail(email)).toBeFalsy();
+    expect(await getPendingApplicationByEmail(email)).toBeNull();
+
+    // A decision is final — the same application cannot be approved afterwards.
+    const second = await approveApplication(applied.applicationId, { id: 'usr_admin' });
+    expect(second.ok).toBe(false);
+  });
+
+  it('isSelfServiceRole offers mentee and mentor, and nothing else', () => {
+    expect(isSelfServiceRole('mentee')).toBe(true);
+    expect(isSelfServiceRole('mentor')).toBe(true);
     expect(isSelfServiceRole('coordinator')).toBe(false);
     expect(isSelfServiceRole('institution')).toBe(false);
     expect(isSelfServiceRole('admin')).toBe(false);

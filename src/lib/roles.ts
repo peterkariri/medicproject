@@ -16,17 +16,23 @@ export function isRole(value: unknown): value is Role {
 }
 
 /**
- * Roles a caller may grant *themselves* through public sign-up.
+ * Roles someone may *request* for themselves through the public signup form.
  *
- * Empty on purpose: this is a live production system, and every account —
- * every role, mentee included — is created by an admin, either directly or
- * by importing an application roster and letting the recipient claim their
- * own invite (see `/api/invites`). There is no anonymous path to a working
- * login. `isRole()` alone only confirms a string is *a* role; it does not
- * confirm it is one a caller is allowed to become, which is what this list
- * (and `isSelfServiceRole`) actually gates.
+ * Requesting is not granting. A signup writes an `Application`, never a
+ * `User` — an admin reviews it and decides, and approval is what creates the
+ * account (see `applyForAccount` / `approveApplication` in `auth/service.ts`).
+ * So this list controls what the public form is allowed to offer, not what
+ * anyone ends up with.
+ *
+ * Coordinator and institution stay off it: they are staff positions, filled by
+ * invite from someone who already holds one. `admin` is never requestable by
+ * any route, so a careless approval cannot hand out the platform.
+ *
+ * `isRole()` alone only confirms a string is *a* role; it does not confirm it
+ * is one a caller may ask to become, which is what this list (and
+ * `isSelfServiceRole`) actually gates.
  */
-export const SELF_SERVICE_ROLES: Role[] = [];
+export const SELF_SERVICE_ROLES: Role[] = ['mentee', 'mentor'];
 
 export function isSelfServiceRole(value: unknown): value is Role {
   return isRole(value) && (SELF_SERVICE_ROLES as string[]).includes(value);

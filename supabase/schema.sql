@@ -485,6 +485,40 @@ create index tickets_person_idx           on tickets ("personId");
 create index sessions_expires_idx         on sessions ("expiresAt");
 create index archive_entries_closed_idx   on archive_entries ("closedAt" desc);
 
+-- ---------------------------------------------------------------------------
+-- Account applications (migration 20261008120000).
+--
+-- Someone asking for an account, before an admin has decided. Kept out of
+-- `people`/`users` so a rejected application never touches domain data, and so
+-- signup does not have to invent an institution row to satisfy
+-- people."institutionId". Approval creates the person and the user together.
+-- ---------------------------------------------------------------------------
+
+create table applications (
+  id                text primary key,
+  "programmeId"     text not null,
+  name              text not null,
+  email             text not null,
+  "requestedRole"   text not null check ("requestedRole" in ('mentor', 'mentee')),
+  "institutionName" text not null,
+  specialty         text not null,
+  stage             text not null,
+  location          text not null,
+  motivation        text,
+  "passwordHash"    text not null,
+  status            text not null check (status in ('pending', 'approved', 'rejected')),
+  "createdAt"       timestamptz not null,
+  "reviewedAt"      timestamptz,
+  "reviewedBy"      text references users(id) on delete set null,
+  "reviewNote"      text,
+  "createdUserId"   text references users(id) on delete set null
+);
+
+create unique index applications_pending_email_idx
+  on applications (lower(email)) where status = 'pending';
+create index applications_status_idx on applications (status, "createdAt" desc);
+create index applications_email_idx on applications (lower(email));
+
 alter table institutions        enable row level security;
 alter table people              enable row level security;
 alter table mentorships         enable row level security;
@@ -515,5 +549,6 @@ alter table challenges          enable row level security;
 alter table invites             enable row level security;
 alter table matching_policies   enable row level security;
 alter table copilot_interactions enable row level security;
+alter table applications        enable row level security;
 
 commit;

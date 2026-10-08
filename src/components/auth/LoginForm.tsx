@@ -165,9 +165,9 @@ export function LoginForm({ next, demoEmail }: { next?: string; demoEmail?: stri
       </Button>
 
       <p className="text-center text-label-md text-on-surface-variant">
-        Accounts are created by your programme admin.{' '}
-        <Link href="/contact" className="font-semibold text-primary hover:underline">
-          Want to apply?
+        Don&apos;t have an account yet?{' '}
+        <Link href="/signup" className="font-semibold text-primary hover:underline">
+          Apply to join
         </Link>
       </p>
 

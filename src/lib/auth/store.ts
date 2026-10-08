@@ -164,18 +164,41 @@ export async function createUser(input: {
   name: string;
   role: Role;
   personId: string;
-  password: string;
+  /** Plaintext, hashed here. Supply this or `passwordHash`, not both. */
+  password?: string;
+  /**
+   * An already-hashed password, for an approved application that captured it
+   * at signup. The plaintext is never held anywhere, so it cannot be re-hashed
+   * at approval time.
+   */
+  passwordHash?: string;
+  /**
+   * Set when a human has already vetted this account — an admin approving an
+   * application. Approval is the trust gate that the emailed code provides
+   * everywhere else, so the account starts usable and 2FA starts off, which is
+   * what lets the whole flow run with no SMTP configured.
+   *
+   * Once mail is configured, new accounts should get 2FA on by default again
+   * and this should mean "skip email verification" only.
+   */
+  preVerified?: boolean;
 }): Promise<User> {
+  const passwordHash =
+    input.passwordHash ?? (input.password !== undefined ? hashPassword(input.password) : null);
+  if (!passwordHash) {
+    throw new Error('createUser requires either `password` or `passwordHash`.');
+  }
+
   const user: User = {
     id: randomId('usr'),
     email: normalise(input.email),
     name: input.name.trim(),
     role: input.role,
     personId: input.personId,
-    passwordHash: hashPassword(input.password),
-    status: 'pending-verification',
-    twoFactorEnabled: true,
-    emailVerified: false,
+    passwordHash,
+    status: input.preVerified ? 'active' : 'pending-verification',
+    twoFactorEnabled: !input.preVerified,
+    emailVerified: Boolean(input.preVerified),
     createdAt: new Date().toISOString(),
     lastLoginAt: null,
     failedLogins: 0,

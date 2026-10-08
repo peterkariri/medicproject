@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/session';
 import { AddPersonForm } from '@/components/admin/AddPersonForm';
+import { ApplicationQueue } from '@/components/admin/ApplicationQueue';
 import { InsightCard } from '@/components/dashboard/InsightCard';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { AreaChart, Sparkline } from '@/components/ui/Charts';
@@ -8,6 +9,7 @@ import { Chip } from '@/components/ui/Chip';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatTile } from '@/components/ui/StatTile';
 import { analytics, getInsights, getInstitutions, programmeSnapshot, ALL_PROGRAMMES } from '@/lib/db';
+import { listApplications } from '@/lib/applications';
 import { compactNumber } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'System Health' };
@@ -19,6 +21,10 @@ export default async function AdminPage() {
   const snapshot = programmeSnapshot(ALL_PROGRAMMES);
   const institutions = getInstitutions();
   const insight = getInsights('admin')[0];
+  // The password hash stays server-side — the queue has no use for it.
+  const applications = (await listApplications('pending')).map(
+    ({ passwordHash: _ignored, programmeId: _p, status: _s, reviewedAt: _ra, reviewedBy: _rb, reviewNote: _rn, createdUserId: _cu, ...row }) => row,
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -70,6 +76,22 @@ export default async function AdminPage() {
           caption={`${stats.messagesExchanged.toLocaleString()} messages exchanged`}
         />
       </div>
+
+      <Card>
+        <CardHeader
+          size="sm"
+          icon="group"
+          title="Account applications"
+          subtitle={
+            applications.length === 1
+              ? '1 person is waiting on a decision'
+              : `${applications.length} people are waiting on a decision`
+          }
+        />
+        <div className="mt-4">
+          <ApplicationQueue rows={applications} />
+        </div>
+      </Card>
 
       {insight && <InsightCard insight={insight} />}
 

@@ -23,6 +23,7 @@ import type {
   Person,
   Programme,
   Invite,
+  Application,
   Publication,
   ResearchProject,
   SupportArticle,
@@ -59,6 +60,7 @@ export interface Store {
   /** Tenants. Every person and mentorship belongs to exactly one. */
   programmes: Programme[];
   invites: Invite[];
+  applications: Application[];
   people: Person[];
   mentorships: Mentorship[];
   meetings: Meeting[];
@@ -89,6 +91,7 @@ export function createStore(): Store {
   return {
     programmes: [...seed.programmes, wmwProgramme],
     invites: [],
+    applications: [],
     people: [...seed.people, ...seed.generatedPeople, ...wmwPeople],
     mentorships: [...seed.mentorships, ...seed.generatedMentorships, ...wmwMentorships],
     meetings: [...seed.meetings],
@@ -146,6 +149,7 @@ function emptyStore(): Store {
   return {
     programmes: [...seed.programmes, wmwProgramme],
     invites: [],
+    applications: [],
     people: [],
     mentorships: [],
     meetings: [],

@@ -52,6 +52,49 @@ export type InviteRole = Extract<Role, 'mentor' | 'mentee' | 'coordinator'>;
  * lets `personId` log in. Invites are single-use and bound to one address,
  * so a forwarded link cannot be claimed by somebody else.
  */
+/** A role someone may request for themselves through the public signup form. */
+export type ApplicationRole = 'mentor' | 'mentee';
+
+export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
+
+/**
+ * Someone asking for an account, before an admin has decided.
+ *
+ * Kept apart from `Person` and `User` on purpose: a rejected application must
+ * never reach the roster, the statistics or the matching pool, and signup
+ * cannot be made to invent an `institutions` row to satisfy the NOT NULL
+ * foreign key on `people."institutionId"`. Approval is what creates both
+ * records, together.
+ */
+export interface Application {
+  id: string;
+  programmeId: string;
+  name: string;
+  /** Lower-cased at creation. */
+  email: string;
+  requestedRole: ApplicationRole;
+  /** Free text — the applicant cannot know an `institutions` row id. */
+  institutionName: string;
+  specialty: string;
+  stage: string;
+  location: string;
+  motivation: string | null;
+  /**
+   * scrypt, same format as `User.passwordHash`. Carried here so approval makes
+   * the account usable immediately with the credentials already chosen, with
+   * no emailed step — admin approval is the trust gate in this flow.
+   */
+  passwordHash: string;
+  status: ApplicationStatus;
+  createdAt: string;
+  reviewedAt: string | null;
+  /** The admin user id that approved or rejected. */
+  reviewedBy: string | null;
+  reviewNote: string | null;
+  /** The User id created on approval. */
+  createdUserId: string | null;
+}
+
 export interface Invite {
   id: string;
   programmeId: string;
