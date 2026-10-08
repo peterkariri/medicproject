@@ -1,16 +1,17 @@
-import type { Metadata } from 'next';
-import { ApplyForm } from '@/components/auth/ApplyForm';
-
-export const metadata: Metadata = { title: 'Apply to join' };
+import { redirect } from 'next/navigation';
 
 /**
- * Public application form.
+ * There is no public signup form.
  *
- * This route previously redirected to /contact, back when the only way to an
- * account was an admin-issued invite. It now takes applications — but it still
- * cannot produce a login on its own: submitting records an `Application`, and
- * an admin approving it is what creates the account.
+ * Mentors and mentees apply through the call for applications — a Google Form
+ * published each intake (30 September for mentors, 31 October for mentees in
+ * the 2026–27 cycle). The responses are imported here, reviewed against the
+ * selection criteria, and the people who meet them are emailed a link to set
+ * a password and sign in.
+ *
+ * The route stays rather than 404ing, because the old marketing site's
+ * "Create account" links may still be cached by a browser or a search index.
  */
 export default function SignupPage() {
-  return <ApplyForm />;
+  redirect('/contact');
 }

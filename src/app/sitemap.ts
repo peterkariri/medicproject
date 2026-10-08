@@ -29,7 +29,6 @@ const PUBLIC_PATHS: { path: string; priority: number }[] = [
   { path: '/team', priority: 0.6 },
   { path: '/partnerships', priority: 0.6 },
   { path: '/faq', priority: 0.6 },
-  { path: '/signup', priority: 0.6 },
   { path: '/privacy', priority: 0.3 },
   { path: '/terms', priority: 0.3 },
 ];

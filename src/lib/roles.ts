@@ -18,11 +18,12 @@ export function isRole(value: unknown): value is Role {
 /**
  * Roles someone may *request* for themselves through the public signup form.
  *
- * Requesting is not granting. A signup writes an `Application`, never a
- * `User` — an admin reviews it and decides, and approval is what creates the
- * account (see `applyForAccount` / `approveApplication` in `auth/service.ts`).
- * So this list controls what the public form is allowed to offer, not what
- * anyone ends up with.
+ * There is no public signup form: applications arrive through the call for
+ * applications and are imported by an admin. This list is what stops a row in
+ * an imported spreadsheet — or any future caller of `applyForAccount` —
+ * asking to be something it should not. Requesting is not granting either
+ * way: an application is reviewed, and `approveApplication` is what creates
+ * the account.
  *
  * Coordinator and institution stay off it: they are staff positions, filled by
  * invite from someone who already holds one. `admin` is never requestable by

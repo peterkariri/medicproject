@@ -165,9 +165,9 @@ export function LoginForm({ next, demoEmail }: { next?: string; demoEmail?: stri
       </Button>
 
       <p className="text-center text-label-md text-on-surface-variant">
-        Don&apos;t have an account yet?{' '}
-        <Link href="/signup" className="font-semibold text-primary hover:underline">
-          Apply to join
+        Accounts come from the call for applications.{' '}
+        <Link href="/contact" className="font-semibold text-primary hover:underline">
+          How to apply
         </Link>
       </p>
 
