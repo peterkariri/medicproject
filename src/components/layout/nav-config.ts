@@ -9,6 +9,12 @@ export interface NavItem {
   icon: IconName;
   /** Additional path prefixes that should mark this item active. */
   match?: string[];
+  /**
+   * Paths that mark this item active only on an exact hit, never as a
+   * prefix. `/admin` needs this: `/admin/blog` is its own nav item, and a
+   * prefix match would light up Dashboard on top of it.
+   */
+  exact?: string[];
 }
 
 /**
@@ -29,7 +35,10 @@ export function primaryNav(role: Role): NavItem[] {
     shortLabel: 'Dashboard',
     href: ROLE_HOME[role],
     icon: 'dashboard',
-    match: ['/dashboard', '/coordinator', '/institution', '/admin', '/interventions'],
+    // '/admin' exactly, not as a prefix: /admin/blog is its own nav item and
+    // must not light up Dashboard instead.
+    match: ['/dashboard', '/coordinator', '/institution', '/interventions'],
+    exact: ['/admin'],
   };
 
   const shared: NavItem[] = [
@@ -48,7 +57,19 @@ export function primaryNav(role: Role): NavItem[] {
     icon: 'diversity_3',
   };
 
-  return [dashboard, matchingEngine, ...shared];
+  if (role !== 'admin') return [dashboard, matchingEngine, ...shared];
+
+  // Authoring the public blog is an admin job, so the link only exists for
+  // them — the route is guarded server-side in `admin/blog/page.tsx`
+  // regardless; this only controls whether it is shown.
+  const blog: NavItem = {
+    label: 'Blog',
+    shortLabel: 'Blog',
+    href: '/admin/blog',
+    icon: 'edit',
+  };
+
+  return [dashboard, matchingEngine, ...shared, blog];
 }
 
 export const secondaryNav: NavItem[] = [
@@ -64,6 +85,7 @@ export function mobileNav(role: Role): NavItem[] {
 }
 
 export function isActive(item: NavItem, pathname: string): boolean {
+  if (item.exact?.includes(pathname)) return true;
   const candidates = item.match ?? [item.href];
   return candidates.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }

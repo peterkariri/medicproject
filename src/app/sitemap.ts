@@ -1,6 +1,22 @@
 import type { MetadataRoute } from 'next';
+import { listPosts } from '@/lib/posts';
 
-const SITE_URL = 'https://globalhealthworld.netlify.app';
+/**
+ * The canonical origin.
+ *
+ * Read from the environment because this moved host once already — the
+ * hard-coded Netlify URL it used to carry now points at a site that no longer
+ * exists, which is worse than no sitemap: it hands search engines a list of
+ * dead links. Vercel sets VERCEL_PROJECT_PRODUCTION_URL on every deployment;
+ * SITE_URL overrides it once a custom domain is in place.
+ */
+function siteUrl(): string {
+  const explicit = process.env.SITE_URL?.trim();
+  if (explicit) return explicit.replace(/\/$/, '');
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercel) return `https://${vercel}`;
+  return 'https://www.ghmentorships.org';
+}
 
 /** The public, unauthenticated pages worth a search engine's time. */
 const PUBLIC_PATHS: { path: string; priority: number }[] = [
@@ -8,19 +24,39 @@ const PUBLIC_PATHS: { path: string; priority: number }[] = [
   { path: '/programs', priority: 0.9 },
   { path: '/women-mentoring-women', priority: 0.8 },
   { path: '/about', priority: 0.7 },
+  { path: '/contact', priority: 0.7 },
+  { path: '/blog', priority: 0.7 },
   { path: '/team', priority: 0.6 },
   { path: '/partnerships', priority: 0.6 },
   { path: '/faq', priority: 0.6 },
-  { path: '/contact', priority: 0.7 },
+  { path: '/signup', priority: 0.6 },
   { path: '/privacy', priority: 0.3 },
   { path: '/terms', priority: 0.3 },
 ];
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const base = siteUrl();
   const lastModified = new Date();
-  return PUBLIC_PATHS.map(({ path, priority }) => ({
-    url: `${SITE_URL}${path}`,
+
+  const pages = PUBLIC_PATHS.map(({ path, priority }) => ({
+    url: `${base}${path}`,
     lastModified,
     priority,
   }));
+
+  // Published posts only. A draft appearing here would be indexed before
+  // anyone decided it was ready. Never allowed to break the sitemap: an
+  // unreachable database should cost the post URLs, not the static pages.
+  let posts: MetadataRoute.Sitemap = [];
+  try {
+    posts = (await listPosts({ status: 'published' })).map((post) => ({
+      url: `${base}/blog/${post.slug}`,
+      lastModified: new Date(post.updatedAt),
+      priority: 0.5,
+    }));
+  } catch {
+    posts = [];
+  }
+
+  return [...pages, ...posts];
 }

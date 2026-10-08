@@ -14,6 +14,7 @@ const LINKS = [
   { label: 'Team', href: '/team' },
   { label: 'Programmes', href: '/programs' },
   { label: 'Partnerships', href: '/partnerships' },
+  { label: 'Blog', href: '/blog' },
   { label: 'FAQ', href: '/faq' },
   { label: 'Contact', href: '/contact' },
 ];

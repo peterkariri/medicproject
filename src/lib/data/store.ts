@@ -24,6 +24,7 @@ import type {
   Programme,
   Invite,
   Application,
+  Post,
   Publication,
   ResearchProject,
   SupportArticle,
@@ -61,6 +62,7 @@ export interface Store {
   programmes: Programme[];
   invites: Invite[];
   applications: Application[];
+  posts: Post[];
   people: Person[];
   mentorships: Mentorship[];
   meetings: Meeting[];
@@ -92,6 +94,7 @@ export function createStore(): Store {
     programmes: [...seed.programmes, wmwProgramme],
     invites: [],
     applications: [],
+    posts: [],
     people: [...seed.people, ...seed.generatedPeople, ...wmwPeople],
     mentorships: [...seed.mentorships, ...seed.generatedMentorships, ...wmwMentorships],
     meetings: [...seed.meetings],
@@ -150,6 +153,7 @@ function emptyStore(): Store {
     programmes: [...seed.programmes, wmwProgramme],
     invites: [],
     applications: [],
+    posts: [],
     people: [],
     mentorships: [],
     meetings: [],

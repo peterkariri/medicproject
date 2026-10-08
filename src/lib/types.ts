@@ -52,6 +52,35 @@ export type InviteRole = Extract<Role, 'mentor' | 'mentee' | 'coordinator'>;
  * lets `personId` log in. Invites are single-use and bound to one address,
  * so a forwarded link cannot be claimed by somebody else.
  */
+export type PostStatus = 'draft' | 'published';
+
+/**
+ * A blog post, authored in the admin console.
+ *
+ * `body` is Markdown. It is rendered to React elements by `renderMarkdown`,
+ * never to an HTML string — so a post cannot carry script into a reader's
+ * browser even if an author account is compromised.
+ */
+export interface Post {
+  id: string;
+  programmeId: string;
+  /** The public URL segment. Unique, case-insensitively. */
+  slug: string;
+  title: string;
+  /** Shown on the index and used as the meta description. */
+  excerpt: string;
+  body: string;
+  coverImage: string | null;
+  tags: string[];
+  status: PostStatus;
+  authorId: string | null;
+  /** Denormalised so a post keeps its byline if the account is deleted. */
+  authorName: string;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** A role someone may request for themselves through the public signup form. */
 export type ApplicationRole = 'mentor' | 'mentee';
 

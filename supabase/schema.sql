@@ -519,6 +519,33 @@ create unique index applications_pending_email_idx
 create index applications_status_idx on applications (status, "createdAt" desc);
 create index applications_email_idx on applications (lower(email));
 
+-- ---------------------------------------------------------------------------
+-- Blog posts, authored in the admin console (migration 20261008130000).
+--
+-- Body is Markdown, rendered to React elements rather than to an HTML string,
+-- so a post can never inject script.
+-- ---------------------------------------------------------------------------
+
+create table posts (
+  id            text primary key,
+  "programmeId" text not null,
+  slug          text not null,
+  title         text not null,
+  excerpt       text not null,
+  body          text not null,
+  "coverImage"  text,
+  tags          text[] not null default '{}',
+  status        text not null check (status in ('draft', 'published')),
+  "authorId"    text references users(id) on delete set null,
+  "authorName"  text not null,
+  "publishedAt" timestamptz,
+  "createdAt"   timestamptz not null,
+  "updatedAt"   timestamptz not null
+);
+
+create unique index posts_slug_idx on posts (lower(slug));
+create index posts_published_idx on posts (status, "publishedAt" desc);
+
 alter table institutions        enable row level security;
 alter table people              enable row level security;
 alter table mentorships         enable row level security;
@@ -550,5 +577,6 @@ alter table invites             enable row level security;
 alter table matching_policies   enable row level security;
 alter table copilot_interactions enable row level security;
 alter table applications        enable row level security;
+alter table posts               enable row level security;
 
 commit;
