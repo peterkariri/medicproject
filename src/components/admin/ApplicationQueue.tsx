@@ -34,6 +34,7 @@ export function ApplicationQueue({ rows }: { rows: ApplicationRow[] }) {
   const [pending, setPending] = useState(rows);
   const [openId, setOpenId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [claimLinks, setClaimLinks] = useState<{ name: string; url: string; emailed: boolean }[]>([]);
   const [, startTransition] = useTransition();
   const router = useRouter();
   const toast = useToast();
@@ -41,12 +42,24 @@ export function ApplicationQueue({ rows }: { rows: ApplicationRow[] }) {
   async function review(row: ApplicationRow, action: 'approve' | 'reject', role?: string) {
     setBusyId(row.id);
     try {
-      await api.post('/api/admin/applications', { id: row.id, action, role });
+      const res = await api.post<{ claimUrl?: string; emailed?: boolean }>(
+        '/api/admin/applications',
+        { id: row.id, action, role },
+      );
       setPending((rs) => rs.filter((r) => r.id !== row.id));
+      if (action === 'approve' && res.claimUrl) {
+        // Shown whether or not the email went: until a domain is verified,
+        // handing the link over directly is the only thing that actually
+        // reaches the applicant.
+        setClaimLinks((l) => [{ name: row.name, url: res.claimUrl!, emailed: Boolean(res.emailed) }, ...l]);
+      }
       toast.push(
         action === 'approve'
-          ? `${row.name} can now sign in as a ${role ?? row.requestedRole}.`
+          ? res.emailed
+            ? `${row.name} has been emailed a link to set a password.`
+            : `${row.name} approved — email could not be sent, so copy the link below.`
           : `${row.name}'s application was declined.`,
+        action === 'approve' && !res.emailed ? 'info' : 'success',
       );
       startTransition(() => router.refresh());
     } catch (err) {
@@ -56,17 +69,47 @@ export function ApplicationQueue({ rows }: { rows: ApplicationRow[] }) {
     }
   }
 
+  const links = claimLinks.length > 0 && (
+    <ul className="mb-4 flex flex-col gap-2">
+      {claimLinks.map((l) => (
+        <li
+          key={l.url}
+          className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4"
+        >
+          <p className="text-label-sm font-semibold text-on-surface">
+            {l.name} — {l.emailed ? 'emailed, link also shown here' : 'send this link to them'}
+          </p>
+          <p className="mt-1 break-all text-label-sm text-on-surface-variant">{l.url}</p>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="mt-2"
+            onClick={() => navigator.clipboard?.writeText(l.url)}
+          >
+            <Icon name="attach_file" size={14} />
+            Copy link
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+
   if (pending.length === 0) {
     return (
+      <>
+        {links}
       <EmptyState
         icon="assignment_turned_in"
         title="No applications waiting"
-        description="New mentor and mentee applications land here for review before any account is opened."
+        description="Imported mentor and SYP applications land here for review before any account is opened."
       />
+      </>
     );
   }
 
   return (
+    <>
+    {links}
     <ul className="flex flex-col gap-3">
       {pending.map((row) => {
         const open = openId === row.id;
@@ -146,5 +189,6 @@ export function ApplicationQueue({ rows }: { rows: ApplicationRow[] }) {
         );
       })}
     </ul>
+    </>
   );
 }

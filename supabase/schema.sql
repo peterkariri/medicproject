@@ -505,7 +505,6 @@ create table applications (
   stage             text not null,
   location          text not null,
   motivation        text,
-  "passwordHash"    text not null,
   status            text not null check (status in ('pending', 'approved', 'rejected')),
   "createdAt"       timestamptz not null,
   "reviewedAt"      timestamptz,

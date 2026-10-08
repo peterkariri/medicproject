@@ -22,9 +22,8 @@ export default async function AdminPage() {
   const snapshot = programmeSnapshot(ALL_PROGRAMMES);
   const institutions = getInstitutions();
   const insight = getInsights('admin')[0];
-  // The password hash stays server-side — the queue has no use for it.
   const applications = (await listApplications('pending')).map(
-    ({ passwordHash: _ignored, programmeId: _p, status: _s, reviewedAt: _ra, reviewedBy: _rb, reviewNote: _rn, createdUserId: _cu, ...row }) => row,
+    ({ programmeId: _p, status: _s, reviewedAt: _ra, reviewedBy: _rb, reviewNote: _rn, createdUserId: _cu, ...row }) => row,
   );
 
   return (

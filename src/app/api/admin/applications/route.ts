@@ -18,10 +18,7 @@ export const GET = withStore(async (request: Request) => {
 
   const applications = await listApplications(status);
 
-  // The password hash never leaves the server. It exists so approval can
-  // create the account without asking the applicant for anything again — no
-  // view of this data has a reason to carry it.
-  return ok(applications.map(({ passwordHash: _ignored, ...rest }) => rest));
+  return ok(applications);
 });
 
 /**
@@ -60,6 +57,9 @@ export const POST = withStore(async (request: Request) => {
           role: body.role,
           institutionId: body.institutionId,
           note: body.note,
+          // The claim link has to be absolute — the admin may need to send it
+          // by hand while no mail transport is verified.
+          origin: new URL(request.url).origin,
         })
       : await rejectApplication(body.id, reviewer, body.note);
 

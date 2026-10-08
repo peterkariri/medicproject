@@ -108,12 +108,6 @@ export interface Application {
   stage: string;
   location: string;
   motivation: string | null;
-  /**
-   * scrypt, same format as `User.passwordHash`. Carried here so approval makes
-   * the account usable immediately with the credentials already chosen, with
-   * no emailed step — admin approval is the trust gate in this flow.
-   */
-  passwordHash: string;
   status: ApplicationStatus;
   createdAt: string;
   reviewedAt: string | null;

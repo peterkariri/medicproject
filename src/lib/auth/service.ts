@@ -1,18 +1,12 @@
 import { createPerson, getPerson } from '../db';
 import { DEMO_PROGRAMME_ID } from '../seed';
 import { isSelfServiceRole } from '../roles';
-import {
-  createApplication,
-  getApplication,
-  getPendingApplicationByEmail,
-  isApplicationRole,
-  markApplicationReviewed,
-} from '../applications';
-import { getInviteByCode, inviteStatus, markInviteAccepted } from '../invites';
+import { getApplication, markApplicationReviewed } from '../applications';
+import { createInvite, getInviteByCode, inviteStatus, isInviteRole, markInviteAccepted } from '../invites';
 import { isSupabaseConfigured } from '../supabase';
 import type { Role, Specialty } from '../types';
 import { codeMatches, generateCode, hashCode, hashPassword, verifyPassword } from './crypto';
-import { mailerConfigured, sendMail, verificationEmail, welcomeEmail } from './mailer';
+import { inviteEmail, mailerConfigured, sendMail, verificationEmail, welcomeEmail } from './mailer';
 import { resolvePerson, startSession } from './session';
 import {
   MAX_CODE_ATTEMPTS,
@@ -117,95 +111,25 @@ async function issueChallenge(input: {
 /* Applications                                                                */
 /* -------------------------------------------------------------------------- */
 
-export interface ApplyInput {
-  name: string;
-  email: string;
-  password: string;
-  role: Role;
-  institutionName: string;
-  specialty?: string;
-  stage?: string;
-  location?: string;
-  motivation?: string;
-}
-
-/**
- * Public signup: records an application. It never creates a `User`, so it can
- * never, on its own, produce a login.
- *
- * This replaced an older `register()` that built the `Person` and `User`
- * immediately and relied on an emailed code to activate them. Two reasons it
- * had to go. Spam and mistyped applications would have landed permanently in
- * `people` — the roster, the statistics and the matching pool — because a
- * `Person` has no "provisional" state to sit in. And the emailed code made the
- * whole path unusable until SMTP and a verified domain existed. An admin
- * reading each application is both a stronger gate and one that works today.
- */
-export async function applyForAccount(
-  input: ApplyInput,
-): Promise<AuthResult<{ applicationId: string }>> {
-  const email = input.email.trim().toLowerCase();
-
-  if (!input.name.trim()) return { ok: false, error: 'Tell us your name.' };
-  if (!EMAIL_RE.test(email)) return { ok: false, error: 'Enter a valid email address.' };
-  if (!input.institutionName.trim()) {
-    return { ok: false, error: 'Tell us where you study or work.' };
-  }
-
-  // Defence in depth: the route checks this too, but this function has to hold
-  // the line on its own. `SELF_SERVICE_ROLES` is what stops someone posting
-  // `admin` straight at the API and landing in the queue asking for the
-  // platform — a request an approving admin might not read closely.
-  if (!isSelfServiceRole(input.role) || !isApplicationRole(input.role)) {
-    return { ok: false, error: 'Choose a valid role.' };
-  }
-
-  const problem = passwordProblem(input.password);
-  if (problem) return { ok: false, error: problem };
-
-  if (await getUserByEmail(email)) {
-    return { ok: false, error: 'An account already exists for that email — sign in instead.', code: 'exists' };
-  }
-  if (await getPendingApplicationByEmail(email)) {
-    return {
-      ok: false,
-      error: 'An application for that email is already with the team.',
-      code: 'exists',
-    };
-  }
-
-  const application = await createApplication({
-    programmeId: DEMO_PROGRAMME_ID,
-    name: input.name,
-    email,
-    requestedRole: input.role,
-    institutionName: input.institutionName,
-    specialty: input.specialty ?? '',
-    stage: input.stage ?? '',
-    location: input.location ?? '',
-    motivation: input.motivation,
-    // Hashed now, carried on the application, and handed to `createUser` on
-    // approval. The applicant signs in with what they already chose, so
-    // approval needs no second step and no email.
-    passwordHash: hashPassword(input.password),
-  });
-
-  return { ok: true, applicationId: application.id };
-}
-
 /**
  * Approval: the one step that turns an application into an account.
  *
- * Creates the `Person` and the `User` together, so a rejected application
- * leaves no trace in domain data. The granted role is the admin's to choose —
- * `requestedRole` is a request, and this signature makes overriding it the
- * normal case rather than something a caller has to remember.
+ * Creates the `Person` and issues a claim invite, then emails the link. A
+ * rejected application therefore leaves no trace in domain data at all.
+ *
+ * It cannot simply activate a login, because an applicant who came through
+ * the call for applications never chose a password — they applied on a Google
+ * Form. The claim link is how they set one, and it is the same flow an
+ * admin-issued invite already uses, so there is one way into an account
+ * rather than two.
+ *
+ * The granted role is the admin's to choose; `requestedRole` is a request.
  */
 export async function approveApplication(
   applicationId: string,
   reviewer: { id: string },
-  overrides?: { role?: Role; institutionId?: string; note?: string },
-): Promise<AuthResult<{ userId: string }>> {
+  overrides?: { role?: Role; institutionId?: string; note?: string; origin?: string },
+): Promise<AuthResult<{ personId: string; claimUrl: string; emailed: boolean }>> {
   const application = await getApplication(applicationId);
   if (!application) return { ok: false, error: 'That application no longer exists.', code: 'invalid' };
   if (application.status !== 'pending') {
@@ -216,8 +140,11 @@ export async function approveApplication(
   if (role === 'admin') {
     return { ok: false, error: 'An admin account cannot be granted from an application.' };
   }
+  if (!isInviteRole(role)) {
+    return { ok: false, error: 'That role cannot be granted from an application.' };
+  }
 
-  // Re-checked at approval, not just at signup: an invite may have been
+  // Re-checked at approval, not just at import: an invite may have been
   // redeemed for the same address while this sat in the queue.
   if (await getUserByEmail(application.email)) {
     return { ok: false, error: 'An account already exists for that email.', code: 'exists' };
@@ -234,28 +161,31 @@ export async function approveApplication(
     location: application.location || undefined,
   });
 
-  const user = await createUser({
-    email: application.email,
-    name: application.name,
-    role,
+  const { invite } = await createInvite({
     personId: person.id,
-    passwordHash: application.passwordHash,
-    // A human has read this application. That is the trust gate the emailed
-    // code provides elsewhere, so the account is usable immediately.
-    preVerified: true,
+    programmeId: application.programmeId,
+    email: application.email,
+    role,
+    createdBy: reviewer.id,
   });
+
+  const claimUrl = `${overrides?.origin ?? ''}/claim-account?code=${invite.code}`;
+
+  // Best effort. Approval must not fail because the mail server is missing or
+  // refused the message — the claim link is returned either way so the admin
+  // can pass it on by hand, which is the only route until a domain is
+  // verified.
+  const delivery = await sendMail(
+    inviteEmail({ to: application.email, name: application.name, role, claimUrl }),
+  ).catch(() => ({ delivered: false }));
 
   await markApplicationReviewed(applicationId, {
     status: 'approved',
     reviewedBy: reviewer.id,
     reviewNote: overrides?.note ?? null,
-    createdUserId: user.id,
   });
 
-  // Best effort: approval must not fail because the mail server is missing.
-  await sendMail(welcomeEmail({ to: user.email, name: user.name, role })).catch(() => undefined);
-
-  return { ok: true, userId: user.id };
+  return { ok: true, personId: person.id, claimUrl, emailed: Boolean(delivery.delivered) };
 }
 
 /** Rejection closes the application and touches no domain data at all. */
@@ -356,24 +286,7 @@ export async function login(email: string, password: string): Promise<LoginOutco
   // Same message either way — never reveal whether an address is registered.
   const invalid = { ok: false as const, error: 'Email or password is incorrect.', code: 'invalid' as const };
 
-  if (!user) {
-    // There may be no account yet because the application is still in the
-    // queue. Telling the applicant that is far better than "incorrect
-    // password" for someone whose credentials are in fact correct — but it is
-    // only said to a caller who proves they know the password on that
-    // application. Checking the hash first is what stops the sign-in form
-    // becoming an oracle for which addresses have applied.
-    const application = await getPendingApplicationByEmail(email);
-    if (application && verifyPassword(password, application.passwordHash)) {
-      return {
-        ok: false,
-        error:
-          'Your application has not been reviewed yet. You will be able to sign in as soon as the programme team approves it.',
-        code: 'pending',
-      };
-    }
-    return invalid;
-  }
+  if (!user) return invalid;
 
   if (user.status === 'locked') {
     return {

@@ -33,7 +33,6 @@ export interface CreateApplicationInput {
   stage: string;
   location: string;
   motivation?: string | null;
-  passwordHash: string;
 }
 
 export async function createApplication(input: CreateApplicationInput): Promise<Application> {
@@ -48,7 +47,6 @@ export async function createApplication(input: CreateApplicationInput): Promise<
     stage: input.stage.trim(),
     location: input.location.trim(),
     motivation: input.motivation?.trim() || null,
-    passwordHash: input.passwordHash,
     status: 'pending',
     createdAt: new Date().toISOString(),
     reviewedAt: null,
