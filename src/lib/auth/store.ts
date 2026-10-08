@@ -66,43 +66,17 @@ interface AuthStore {
   sessions: SessionRecord[];
 }
 
-/** Demo credentials, documented in the README and on the sign-in screen. */
-export const DEMO_PASSWORD = 'GhmpDemo!2025';
-
-export const DEMO_EMAILS: Record<Role, string> = {
-  mentee: 'mentee@ghmp.health',
-  mentor: 'mentor@ghmp.health',
-  coordinator: 'coordinator@ghmp.health',
-  institution: 'institution@ghmp.health',
-  admin: 'admin@ghmp.health',
-};
-
-/** The five demo accounts, used by the in-memory fallback and the seed script. */
-export function demoUsers(): User[] {
-  const passwordHash = hashPassword(DEMO_PASSWORD);
-  return ROLES.map((role) => {
-    const person = getIdentityFor(role);
-    return {
-      id: `usr_${role}`,
-      email: DEMO_EMAILS[role],
-      name: person.name,
-      role,
-      personId: person.id,
-      passwordHash,
-      status: 'active' as AccountStatus,
-      // Demo accounts skip the emailed code so the product can be explored
-      // without configuring SMTP; real signups always get a code.
-      twoFactorEnabled: false,
-      emailVerified: true,
-      createdAt: new Date().toISOString(),
-      lastLoginAt: null,
-      failedLogins: 0,
-    };
-  });
-}
-
+/**
+ * Starts empty, always.
+ *
+ * This used to seed five demo accounts whose shared password was hardcoded in
+ * a client component, so it shipped to every browser. That was tolerable while
+ * the store was a local sandbox; it stopped being tolerable the moment a real
+ * database stood behind it. There are no demo accounts anywhere now — the
+ * first real account comes from `npm run db:admin`.
+ */
 const createAuthStore = (): AuthStore => ({
-  users: supabase ? [] : demoUsers(),
+  users: [],
   challenges: [],
   sessions: [],
 });
@@ -125,29 +99,16 @@ export async function getUsers(): Promise<User[]> {
 
 export async function getUser(id: string): Promise<User | null> {
   if (supabase) {
-    // The in-memory demoUsers() fallback below is only safe when there is no
-    // database at all: every write (patchUser, createSession) goes through
-    // the very same in-memory store, so a synthetic id stays resolvable.
-    // Once Supabase is configured, patchUser()/createSession() write straight
-    // to Postgres — a synthetic id was never inserted there, and sessions.userId
-    // has a foreign key to users(id), so "not found → pretend anyway" doesn't
-    // degrade gracefully, it throws on the very next write (an uncaught FK
-    // violation that used to crash the whole login request with a bare 500).
-    // "Not in Postgres" has to mean "not found," same as before this fallback
-    // existed — the fix for an unseeded demo account is seeding it, not a
-    // pretend account that can't survive its own login flow.
     const { data, error } = await supabase.from(TABLES.users).select('*').eq('id', id).maybeSingle();
     assertOk('users', error);
     return (data as User) ?? null;
   }
-  return store.users.find((u) => u.id === id) ?? demoUsers().find((u) => u.id === id) ?? null;
+  return store.users.find((u) => u.id === id) ?? null;
 }
 
 export async function getUserByEmail(email: string): Promise<User | null> {
   const key = normalise(email);
   if (supabase) {
-    // See getUser() above for why this doesn't fall back to demoUsers() when
-    // Supabase is configured.
     const { data, error } = await supabase
       .from(TABLES.users)
       .select('*')
@@ -156,7 +117,7 @@ export async function getUserByEmail(email: string): Promise<User | null> {
     assertOk('users', error);
     return (data as User) ?? null;
   }
-  return store.users.find((u) => u.email === key) ?? demoUsers().find((u) => u.email === key) ?? null;
+  return store.users.find((u) => u.email === key) ?? null;
 }
 
 export async function createUser(input: {

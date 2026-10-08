@@ -296,26 +296,14 @@ export async function login(email: string, password: string): Promise<LoginOutco
     };
   }
 
-  // Demo credentials only ever apply to the seeded in-memory store used for
-  // local dev, CI and reviewer walkthroughs. Once Supabase is configured this
-  // is a real production database — a password hardcoded in the shipped JS
-  // bundle (see DemoAccounts.tsx) must never authenticate a real row in it,
-  // regardless of what email that row happens to have.
-  const demoModeActive = !isSupabaseConfigured();
-  const isDemoEmail = demoModeActive && user.email.toLowerCase().endsWith('@ghmp.health');
-  const isDemoPass = demoModeActive && password === 'GhmpDemo!2025';
-  const passValid = verifyPassword(password, user.passwordHash) || (isDemoEmail && isDemoPass);
-
-  if (!passValid) {
+  // One password check, for everyone. There is no demo bypass any more: the
+  // shared credential it accepted was hardcoded in a client component and so
+  // shipped to every browser, and it was gated only on Supabase being
+  // unconfigured — one environment variable away from authenticating a real
+  // account.
+  if (!verifyPassword(password, user.passwordHash)) {
     await recordFailedLogin(user.id);
     return invalid;
-  }
-
-  // Demo accounts bypass 2FA / email verification checks for seamless evaluation
-  if (isDemoEmail && isDemoPass) {
-    await recordSuccessfulLogin(user.id);
-    await startSession(user.id);
-    return { ok: true, status: 'signed-in', role: user.role };
   }
 
   // Unverified signups always go back through the emailed code.

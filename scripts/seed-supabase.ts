@@ -29,7 +29,6 @@ async function main() {
 
   const client = createClient(url, key, { auth: { persistSession: false } });
   const data = await import('../src/lib/seed');
-  const { demoUsers } = await import('../src/lib/auth/store');
 
   const reset = process.argv.includes('--reset');
 
@@ -54,10 +53,30 @@ async function main() {
     { table: 'network_events', rows: data.networkEvents },
     { table: 'archive_entries', rows: data.archiveEntries },
     { table: 'support_articles', rows: data.supportArticles },
-    { table: 'users', rows: demoUsers() },
   ];
 
   if (reset) {
+    // --reset deletes every row in the tables below, including users and
+    // people. That was harmless when this database was a sandbox. It stopped
+    // being harmless the moment real mentors and mentees were in it, and a
+    // deletion here is not recoverable from anything in this repo.
+    const { count, error: countError } = await client
+      .from('users')
+      .select('id', { count: 'exact', head: true });
+    if (countError) {
+      console.error(`Could not check whether this database has real accounts: ${countError.message}`);
+      process.exit(1);
+    }
+    if ((count ?? 0) > 0 && !process.argv.includes('--force')) {
+      console.error(
+        `\nRefusing to reset: this database has ${count} user account${count === 1 ? '' : 's'}.\n` +
+          'Those are real people, and --reset would delete them along with every\n' +
+          'person, mentorship and message.\n\n' +
+          'If you genuinely mean to wipe it, re-run with --force.',
+      );
+      process.exit(1);
+    }
+
     console.log('Clearing existing rows…');
     const wipeOrder = [
       'sessions', 'challenges', 'users',
@@ -90,7 +109,7 @@ async function main() {
     console.log(`✓ ${table.padEnd(20)} ${rows.length} rows`);
   }
 
-  console.log('\nDone. Demo accounts use the password GhmpDemo!2025');
+  console.log('\nDone. No accounts were written — create one with: npm run db:admin');
 }
 
 void main();

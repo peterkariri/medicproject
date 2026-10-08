@@ -10,7 +10,6 @@ import {
 } from '@/lib/auth/crypto';
 import { can, canOpen, isProtectedPath } from '@/lib/auth/policy';
 import {
-  DEMO_PASSWORD,
   MAX_FAILED_LOGINS,
   __resetAuthStore,
   createChallenge,
@@ -94,16 +93,46 @@ describe('one-time codes', () => {
   });
 });
 
+/**
+ * A real account to test against.
+ *
+ * These assertions used to reach for a seeded demo user. There are no demo
+ * accounts any more, so each test makes the account it needs — which is also
+ * closer to what the code does in production.
+ */
+let testUserSeq = 0;
+async function aUser(role: 'mentee' | 'mentor' | 'admin' = 'mentee') {
+  testUserSeq += 1;
+  return createUser({
+    email: `store-test-${testUserSeq}@example.org`,
+    name: 'Store Test',
+    role,
+    personId: 'p-sarah-chen',
+    password: 'CorrectHorse42!!',
+  });
+}
+
 describe('account store', () => {
-  it('seeds one demo account per role with the shared password', async () => {
-    const mentee = await getUserByEmail('mentee@ghmp.health');
-    expect(mentee).toBeDefined();
-    expect(verifyPassword(DEMO_PASSWORD, mentee!.passwordHash)).toBe(true);
-    expect(mentee!.status).toBe('active');
+  it('starts with no accounts at all', async () => {
+    // There are no demo accounts anywhere any more. The store used to seed
+    // five whose shared password was hardcoded in a client component, so it
+    // shipped to every browser — fine for a sandbox, not for a database with
+    // real mentors and mentees in it. The first account comes from
+    // `npm run db:admin`.
+    expect(await getUserByEmail('mentee@ghmp.health')).toBeNull();
+    expect(await getUserByEmail('admin@ghmp.health')).toBeNull();
   });
 
   it('normalises the email on lookup', async () => {
-    expect((await getUserByEmail('  MENTOR@GHMP.HEALTH '))?.role).toBe('mentor');
+    const created = await createUser({
+      email: 'Mixed.Case@Example.ORG',
+      name: 'Case Test',
+      role: 'mentor',
+      personId: 'p-sarah-chen',
+      password: 'CorrectHorse42!!',
+    });
+    expect(created.email).toBe('mixed.case@example.org');
+    expect((await getUserByEmail('  MIXED.CASE@EXAMPLE.ORG '))?.role).toBe('mentor');
   });
 
   it('creates new accounts pending verification, with 2FA on', async () => {
@@ -137,13 +166,13 @@ describe('account store', () => {
   });
 
   it('locks an account after repeated failures', async () => {
-    const user = (await getUserByEmail('mentee@ghmp.health'))!;
+    const user = await aUser();
     for (let i = 0; i < MAX_FAILED_LOGINS; i += 1) await recordFailedLogin(user.id);
-    expect((await getUserByEmail('mentee@ghmp.health'))!.status).toBe('locked');
+    expect((await getUserByEmail(user.email))!.status).toBe('locked');
   });
 
   it('keeps one live challenge per user and purpose, and counts attempts', async () => {
-    const user = (await getUserByEmail('mentee@ghmp.health'))!;
+    const user = await aUser();
     const first = await createChallenge({
       userId: user.id,
       email: user.email,
@@ -166,7 +195,7 @@ describe('account store', () => {
 
 describe('sessions', () => {
   it('resolves, revokes and expires session records', async () => {
-    const user = (await getUserByEmail('admin@ghmp.health'))!;
+    const user = await aUser('admin');
     const session = await createSession(user.id, 'vitest');
 
     expect((await getSessionRecord(session.id))?.userId).toBe(user.id);
@@ -180,7 +209,7 @@ describe('sessions', () => {
   });
 
   it('records an admin previewing another console', async () => {
-    const admin = (await getUserByEmail('admin@ghmp.health'))!;
+    const admin = await aUser('admin');
     const session = await createSession(admin.id, 'vitest');
 
     expect((await setViewAs(session.id, 'coordinator'))?.viewAs).toBe('coordinator');
@@ -188,7 +217,7 @@ describe('sessions', () => {
   });
 
   it('revokes every session for a user on password change', async () => {
-    const user = (await getUserByEmail('mentor@ghmp.health'))!;
+    const user = await aUser('mentor');
     await createSession(user.id, 'a');
     await createSession(user.id, 'b');
 

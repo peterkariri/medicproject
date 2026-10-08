@@ -40,7 +40,6 @@ function parseSchema(sql: string): Map<string, TableDef> {
 async function main() {
   const schema = parseSchema(readFileSync('supabase/schema.sql', 'utf8'));
   const seed = await import('../src/lib/seed');
-  const { demoUsers } = await import('../src/lib/auth/store');
 
   const fixtures: { table: string; rows: readonly unknown[] }[] = [
     { table: 'institutions', rows: seed.institutions },
@@ -62,7 +61,18 @@ async function main() {
     { table: 'network_events', rows: seed.networkEvents },
     { table: 'archive_entries', rows: seed.archiveEntries },
     { table: 'support_articles', rows: seed.supportArticles },
-    { table: 'users', rows: demoUsers() },
+    {
+      // A literal rather than a seeded account: there are no demo users any
+      // more, but the users table still needs its columns checked.
+      table: 'users',
+      rows: [
+        {
+          id: '', email: '', name: '', role: 'admin', personId: '', passwordHash: '',
+          status: 'active', twoFactorEnabled: false, emailVerified: true,
+          createdAt: '', lastLoginAt: null, failedLogins: 0,
+        },
+      ],
+    },
 
     // Written only at runtime, so there is no seed row to inspect — these
     // literals mirror the interfaces in src/lib/types.ts and auth/store.ts.

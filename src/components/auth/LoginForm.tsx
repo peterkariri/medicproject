@@ -10,7 +10,6 @@ import { api, ApiError } from '@/lib/api-client';
 import { safeNextPath } from '@/lib/roles';
 import type { Role } from '@/lib/types';
 import { CodeStep, type Challenge } from './CodeStep';
-import { DemoAccounts } from './DemoAccounts';
 
 type LoginResponse =
   | ({ status: 'challenge' } & Challenge)
@@ -171,9 +170,6 @@ export function LoginForm({ next, demoEmail }: { next?: string; demoEmail?: stri
         </Link>
       </p>
 
-      <div className="mt-2">
-        <DemoAccounts onSelectAccount={(e, p) => performLogin(e, p)} />
-      </div>
     </form>
   );
 }

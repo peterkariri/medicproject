@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { Icon } from '@/components/ui/Icon';
 import { LoginForm } from '@/components/auth/LoginForm';
-import { DemoAccounts } from '@/components/auth/DemoAccounts';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
