@@ -35,11 +35,13 @@ describe('structural bounds — independent of the data', () => {
     expect(Object.values(MATCH_WEIGHTS).reduce((a, b) => a + b, 0)).toBe(100);
   });
 
-  it('caps how far timezone can move a match', () => {
-    // The concern: does the engine quietly favour mentors in the mentee's own
-    // timezone? It cannot move a score by more than this, no matter how the
-    // offsets line up.
-    expect(FEATURE_INFLUENCE.timezone).toBeCloseTo(8, 5);
+  it('gives geography no influence over a match at all', () => {
+    // The concern: does the engine quietly favour mentors near the mentee?
+    // Under the borderless policy it cannot move a score by any amount — this
+    // programme pairs across borders on purpose, and location is collected on
+    // the application form so a pair can agree a meeting time, not so the
+    // engine can prefer neighbours.
+    expect(FEATURE_INFLUENCE.timezone).toBe(0);
   });
 
   it('keeps timezone the least influential feature', () => {

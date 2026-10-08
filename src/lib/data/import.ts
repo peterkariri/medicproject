@@ -47,45 +47,186 @@ export function formatGoogleSheetCsvUrl(url: string): string | null {
   return `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`;
 }
 
-/** Parses CSV text into array of object records */
-export function parseCsvText(text: string): Record<string, string>[] {
-  const lines = text
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-  if (lines.length === 0) return [];
+/**
+ * The fields the importer understands, and the words that identify each one
+ * in a spreadsheet header.
+ *
+ * A Google Form writes the *question* as the column header — "What is your
+ * full name?", "Which global health area do you work in?" — so the exact
+ * aliases that match a hand-made sheet ("name", "email") never fire on a real
+ * form export. These keyword sets exist to guess a mapping from question
+ * text, which the admin then confirms or corrects before anything is written.
+ */
+export const IMPORT_FIELDS = [
+  { key: 'name', label: 'Full name', required: true, keywords: ['full name', 'name', 'applicant', 'clinician'] },
+  { key: 'email', label: 'Email address', required: true, keywords: ['email', 'e-mail', 'mail address'] },
+  { key: 'specialty', label: 'Specialty / focus area', required: false, keywords: ['specialty', 'speciality', 'clinical area', 'global health area', 'department', 'field', 'area of interest'] },
+  { key: 'title', label: 'Job title', required: false, keywords: ['title', 'position', 'job', 'occupation', 'profession'] },
+  { key: 'stage', label: 'Career stage', required: false, keywords: ['stage', 'level', 'year of study', 'training level', 'seniority', 'year'] },
+  { key: 'institution', label: 'Institution', required: false, keywords: ['institution', 'organisation', 'organization', 'university', 'employer', 'hospital', 'affiliation', 'where do you'] },
+  { key: 'location', label: 'Country / location', required: false, keywords: ['country', 'location', 'city', 'region', 'based', 'nationality', 'reside'] },
+  { key: 'capacity', label: 'Mentee capacity', required: false, keywords: ['capacity', 'how many mentees', 'number of mentees', 'max mentees'] },
+  { key: 'interests', label: 'Interests', required: false, keywords: ['interest', 'focus areas', 'research', 'goals', 'topics'] },
+  { key: 'languages', label: 'Languages', required: false, keywords: ['language', 'languages spoken', 'fluent'] },
+] as const;
 
-  const headers = lines[0]!.split(',').map((h) => h.trim().replace(/^["']|["']$/g, '').toLowerCase());
-  const results: Record<string, string>[] = [];
+export type ImportFieldKey = (typeof IMPORT_FIELDS)[number]['key'];
 
-  for (let i = 1; i < lines.length; i++) {
-    const rawLine = lines[i]!;
-    // Match CSV fields supporting quoted strings with commas
-    const values: string[] = [];
-    let insideQuote = false;
-    let current = '';
+/** header (as it appears in the sheet) -> canonical field key */
+export type ColumnMapping = Record<string, ImportFieldKey | ''>;
 
-    for (let charIdx = 0; charIdx < rawLine.length; charIdx++) {
-      const char = rawLine[charIdx];
-      if (char === '"' || char === "'") {
-        insideQuote = !insideQuote;
-      } else if (char === ',' && !insideQuote) {
-        values.push(current.trim().replace(/^["']|["']$/g, ''));
-        current = '';
-      } else {
-        current += char;
+/**
+ * Best-effort guess at which column is which, so the admin confirms a mostly
+ * correct mapping rather than building one from nothing.
+ *
+ * Longer keywords win over shorter ones ("full name" beats "name"), and each
+ * field is claimed by at most one column — otherwise on a form where several
+ * questions mention "name" every one of them would map to `name` and the last
+ * would silently win.
+ */
+export function suggestMapping(headers: string[]): ColumnMapping {
+  const scored: { header: string; key: ImportFieldKey; score: number }[] = [];
+
+  for (const header of headers) {
+    const h = header.toLowerCase();
+    for (const field of IMPORT_FIELDS) {
+      for (const kw of field.keywords) {
+        if (h.includes(kw)) {
+          // Longer keyword = more specific match. Exact header equality beats
+          // everything, so "Name" does not lose to a question mentioning it.
+          const score = h === kw ? 1000 : kw.length;
+          scored.push({ header, key: field.key, score });
+        }
       }
     }
-    values.push(current.trim().replace(/^["']|["']$/g, ''));
-
-    const row: Record<string, string> = {};
-    headers.forEach((h, idx) => {
-      row[h] = values[idx] ?? '';
-    });
-    results.push(row);
   }
 
-  return results;
+  scored.sort((a, b) => b.score - a.score);
+
+  const mapping: ColumnMapping = Object.fromEntries(headers.map((h) => [h, '' as const]));
+  const claimed = new Set<string>();
+  for (const { header, key } of scored) {
+    if (mapping[header] || claimed.has(key)) continue;
+    mapping[header] = key;
+    claimed.add(key);
+  }
+  return mapping;
+}
+
+/**
+ * Rewrites each row's keys from sheet headers to canonical field names, so
+ * `processApplicantRows` sees the columns it already knows how to read.
+ * Unmapped columns are dropped rather than carried through — they are form
+ * questions the importer has no field for.
+ */
+export function applyMapping(
+  rows: Record<string, string>[],
+  mapping: ColumnMapping,
+): Record<string, string>[] {
+  return rows.map((row) => {
+    const out: Record<string, string> = {};
+    for (const [header, key] of Object.entries(mapping)) {
+      if (!key) continue;
+      const value = row[header] ?? row[header.toLowerCase()];
+      if (value !== undefined) out[key] = value;
+    }
+    return out;
+  });
+}
+
+/**
+ * RFC 4180 CSV reader, returning the headers exactly as written plus the rows
+ * keyed by them.
+ *
+ * The previous reader split the header line on every comma and treated both
+ * `"` and `'` as quote characters. All three of the following break a real
+ * Google Form export, and each corrupts silently — columns shift and the rows
+ * import into the wrong fields rather than failing:
+ *
+ *  - A question containing a comma ("Your full name, as it should appear on
+ *    your certificate") became two headers, shifting every later column.
+ *  - A long-answer response containing a newline ended the record early,
+ *    because the text was split into lines before quoting was considered.
+ *  - An apostrophe — "O'Brien", "don't" — toggled quote state, swallowing the
+ *    commas after it.
+ *
+ * This walks the whole document once instead, so a quoted field may contain
+ * commas, newlines and apostrophes, and `""` is a literal quote.
+ */
+export function parseCsv(text: string): { headers: string[]; rows: Record<string, string>[] } {
+  const records: string[][] = [];
+  let field = '';
+  let record: string[] = [];
+  let quoted = false;
+
+  // Strip a UTF-8 BOM — Google Sheets exports one, and it would otherwise
+  // become part of the first header's name.
+  const input = text.replace(/^\uFEFF/, '');
+
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i];
+
+    if (quoted) {
+      if (char === '"') {
+        if (input[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          quoted = false;
+        }
+      } else {
+        field += char;
+      }
+      continue;
+    }
+
+    if (char === '"') {
+      quoted = true;
+    } else if (char === ',') {
+      record.push(field);
+      field = '';
+    } else if (char === '\n' || char === '\r') {
+      // Consume CRLF as one break.
+      if (char === '\r' && input[i + 1] === '\n') i++;
+      record.push(field);
+      field = '';
+      records.push(record);
+      record = [];
+    } else {
+      field += char;
+    }
+  }
+  record.push(field);
+  if (record.some((f) => f !== '')) records.push(record);
+
+  const nonEmpty = records.filter((r) => r.some((f) => f.trim() !== ''));
+  if (nonEmpty.length === 0) return { headers: [], rows: [] };
+
+  const headers = nonEmpty[0]!.map((h) => h.trim());
+  const rows = nonEmpty.slice(1).map((values) => {
+    const row: Record<string, string> = {};
+    headers.forEach((h, idx) => {
+      row[h] = (values[idx] ?? '').trim();
+    });
+    return row;
+  });
+
+  return { headers, rows };
+}
+
+/**
+ * Backwards-compatible wrapper: same rows, keys lower-cased.
+ *
+ * `processApplicantRows` looks columns up by lower-case alias (`row['email
+ * address']`), so anything reaching it must be lower-cased. The preview uses
+ * `parseCsv` directly, because the admin has to see a header's real wording
+ * to recognise which form question it was.
+ */
+export function parseCsvText(text: string): Record<string, string>[] {
+  const { rows } = parseCsv(text);
+  return rows.map((row) =>
+    Object.fromEntries(Object.entries(row).map(([k, v]) => [k.toLowerCase(), v])),
+  );
 }
 
 /**

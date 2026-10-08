@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/session';
 import { AddPersonForm } from '@/components/admin/AddPersonForm';
+import { ApplicantImportActions } from '@/components/admin/ApplicantImportActions';
 import { ApplicationQueue } from '@/components/admin/ApplicationQueue';
 import { InsightCard } from '@/components/dashboard/InsightCard';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -38,7 +39,12 @@ export default async function AdminPage() {
               : `${snapshot.atRisk} pairings need intervention`}
           </Chip>
         }
-        actions={<AddPersonForm />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <ApplicantImportActions />
+            <AddPersonForm />
+          </div>
+        }
       />
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">

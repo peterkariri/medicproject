@@ -22,11 +22,18 @@ import type {
  * and the whole system to be audited for bias. See `fairness.ts`.
  */
 export const MATCH_WEIGHTS: MatchWeights = {
-  specialty: 30,
-  interests: 25,
-  capacity: 20,
-  language: 15,
-  timezone: 10,
+  specialty: 33,
+  interests: 28,
+  capacity: 22,
+  language: 17,
+  // Zero on purpose. This programme recruits globally and pairs across
+  // borders by design — where someone lives is asked on the application form
+  // so the pair can agree a meeting time, not so the engine can prefer
+  // neighbours. Left in the map rather than deleted from `MatchWeights`:
+  // decisions recorded under an earlier policy still carry a `timezone`
+  // contribution, and the breakdown shown for a new match should say
+  // explicitly that geography was considered and given no weight.
+  timezone: 0,
 };
 
 /**
@@ -37,8 +44,11 @@ export const MATCH_WEIGHTS: MatchWeights = {
  */
 export const DEFAULT_POLICY: MatchingPolicy = {
   id: 'policy-default',
-  version: 1,
-  label: 'GHMP default weighting',
+  // Bumped from 1 when geography was dropped. Every decision records the
+  // policy id and version that produced it, so past recommendations keep the
+  // explanation they were actually made under.
+  version: 2,
+  label: 'GHMP default weighting — borderless',
   weights: MATCH_WEIGHTS,
   scope: null,
   effectiveFrom: '2026-01-01T00:00:00.000Z',
@@ -46,9 +56,10 @@ export const DEFAULT_POLICY: MatchingPolicy = {
     'Clinical specialty and shared research interests lead because they drive the ' +
     'substance of a mentorship. Capacity is weighted third but has the widest ' +
     'range, dropping to zero for a full mentor, so an unavailable mentor cannot ' +
-    'head a shortlist. Geography is weighted last and deliberately bounded to a ' +
-    '4.5-point swing so that being at the same institution cannot route mentees ' +
-    'toward better-resourced centres.',
+    'head a shortlist. Geography carries no weight at all: the programme pairs ' +
+    'across borders deliberately, and the four remaining weights were raised ' +
+    'from 30/25/20/15 so the total still scales to 100 and scores stay ' +
+    'comparable with earlier runs.',
 };
 
 const overlap = <T,>(a: T[], b: T[]) => a.filter((x) => b.includes(x));
@@ -195,7 +206,11 @@ export function scoreMatch(
     });
   }
 
-  if (parts.timezone >= 90) {
+  // Only ever stated when the running policy actually pays for it. Under the
+  // borderless default this never fires — citing time zones as a reason for a
+  // pairing they contributed nothing to would be an explanation the
+  // arithmetic does not support.
+  if (weights.timezone > 0 && parts.timezone >= 90) {
     reasons.push({
       title: 'Time zone compatibility',
       detail:

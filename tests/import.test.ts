@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { formatGoogleSheetCsvUrl, parseCsvText, processApplicantRows } from '@/lib/data/import';
+import {
+  applyMapping,
+  formatGoogleSheetCsvUrl,
+  parseCsv,
+  parseCsvText,
+  processApplicantRows,
+  suggestMapping,
+} from '@/lib/data/import';
 import { distributeEqually } from '@/lib/distribution';
 import { __resetStore, createPerson } from '@/lib/db';
 import { DEMO_PROGRAMME_ID } from '@/lib/seed';
@@ -113,5 +120,91 @@ describe('distributeEqually', () => {
   it('falls back to the seeded coordinator when a programme has none registered', () => {
     const plan = distributeEqually([{ id: 1 }], 'prog-with-no-coordinators');
     expect(plan[0]!.coordinatorId).toBe('p-priya-raman');
+  });
+});
+
+describe('parsing a real Google Form export', () => {
+  // A Google Form writes the question as the column header, and respondents
+  // type whatever they like into the answers. Each of these three cases used
+  // to shift every later column and import people into the wrong fields —
+  // silently, because a shifted row still looks like a row.
+  const sheet = [
+    '"Timestamp","Your full name, as it should appear on your certificate","Email Address","Which global health area do you work in?","How many mentees can you take?"',
+    '"2026/10/01 09:14:22","Aoife O\'Brien","aoife@example.org","Maternal, newborn and child health","2"',
+    '"2026/10/01 10:02:11","Dr. Chen Wei","chen.wei@example.org","Health systems","3"',
+    '"2026/10/02 08:30:00","Kofi Mensah","kofi@example.org","Infectious disease","1"',
+  ].join('\n');
+
+  it('keeps a comma inside a quoted header as one column', () => {
+    const { headers } = parseCsv(sheet);
+    expect(headers).toContain('Your full name, as it should appear on your certificate');
+    expect(headers).toHaveLength(5);
+  });
+
+  it('does not treat an apostrophe as a quote character', () => {
+    const { rows } = parseCsv(sheet);
+    expect(rows[0]!['Your full name, as it should appear on your certificate']).toBe("Aoife O'Brien");
+    // The column after the apostrophe is still intact — the old reader
+    // swallowed it, because the apostrophe flipped it into "inside a quote".
+    expect(rows[0]!['Email Address']).toBe('aoife@example.org');
+  });
+
+  it('keeps a comma inside a quoted answer out of the column count', () => {
+    const { rows } = parseCsv(sheet);
+    expect(rows[0]!['Which global health area do you work in?']).toBe(
+      'Maternal, newborn and child health',
+    );
+    expect(rows[0]!['How many mentees can you take?']).toBe('2');
+  });
+
+  it('keeps a newline inside a long-answer response in the same record', () => {
+    const withNewline = [
+      '"Name","Email","Why do you want to mentor?"',
+      '"Lena Haddad","lena@example.org","I want to give back.\n\nI had a mentor once."',
+      '"Sam Idris","sam@example.org","Short answer."',
+    ].join('\n');
+    const { rows } = parseCsv(withNewline);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!['Why do you want to mentor?']).toContain('I had a mentor once.');
+    expect(rows[1]!['Email']).toBe('sam@example.org');
+  });
+
+  it('reads an escaped double quote as a literal quote', () => {
+    const { rows } = parseCsv('"Name","Note"\n"Ada","she said ""yes"" twice"');
+    expect(rows[0]!['Note']).toBe('she said "yes" twice');
+  });
+
+  it('guesses the mapping from question text, one column per field', () => {
+    const { headers } = parseCsv(sheet);
+    const mapping = suggestMapping(headers);
+    expect(mapping['Your full name, as it should appear on your certificate']).toBe('name');
+    expect(mapping['Email Address']).toBe('email');
+    expect(mapping['Which global health area do you work in?']).toBe('specialty');
+    expect(mapping['How many mentees can you take?']).toBe('capacity');
+    // Timestamp matches nothing and is left for the admin to leave unmapped.
+    expect(mapping['Timestamp']).toBe('');
+    // No field is claimed twice, so a second question mentioning "name"
+    // cannot quietly overwrite the real one.
+    const claimed = Object.values(mapping).filter(Boolean);
+    expect(new Set(claimed).size).toBe(claimed.length);
+  });
+
+  it('rewrites rows onto canonical fields the importer already understands', () => {
+    const { headers, rows } = parseCsv(sheet);
+    const mapped = applyMapping(rows, suggestMapping(headers));
+    expect(mapped[0]).toMatchObject({
+      name: "Aoife O'Brien",
+      email: 'aoife@example.org',
+      specialty: 'Maternal, newborn and child health',
+      capacity: '2',
+    });
+    // Unmapped questions are dropped rather than carried through.
+    expect(mapped[0]).not.toHaveProperty('Timestamp');
+  });
+
+  it('still lower-cases keys for the existing alias lookups', () => {
+    const legacy = parseCsvText('Full Name,Email Address\nAda Lovelace,ada@example.org');
+    expect(legacy[0]!['full name']).toBe('Ada Lovelace');
+    expect(legacy[0]!['email address']).toBe('ada@example.org');
   });
 });

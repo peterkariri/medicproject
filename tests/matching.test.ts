@@ -85,8 +85,14 @@ describe('scoreMatch', () => {
     expect(titles).toContain('Clinical Specialty Alignment');
     expect(titles).toContain('Global Health Experience');
     expect(titles).toContain('Language Proficiency');
-    expect(titles).toContain('Time zone compatibility');
+    // Never cited under the borderless policy: time zones contribute nothing,
+    // and an explanation must not claim a reason the arithmetic did not pay
+    // for. A programme running an older policy with a non-zero weight still
+    // gets it.
+    expect(titles).not.toContain('Time zone compatibility');
     expect(result.reasons.every((r) => r.detail.length > 0)).toBe(true);
+    // Every reason shown carries real weight in the running policy.
+    expect(result.reasons.every((r) => r.weight > 0)).toBe(true);
   });
 
   it('penalises a mentor at capacity and says so', () => {

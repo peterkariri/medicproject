@@ -5,10 +5,14 @@ import { createInvite } from '@/lib/invites';
 import { createPerson } from '@/lib/db';
 import { distributeEqually } from '@/lib/distribution';
 import {
+  applyMapping,
   formatGoogleSheetCsvUrl,
+  parseCsv,
   parseCsvText,
   processApplicantRows,
+  suggestMapping,
   type ApplicantRole,
+  type ColumnMapping,
 } from '@/lib/data/import';
 
 /**
@@ -29,6 +33,15 @@ export async function importApplicants(
     csvContent?: string;
     googleSheetUrl?: string;
     rawRows?: Record<string, string>[];
+    /**
+     * Sheet header -> canonical field. Required for a Google Form export,
+     * whose headers are the questions themselves and match none of the
+     * built-in aliases. Omitted for a hand-made sheet, where the aliases
+     * still do the job.
+     */
+    mapping?: ColumnMapping;
+    /** Parse and report only — write nothing. */
+    preview?: boolean;
   }>(request);
 
   let rawCsv = body?.csvContent ?? '';
@@ -50,17 +63,53 @@ export async function importApplicants(
   }
 
   let parsedRows: Record<string, string>[] = [];
+  let headers: string[] = [];
 
   if (body?.rawRows && Array.isArray(body.rawRows)) {
     parsedRows = body.rawRows;
+    headers = Object.keys(parsedRows[0] ?? {});
   } else if (rawCsv.trim()) {
-    parsedRows = parseCsvText(rawCsv);
+    // Headers keep their original wording here, because a mapping is built
+    // against what the form actually asked. `parseCsvText` (lower-cased) is
+    // still used when no mapping is supplied, so existing sheets keep working.
+    const parsed = parseCsv(rawCsv);
+    headers = parsed.headers;
+    parsedRows = body?.mapping ? parsed.rows : parseCsvText(rawCsv);
   } else {
     return badRequest('Provide CSV content, a Google Sheet URL, or structured rows.');
   }
 
   if (parsedRows.length === 0) {
     return badRequest(`No ${role} records found in the provided data.`);
+  }
+
+  if (body?.mapping) parsedRows = applyMapping(parsedRows, body.mapping);
+
+  // A dry run: show what was read and how it would map, so nobody discovers a
+  // shifted column by finding fifty wrong people in the roster afterwards.
+  if (body?.preview) {
+    const suggested = suggestMapping(headers);
+    // Preview under the mapping that would actually be used. Without this the
+    // sample is computed from raw form headers, which match no alias, so a
+    // perfectly importable sheet previews as zero valid rows — the opposite
+    // of the reassurance a dry run is for.
+    const previewRows = body.mapping
+      ? parsedRows
+      : applyMapping(parseCsv(rawCsv).rows, suggested);
+    const sample = processApplicantRows(previewRows.slice(0, 10), role, auth.user.programmeId);
+    return ok({
+      preview: true,
+      headers,
+      rowCount: parsedRows.length,
+      suggestedMapping: suggested,
+      sample: sample.valid.slice(0, 10).map((p) => ({
+        name: p.name,
+        email: p.email,
+        specialty: p.specialty,
+        location: p.location,
+      })),
+      sampleErrors: sample.errors.slice(0, 10),
+    });
   }
 
   const { valid, errors } = processApplicantRows(parsedRows, role, auth.user.programmeId);
