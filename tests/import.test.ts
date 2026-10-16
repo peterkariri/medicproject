@@ -123,6 +123,46 @@ describe('distributeEqually', () => {
   });
 });
 
+describe('auto-mapping rescues a form whose headers match no alias', () => {
+  // The exact failure a real upload hit: every row "Invalid email address",
+  // because the email column was a question — "What is your email address?" —
+  // that matches none of processApplicantRows' exact-key aliases. suggestMapping
+  // catches it by keyword, and the import now applies that guess automatically.
+  const formHeaders = [
+    '"Timestamp","What is your full name?","What is your email address?","Which area of global health do you work in?","How many mentees are you able to support?"',
+    '"2026/10/15 09:00","Dr Amara Okafor","amara.okafor@example.org","Infectious disease","2"',
+    '"2026/10/15 09:05","Leena Uppal","leena@example.org","Health systems","3"',
+  ].join('\n');
+
+  it('maps question-style headers and imports every valid row', () => {
+    const { headers } = parseCsv(formHeaders);
+    const mapping = suggestMapping(headers);
+    expect(mapping['What is your email address?']).toBe('email');
+    expect(mapping['What is your full name?']).toBe('name');
+
+    const mapped = applyMapping(parseCsv(formHeaders).rows, mapping);
+    const { valid, errors } = processApplicantRows(mapped, 'mentor', DEMO_PROGRAMME_ID);
+    expect(errors).toHaveLength(0);
+    expect(valid).toHaveLength(2);
+    expect(valid[0]!.email).toBe('amara.okafor@example.org');
+  });
+
+  it('handles the header variants a form throws at the email field', () => {
+    for (const header of ['Email', 'E-mail Address', 'Your Email', 'Email ID', 'Please provide your email']) {
+      const m = suggestMapping([header, 'Name']);
+      expect(m[header]).toBe('email');
+    }
+  });
+
+  it('still imports a plain hand-made sheet (email/name headers)', () => {
+    const { headers, rows } = parseCsv('Name,Email\nAda Lovelace,ada@example.org');
+    const mapped = applyMapping(rows, suggestMapping(headers));
+    const { valid, errors } = processApplicantRows(mapped, 'mentee', DEMO_PROGRAMME_ID);
+    expect(errors).toHaveLength(0);
+    expect(valid[0]!.email).toBe('ada@example.org');
+  });
+});
+
 describe('parsing a real Google Form export', () => {
   // A Google Form writes the question as the column header, and respondents
   // type whatever they like into the answers. Each of these three cases used

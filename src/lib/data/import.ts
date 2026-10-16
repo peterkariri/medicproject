@@ -60,7 +60,7 @@ export function formatGoogleSheetCsvUrl(url: string): string | null {
 export const IMPORT_FIELDS = [
   { key: 'name', label: 'Full name', required: true, keywords: ['full name', 'name', 'applicant', 'clinician'] },
   { key: 'email', label: 'Email address', required: true, keywords: ['email', 'e-mail', 'mail address'] },
-  { key: 'specialty', label: 'Specialty / focus area', required: false, keywords: ['specialty', 'speciality', 'clinical area', 'global health area', 'department', 'field', 'area of interest'] },
+  { key: 'specialty', label: 'Specialty / focus area', required: false, keywords: ['specialty', 'speciality', 'clinical area', 'global health area', 'area of global health', 'area of', 'focus area', 'department', 'field of', 'area of interest', 'which area'] },
   { key: 'title', label: 'Job title', required: false, keywords: ['title', 'position', 'job', 'occupation', 'profession'] },
   { key: 'stage', label: 'Career stage', required: false, keywords: ['stage', 'level', 'year of study', 'training level', 'seniority', 'year'] },
   { key: 'institution', label: 'Institution', required: false, keywords: ['institution', 'organisation', 'organization', 'university', 'employer', 'hospital', 'affiliation', 'where do you'] },

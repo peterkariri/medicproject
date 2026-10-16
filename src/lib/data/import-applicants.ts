@@ -62,46 +62,56 @@ export async function importApplicants(
     }
   }
 
-  let parsedRows: Record<string, string>[] = [];
+  // Original-cased rows and their headers. The mapping — whether the admin's
+  // own or the one we guess — is built against the header's real wording,
+  // which is the whole point when the header is a form question.
+  let originalRows: Record<string, string>[] = [];
   let headers: string[] = [];
 
   if (body?.rawRows && Array.isArray(body.rawRows)) {
-    parsedRows = body.rawRows;
-    headers = Object.keys(parsedRows[0] ?? {});
+    originalRows = body.rawRows;
+    headers = Object.keys(originalRows[0] ?? {});
   } else if (rawCsv.trim()) {
-    // Headers keep their original wording here, because a mapping is built
-    // against what the form actually asked. `parseCsvText` (lower-cased) is
-    // still used when no mapping is supplied, so existing sheets keep working.
     const parsed = parseCsv(rawCsv);
     headers = parsed.headers;
-    parsedRows = body?.mapping ? parsed.rows : parseCsvText(rawCsv);
+    originalRows = parsed.rows;
   } else {
     return badRequest('Provide CSV content, a Google Sheet URL, or structured rows.');
   }
 
-  if (parsedRows.length === 0) {
+  if (originalRows.length === 0) {
     return badRequest(`No ${role} records found in the provided data.`);
   }
 
-  if (body?.mapping) parsedRows = applyMapping(parsedRows, body.mapping);
+  // The mapping that will actually be applied: the admin's if they confirmed
+  // one, otherwise the one we guess from the header wording. This is the fix
+  // for the "every row: invalid email" failure — a Google Form header like
+  // "What is your email address?" matches none of the exact-key aliases in
+  // processApplicantRows, but suggestMapping catches it by keyword, and until
+  // now that guess was only ever used in the preview, never on the real import.
+  const mapping = body?.mapping ?? suggestMapping(headers);
+
+  // Merge, rather than replace: the canonical keys (email, name, …) come from
+  // the mapping, while the lower-cased original keys stay underneath so the
+  // built-in aliases still catch anything the mapping left unassigned. Nothing
+  // a hand-made sheet relied on is lost.
+  const parsedRows = originalRows.map((row) => {
+    const lowered: Record<string, string> = {};
+    for (const [k, v] of Object.entries(row)) lowered[k.toLowerCase()] = v;
+    return { ...lowered, ...applyMapping([row], mapping)[0] };
+  });
 
   // A dry run: show what was read and how it would map, so nobody discovers a
   // shifted column by finding fifty wrong people in the roster afterwards.
   if (body?.preview) {
-    const suggested = suggestMapping(headers);
-    // Preview under the mapping that would actually be used. Without this the
-    // sample is computed from raw form headers, which match no alias, so a
-    // perfectly importable sheet previews as zero valid rows — the opposite
-    // of the reassurance a dry run is for.
-    const previewRows = body.mapping
-      ? parsedRows
-      : applyMapping(parseCsv(rawCsv).rows, suggested);
-    const sample = processApplicantRows(previewRows.slice(0, 10), role, auth.user.programmeId);
+    // Previewed under the exact mapping the real import will use, so a dry run
+    // that looks clean imports clean.
+    const sample = processApplicantRows(parsedRows.slice(0, 10), role, auth.user.programmeId);
     return ok({
       preview: true,
       headers,
       rowCount: parsedRows.length,
-      suggestedMapping: suggested,
+      suggestedMapping: mapping,
       sample: sample.valid.slice(0, 10).map((p) => ({
         name: p.name,
         email: p.email,

@@ -18,6 +18,34 @@ interface ImportResponse {
   invites: { name: string; email: string; delivered: boolean; error?: string }[];
 }
 
+interface PreviewResponse {
+  preview: true;
+  headers: string[];
+  rowCount: number;
+  suggestedMapping: Record<string, string>;
+  sample: { name: string; email: string; specialty: string; location: string }[];
+  sampleErrors: { row: number; error: string }[];
+}
+
+/**
+ * The fields the importer fills, in display order. A copy of IMPORT_FIELDS
+ * from the server lib, which can't be imported here — it pulls in node:crypto
+ * through its module graph and would break the client bundle. Only the two
+ * flagged `required` block an import when unmapped.
+ */
+const MAPPABLE_FIELDS: { key: string; label: string; required?: boolean }[] = [
+  { key: 'name', label: 'Full name', required: true },
+  { key: 'email', label: 'Email address', required: true },
+  { key: 'specialty', label: 'Specialty / focus area' },
+  { key: 'title', label: 'Job title' },
+  { key: 'stage', label: 'Career stage' },
+  { key: 'institution', label: 'Institution' },
+  { key: 'location', label: 'Country / location' },
+  { key: 'capacity', label: 'Mentee capacity' },
+  { key: 'interests', label: 'Interests' },
+  { key: 'languages', label: 'Languages' },
+];
+
 const COPY: Record<ApplicantRole, {
   title: string;
   noun: string;
@@ -73,14 +101,47 @@ export function ApplicantImportModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ImportResponse | null>(null);
+  // The confirmation step. `preview` holds what the server read; `mapping` is
+  // field -> header, seeded from the server's guess and editable before import.
+  const [preview, setPreview] = useState<PreviewResponse | null>(null);
+  const [mapping, setMapping] = useState<Record<string, string>>({});
   const { push } = useToast();
 
   function reset() {
     setResult(null);
+    setPreview(null);
+    setMapping({});
     setCsvText('');
     setRawRows(null);
     setParsedFileName(null);
     setGoogleUrl('');
+  }
+
+  /** The chosen data source, whichever tab is active. */
+  function sourcePayload() {
+    return tab === 'google'
+      ? { googleSheetUrl: googleUrl }
+      : rawRows
+        ? { rawRows }
+        : { csvContent: csvText };
+  }
+
+  /** field -> header, inverted from the server's header -> field guess. */
+  function mappingToFieldHeaders(headerToField: Record<string, string>) {
+    const out: Record<string, string> = {};
+    for (const [header, field] of Object.entries(headerToField)) {
+      if (field) out[field] = header;
+    }
+    return out;
+  }
+
+  /** header -> field, the shape the API wants, built from the editor state. */
+  function fieldHeadersToMapping(fieldToHeader: Record<string, string>) {
+    const out: Record<string, string> = {};
+    for (const [field, header] of Object.entries(fieldToHeader)) {
+      if (header) out[header] = field;
+    }
+    return out;
   }
 
   async function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
@@ -130,28 +191,51 @@ export function ApplicantImportModal({
     reader.readAsText(file);
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  // Step one: read the data without writing anything, and show how the columns
+  // mapped. `overrideMapping` is passed when the admin has adjusted the guess
+  // and wants to re-check it.
+  async function runPreview(overrideMapping?: Record<string, string>) {
     setBusy(true);
     setError(null);
-    setResult(null);
-
     try {
-      const payload = tab === 'google'
-        ? { googleSheetUrl: googleUrl }
-        : rawRows
-          ? { rawRows }
-          : { csvContent: csvText };
-
-      const res = await api.post<ImportResponse>(copy.endpoint, payload);
-      setResult(res);
-      push(`Successfully imported ${res.importedCount} ${copy.pluralNoun}!`, 'success');
-      if (onImportComplete) onImportComplete();
+      const res = await api.post<PreviewResponse>(copy.endpoint, {
+        ...sourcePayload(),
+        preview: true,
+        ...(overrideMapping ? { mapping: overrideMapping } : {}),
+      });
+      setPreview(res);
+      setMapping(mappingToFieldHeaders(res.suggestedMapping));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : `Failed to import ${copy.pluralNoun}. Check data format.`);
+      setError(err instanceof ApiError ? err.message : `Could not read that ${copy.noun} data. Check the format.`);
     } finally {
       setBusy(false);
     }
+  }
+
+  // Step two: import for real, under the mapping shown in the editor.
+  async function runImport() {
+    const chosen = fieldHeadersToMapping(mapping);
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.post<ImportResponse>(copy.endpoint, {
+        ...sourcePayload(),
+        mapping: chosen,
+      });
+      setResult(res);
+      setPreview(null);
+      push(`Imported ${res.importedCount} ${copy.pluralNoun}.`, 'success');
+      if (onImportComplete) onImportComplete();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : `Failed to import ${copy.pluralNoun}.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await runPreview();
   }
 
   return (
@@ -245,6 +329,103 @@ export function ApplicantImportModal({
               Import More {copy.pluralNoun[0]!.toUpperCase() + copy.pluralNoun.slice(1)}
             </Button>
           </div>
+        ) : preview ? (
+          (() => {
+            // Rows that would fail, estimated from the sample the server
+            // returned. The required fields drive the headline: if either name
+            // or email is unmapped, nothing will import, so say so loudly.
+            const missingRequired = MAPPABLE_FIELDS.filter(
+              (f) => f.required && !mapping[f.key],
+            );
+            return (
+              <div className="flex flex-col gap-5">
+                <div className="rounded-2xl border border-outline-variant/30 bg-surface-container-low p-4">
+                  <p className="text-label-lg font-bold text-primary">
+                    Read {preview.rowCount} row{preview.rowCount === 1 ? '' : 's'}
+                  </p>
+                  <p className="mt-1 text-label-sm text-on-surface-variant">
+                    Check each field lines up with the right column, then import. Nothing has been
+                    saved yet.
+                  </p>
+                </div>
+
+                {missingRequired.length > 0 && (
+                  <p role="alert" className="flex items-start gap-2 rounded-2xl border border-error/30 bg-error-container/50 p-3 text-label-sm text-on-error-container">
+                    <Icon name="warning" size={16} className="mt-0.5 shrink-0" />
+                    <span>
+                      {missingRequired.map((f) => f.label).join(' and ')} {missingRequired.length === 1 ? 'is' : 'are'} required but
+                      not matched to a column. Pick the right column below, or nothing will import.
+                    </span>
+                  </p>
+                )}
+
+                <div className="flex flex-col gap-2.5">
+                  {MAPPABLE_FIELDS.map((field) => (
+                    <div key={field.key} className="grid grid-cols-[1fr_1.3fr] items-center gap-3">
+                      <label htmlFor={`map-${field.key}`} className="text-label-md text-on-surface">
+                        {field.label}
+                        {field.required && <span className="text-error"> *</span>}
+                      </label>
+                      <select
+                        id={`map-${field.key}`}
+                        value={mapping[field.key] ?? ''}
+                        onChange={(e) =>
+                          setMapping((m) => ({ ...m, [field.key]: e.target.value }))
+                        }
+                        className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest px-3 py-2 text-label-md text-on-surface outline-none focus:border-primary"
+                      >
+                        <option value="">— not in the file —</option>
+                        {preview.headers.map((h) => (
+                          <option key={h} value={h}>
+                            {h}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+
+                {preview.sample.length > 0 && (
+                  <div className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4">
+                    <p className="mb-2 text-label-sm font-semibold text-primary">
+                      First {preview.sample.length} under this mapping
+                    </p>
+                    <ul className="flex flex-col gap-1.5 text-label-sm text-on-surface-variant">
+                      {preview.sample.map((row, idx) => (
+                        <li key={idx} className="flex flex-col border-b border-outline-variant/10 pb-1">
+                          <span className="font-medium text-primary">{row.name || '(no name)'}</span>
+                          <span className="break-all">{row.email || '(no email)'}{row.specialty ? ` · ${row.specialty}` : ''}{row.location ? ` · ${row.location}` : ''}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {preview.sampleErrors.length > 0 && (
+                  <p className="text-label-sm text-on-surface-variant">
+                    {preview.sampleErrors.length} of the first rows have problems, e.g. row{' '}
+                    {preview.sampleErrors[0]!.row}: {preview.sampleErrors[0]!.error}.
+                  </p>
+                )}
+
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={runImport} loading={busy} disabled={busy || missingRequired.length > 0}>
+                    Import {preview.rowCount} {copy.pluralNoun}
+                  </Button>
+                  <Button
+                    onClick={() => runPreview(fieldHeadersToMapping(mapping))}
+                    variant="outline"
+                    disabled={busy}
+                  >
+                    Re-check with this mapping
+                  </Button>
+                  <Button onClick={() => setPreview(null)} variant="ghost" disabled={busy}>
+                    Back
+                  </Button>
+                </div>
+              </div>
+            );
+          })()
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
             {tab === 'csv' ? (
@@ -304,7 +485,7 @@ export function ApplicantImportModal({
               loading={busy}
               disabled={busy || (tab === 'csv' ? !(csvText.trim() || (rawRows && rawRows.length > 0)) : !googleUrl.trim())}
             >
-              {copy.title}
+              Preview columns
             </Button>
           </form>
         )}
