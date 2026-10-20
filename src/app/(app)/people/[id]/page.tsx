@@ -33,7 +33,12 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  return { title: getPerson(id)?.name ?? 'Profile' };
+  // The same programme scoping as the page itself. Unscoped, a profile the
+  // page refuses to show still put its owner's name in the tab title.
+  const { role, user } = await getSession();
+  const person = getPerson(id);
+  const visible = person && (role === 'admin' || person.programmeId === user.programmeId);
+  return { title: visible ? person.name : 'Profile' };
 }
 
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {

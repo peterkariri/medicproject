@@ -22,7 +22,8 @@ export function ActionItemsPanel({
 }: {
   mentorshipId: string;
   items: ActionItem[];
-  participants: Person[];
+  /** Only what the assignee picker shows: everything passed here is sent to the browser. */
+  participants: Pick<Person, 'id' | 'name'>[];
 }) {
   const [rows, setRows] = useState(items);
   const [open, setOpen] = useState(false);

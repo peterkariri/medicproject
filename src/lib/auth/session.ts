@@ -1,6 +1,7 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getIdentityFor, getPerson } from '../db';
+import { hydrate } from '../data/hydrate';
 import { supabase, TABLES } from '../supabase';
 import type { Person, Role } from '../types';
 import { sign, unsign } from './crypto';
@@ -133,6 +134,14 @@ export async function readAuth(): Promise<AuthContext | null> {
 
 /** Page-level guard: sends anonymous visitors to sign-in. */
 export async function requireAuth(nextPath?: string): Promise<AuthContext> {
+  // Signed-in pages read the working set that the (app) layout loads — but a
+  // page renders concurrently with its layout, not after it, so "the layout
+  // already loaded it" was a race the page could lose, reading empty tables.
+  // Waiting here joins the layout's in-flight load (each collection is still
+  // fetched once per request; see loadOnce), so once this returns every
+  // page can read the store safely. Only signed-in pages call requireAuth;
+  // the public pages use readAuth and never pay for the full set.
+  await hydrate();
   const auth = await readAuth();
   if (!auth) {
     redirect(nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : '/login');

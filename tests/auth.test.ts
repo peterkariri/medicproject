@@ -1,9 +1,11 @@
+import { randomBytes, scryptSync } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   codeMatches,
   generateCode,
   hashCode,
   hashPassword,
+  needsRehash,
   sign,
   unsign,
   verifyPassword,
@@ -36,18 +38,37 @@ beforeEach(() => {
 
 describe('password hashing', () => {
   it('verifies a correct password and rejects a wrong one', async () => {
-    const stored = hashPassword('CorrectHorse42');
-    expect(verifyPassword('CorrectHorse42', stored)).toBe(true);
-    expect(verifyPassword('correcthorse42', stored)).toBe(false);
+    const stored = await hashPassword('CorrectHorse42');
+    expect(await verifyPassword('CorrectHorse42', stored)).toBe(true);
+    expect(await verifyPassword('correcthorse42', stored)).toBe(false);
   });
 
   it('salts every hash, so identical passwords differ on disk', async () => {
-    expect(hashPassword('SamePassword1')).not.toBe(hashPassword('SamePassword1'));
+    expect(await hashPassword('SamePassword1')).not.toBe(await hashPassword('SamePassword1'));
   });
 
   it('rejects a malformed stored value instead of throwing', async () => {
-    expect(verifyPassword('anything', 'not-a-hash')).toBe(false);
-    expect(verifyPassword('anything', '')).toBe(false);
+    expect(await verifyPassword('anything', 'not-a-hash')).toBe(false);
+    expect(await verifyPassword('anything', '')).toBe(false);
+    // Out-of-bounds parameters would ask scrypt for gigabytes of memory.
+    expect(await verifyPassword('anything', 'scrypt:1073741824:8:1:aa:bb')).toBe(false);
+  });
+
+  it('records its parameters, at or above the OWASP minimum', async () => {
+    const [scheme, N, r, p] = (await hashPassword('CorrectHorse42')).split(':');
+    expect(scheme).toBe('scrypt');
+    expect(Number(r)).toBe(8);
+    // OWASP lists N=2^17·p=1 and N=2^14·p=5 as equivalent floors.
+    expect(Number(N) * Number(p)).toBeGreaterThanOrEqual(2 ** 14 * 5);
+  });
+
+  it('still verifies hashes from before parameters were recorded, and flags them for upgrade', async () => {
+    const salt = randomBytes(16).toString('hex');
+    const legacy = `scrypt:${salt}:${scryptSync('CorrectHorse42', salt, 64).toString('hex')}`;
+    expect(await verifyPassword('CorrectHorse42', legacy)).toBe(true);
+    expect(await verifyPassword('CorrectHorse43', legacy)).toBe(false);
+    expect(needsRehash(legacy)).toBe(true);
+    expect(needsRehash(await hashPassword('CorrectHorse42'))).toBe(false);
   });
 });
 

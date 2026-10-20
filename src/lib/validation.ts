@@ -7,7 +7,9 @@ export function validateEmail(email: unknown): email is string {
 
 export function validatePassword(pw: unknown): pw is string {
   if (typeof pw !== 'string') return false;
-  return pw.length >= 10;
+  // The ceiling stops a multi-megabyte "password" from being fed to scrypt;
+  // 1,024 is far beyond any passphrase or password manager's output.
+  return pw.length >= 10 && pw.length <= 1024;
 }
 
 export function sanitizeString(input: unknown, max = 1024): string {

@@ -114,7 +114,7 @@ async function main() {
     name,
     role: 'admin',
     personId,
-    passwordHash: hashPassword(password),
+    passwordHash: await hashPassword(password),
     status: 'active',
     twoFactorEnabled: false,
     emailVerified: true,

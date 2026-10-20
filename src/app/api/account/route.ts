@@ -72,7 +72,7 @@ export const PATCH = withStore(async (request: Request) => {
   }
 
   if (body.newPassword) {
-    if (!body.currentPassword || !verifyPassword(body.currentPassword, account.passwordHash)) {
+    if (!body.currentPassword || !(await verifyPassword(body.currentPassword, account.passwordHash))) {
       return badRequest('Your current password is incorrect.');
     }
     const problem = passwordProblem(body.newPassword);
@@ -119,7 +119,7 @@ export const DELETE = withStore(async (request: Request) => {
 
   const { account } = auth.auth;
   const body = await readJson<{ password?: string }>(request);
-  if (!body?.password || !verifyPassword(body.password, account.passwordHash)) {
+  if (!body?.password || !(await verifyPassword(body.password, account.passwordHash))) {
     return badRequest('Enter your current password to confirm account deletion.');
   }
 

@@ -237,8 +237,12 @@ const baseStore: Store = resolveStore();
  */
 interface RequestScope {
   store: Store;
-  /** Collections already fetched during this request. */
-  loaded: Set<keyof Store>;
+  /**
+   * Each collection's fetch for this request, started or finished. Holding
+   * the promise, not just a flag, is what lets a second caller wait for a
+   * load that is still in flight instead of reading the empty collection.
+   */
+  loads: Map<keyof Store, Promise<void>>;
 }
 
 const requestScope = new AsyncLocalStorage<RequestScope>();
@@ -257,7 +261,7 @@ let getRenderScope: (() => RequestScope) | null | undefined;
 function renderScope(): RequestScope | null {
   if (getRenderScope === undefined) {
     try {
-      getRenderScope = cache((): RequestScope => ({ store: scopedStore(), loaded: new Set() }));
+      getRenderScope = cache((): RequestScope => ({ store: scopedStore(), loads: new Map() }));
     } catch {
       getRenderScope = null;
     }
@@ -302,29 +306,46 @@ const activeStore = (): Store => currentScope()?.store ?? baseStore;
 
 /** Runs `fn` with a request-scoped store. Used by API routes — see `scopedStore()`. */
 export function runWithStore<T>(fn: () => Promise<T>): Promise<T> {
-  return requestScope.run({ store: scopedStore(), loaded: new Set() }, fn);
+  return requestScope.run({ store: scopedStore(), loads: new Map() }, fn);
 }
 
 /** True when the caller is inside a request-scoped store, of either kind. */
 export const hasRequestStore = () => currentScope() !== null;
 
 /**
- * Narrows a hydration request to the collections this request has not fetched
- * yet, and records them as fetched.
+ * Loads each collection at most once per request, and makes every caller wait
+ * for the load it depends on — whether it started that load or not.
  *
  * A handler routinely guards twice — once for the session, once for the record
- * — and each guard hydrates. Without this, `/api/messages` paid for its three
- * tables twice over, and a page whose layout already hydrated `people` would
- * pay for it again. Outside a request scope nothing is remembered, so tests
- * and scripts always get a fresh read.
+ * — and each guard hydrates; without sharing, `/api/messages` paid for its
+ * three tables twice over. Sharing alone isn't enough, though: a layout and
+ * its page render *concurrently* in the App Router, so the page's hydrate can
+ * run while the layout's fetch of the same table is still in flight. This
+ * used to mark a collection loaded when its fetch *started*, so the page was
+ * told "already loaded" and read an empty table — the intermittent "signed in
+ * but bounced to /login" and empty-dashboard reports. Handing back the
+ * in-flight promise closes that gap.
+ *
+ * Outside a request scope nothing is remembered, so tests and scripts always
+ * get a fresh read.
  */
-export function claimUnloaded(collections: (keyof Store)[]): (keyof Store)[] {
+export function loadOnce(
+  collections: (keyof Store)[],
+  load: (name: keyof Store) => Promise<void>,
+): Promise<PromiseSettledResult<void>[]> {
   const scope = currentScope();
-  if (!scope) return collections;
+  if (!scope) return Promise.allSettled(collections.map(load));
 
-  const pending = collections.filter((name) => !scope.loaded.has(name));
-  pending.forEach((name) => scope.loaded.add(name));
-  return pending;
+  return Promise.allSettled(
+    collections.map((name) => {
+      let pending = scope.loads.get(name);
+      if (!pending) {
+        pending = load(name);
+        scope.loads.set(name, pending);
+      }
+      return pending;
+    }),
+  );
 }
 
 export const store: Store = new Proxy({} as Store, {

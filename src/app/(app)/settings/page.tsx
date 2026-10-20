@@ -89,6 +89,10 @@ export default async function SettingsPage() {
             <p className="mb-4 text-label-md text-on-surface-variant">
               Export your milestones, competencies, protocols and publications as a CSV.
             </p>
+            {/* A file download, so a plain anchor: <Link> would prefetch and
+                client-route an API response. (The lint rule only fires because
+                api/[...path] makes every /api URL look like a route.) */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
               href="/api/export?type=cv"
               className="inline-flex items-center gap-2 rounded-lg border border-outline-variant/40 px-4 py-2 text-label-md text-primary transition-colors hover:bg-surface-container-high"

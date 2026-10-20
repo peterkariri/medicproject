@@ -1,36 +1,41 @@
 'use client';
 
 import { useEffect } from 'react';
+import { reportClientError } from '@/lib/report-client-error';
+import { SITE } from '@/lib/site';
 
 /**
  * The last-resort boundary: only fires if the root layout itself crashes, so
- * it has to render its own `<html>`/`<body>` rather than relying on anything
- * above it. Same rule as the regular error boundary — no stack trace, no
- * status code, just a plain "not your fault, we're on it."
+ * it renders its own `<html>`/`<body>` and can't rely on the stylesheet, the
+ * fonts or the theme. Hence inline styles, in the brand's Night and coral,
+ * with the same words and reference as every other error screen.
  */
 export default function GlobalError({
   error,
+  reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error('[app global error boundary]', error);
-    // The root layout crashed, so this is the worst failure mode the app
-    // has — worth reporting even though the router it would normally rely
-    // on may not be in a usable state, same reasoning as the plain <a> below.
-    fetch('/api/report-error', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: error.message, digest: error.digest, path: window.location.pathname }),
-    }).catch(() => {});
+    reportClientError(error, 'global error boundary');
   }, [error]);
+
+  const button = {
+    padding: '0.625rem 1.5rem',
+    borderRadius: '9999px',
+    fontWeight: 600,
+    fontSize: '1rem',
+    textDecoration: 'none',
+    cursor: 'pointer',
+  } as const;
 
   return (
     <html lang="en">
       <body
         style={{
           minHeight: '100vh',
+          margin: 0,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -39,37 +44,41 @@ export default function GlobalError({
           padding: '1.5rem',
           textAlign: 'center',
           fontFamily: 'system-ui, sans-serif',
-          background: '#101218',
-          color: '#f4f4f6',
+          background: '#1B1A33',
+          color: '#F3F7F7',
         }}
       >
+        <title>{`Something went wrong — ${SITE.name}`}</title>
         <span style={{ fontSize: '3.75rem' }} aria-hidden>
           🩺
         </span>
-        <div style={{ maxWidth: '28rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>We hit a snag on our end</h1>
-          <p style={{ color: '#a8adba' }}>
-            Nothing you did caused this — something on our side needs attention. We&rsquo;re on it,
-            and things should be back to normal shortly.
+        <div style={{ maxWidth: '28rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 700, margin: 0 }}>This page didn&apos;t load</h1>
+          <p style={{ color: 'rgba(243, 247, 247, 0.75)', margin: 0, lineHeight: 1.5 }}>
+            Something failed on our side while loading it, not anything you did. Try again — if it
+            keeps happening, email{' '}
+            <a href={`mailto:${SITE.contactEmail}`} style={{ color: '#4EADB7', fontWeight: 600 }}>
+              {SITE.contactEmail}
+            </a>
+            {error.digest ? ' and include the reference below.' : '.'}
           </p>
+          {error.digest && (
+            <p style={{ color: 'rgba(243, 247, 247, 0.75)', margin: 0, fontSize: '0.875rem' }}>
+              Reference <span style={{ fontFamily: 'ui-monospace, monospace', color: '#F3F7F7' }}>{error.digest}</span>
+            </p>
+          )}
         </div>
-        {/* A plain anchor, not next/link: this boundary only fires when the root
-            layout itself has crashed, so the router it depends on may not be in
-            a usable state — a real navigation is the one thing guaranteed to work. */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a
-          href="/"
-          style={{
-            padding: '0.625rem 1.5rem',
-            borderRadius: '9999px',
-            background: '#e3455a',
-            color: '#101218',
-            fontWeight: 600,
-            textDecoration: 'none',
-          }}
-        >
-          Back to overview
-        </a>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.75rem' }}>
+          <button type="button" onClick={reset} style={{ ...button, border: 0, background: '#F0645C', color: '#1B1A33' }}>
+            Try again
+          </button>
+          {/* A plain anchor, not next/link: the router this boundary would
+              rely on may itself be what crashed. A full navigation always works. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/" style={{ ...button, border: '1px solid rgba(243, 247, 247, 0.4)', color: '#F3F7F7' }}>
+            Go to the homepage
+          </a>
+        </div>
       </body>
     </html>
   );

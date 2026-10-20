@@ -1,5 +1,5 @@
 import { TABLES, assertConfiguredInProduction, assertOk, supabase } from '../supabase';
-import { claimUnloaded, setCollection, type Store } from './store';
+import { loadOnce, setCollection, type Store } from './store';
 
 /**
  * Loads the working set from Postgres.
@@ -176,37 +176,32 @@ export async function hydrate(collections: Collection[] = ALL_COLLECTIONS): Prom
     return;
   }
 
-  // A handler commonly guards twice — once for the session, once for the
-  // record — and each guard hydrates. Fetch each collection once per request.
-  const pending = claimUnloaded(collections);
-  if (pending.length === 0) return;
+  // Each collection is fetched once per request, and every caller — including
+  // one that didn't start the fetch — waits for it (see loadOnce).
+  const results = await loadOnce(collections, async (name) => {
+    const loader = LOADERS[name];
+    if (!loader) return;
 
-  const results = await Promise.allSettled(
-    pending.map(async (name) => {
-      const loader = LOADERS[name];
-      if (!loader) return;
+    const runQuery = async () => {
+      let query = client.from(loader.table).select('*');
+      if (loader.order) query = query.order(loader.order, { ascending: !loader.descending });
+      if (loader.limit) query = query.limit(loader.limit);
+      return query;
+    };
 
-      const runQuery = async () => {
-        let query = client.from(loader.table).select('*');
-        if (loader.order) query = query.order(loader.order, { ascending: !loader.descending });
-        if (loader.limit) query = query.limit(loader.limit);
-        return query;
-      };
-
-      let { data, error } = await runQuery();
-      if (error) {
-        // A single flaky table shouldn't turn into missing data for the rest
-        // of the session on a request that would otherwise have succeeded —
-        // this is the fetch failing outright (DNS blip, connection reset),
-        // not a bad query, so one immediate retry covers the common
-        // transient case cheaply before falling through to the degraded or
-        // total-failure handling below.
-        ({ data, error } = await runQuery());
-      }
-      assertOk(loader.table, error);
-      setCollection(loader.key, (data ?? []) as Store[typeof loader.key]);
-    }),
-  );
+    let { data, error } = await runQuery();
+    if (error) {
+      // A single flaky table shouldn't turn into missing data for the rest
+      // of the session on a request that would otherwise have succeeded —
+      // this is the fetch failing outright (DNS blip, connection reset),
+      // not a bad query, so one immediate retry covers the common
+      // transient case cheaply before falling through to the degraded or
+      // total-failure handling below.
+      ({ data, error } = await runQuery());
+    }
+    assertOk(loader.table, error);
+    setCollection(loader.key, (data ?? []) as Store[typeof loader.key]);
+  });
 
   // One flaky table read used to take the whole page down with a 500, because
   // a single rejected promise failed the entire `Promise.all`. A transient

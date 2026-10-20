@@ -5,7 +5,15 @@ import { getApplication, markApplicationReviewed } from '../applications';
 import { createInvite, getInviteByCode, inviteStatus, isInviteRole, markInviteAccepted } from '../invites';
 import { isSupabaseConfigured } from '../supabase';
 import type { Role, Specialty } from '../types';
-import { codeMatches, generateCode, hashCode, hashPassword, verifyPassword } from './crypto';
+import {
+  codeMatches,
+  decoyPasswordCheck,
+  generateCode,
+  hashCode,
+  hashPassword,
+  needsRehash,
+  verifyPassword,
+} from './crypto';
 import { inviteEmail, mailerConfigured, sendMail, verificationEmail, welcomeEmail } from './mailer';
 import { resolvePerson, startSession } from './session';
 import {
@@ -23,6 +31,7 @@ import {
   recordSuccessfulLogin,
   refreshChallenge,
   revokeSessionsForUser,
+  setPasswordHash,
   updatePassword,
   type ChallengePurpose,
 } from './store';
@@ -56,6 +65,11 @@ export const PASSWORD_MIN = 10;
 export function passwordProblem(password: string): string | null {
   if (password.length < PASSWORD_MIN) {
     return `Use at least ${PASSWORD_MIN} characters.`;
+  }
+  // Same ceiling as validatePassword: nothing real is longer, and scrypt
+  // shouldn't be handed megabytes.
+  if (password.length > 1024) {
+    return 'Use at most 1,024 characters.';
   }
   if (!/[a-z]/i.test(password) || !/\d/.test(password)) {
     return 'Include at least one letter and one number.';
@@ -286,7 +300,11 @@ export async function login(email: string, password: string): Promise<LoginOutco
   // Same message either way — never reveal whether an address is registered.
   const invalid = { ok: false as const, error: 'Email or password is incorrect.', code: 'invalid' as const };
 
-  if (!user) return invalid;
+  if (!user) {
+    // Take as long as a real check would, so timing can't reveal it either.
+    await decoyPasswordCheck(password);
+    return invalid;
+  }
 
   if (user.status === 'locked') {
     return {
@@ -301,9 +319,19 @@ export async function login(email: string, password: string): Promise<LoginOutco
   // shipped to every browser, and it was gated only on Supabase being
   // unconfigured — one environment variable away from authenticating a real
   // account.
-  if (!verifyPassword(password, user.passwordHash)) {
+  if (!(await verifyPassword(password, user.passwordHash))) {
     await recordFailedLogin(user.id);
     return invalid;
+  }
+
+  // The one moment the plaintext is in hand: upgrade a hash made with older,
+  // weaker parameters. Best effort — the sign-in doesn't depend on it.
+  if (needsRehash(user.passwordHash)) {
+    try {
+      await setPasswordHash(user.id, await hashPassword(password));
+    } catch (error) {
+      console.error('[auth] password rehash failed:', error);
+    }
   }
 
   // Unverified signups always go back through the emailed code.

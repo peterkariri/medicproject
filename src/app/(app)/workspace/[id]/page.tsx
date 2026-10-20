@@ -178,7 +178,9 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
             <ActionItemsPanel
               mentorshipId={mentorship.id}
               items={workspace.actionItems}
-              participants={participants}
+              // Names and ids only: a client component's props are serialised
+              // into the page, and the full records carry email addresses.
+              participants={participants.map(({ id, name }) => ({ id, name }))}
             />
           </Card>
 

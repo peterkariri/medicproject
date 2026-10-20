@@ -145,7 +145,7 @@ export async function createUser(input: {
   preVerified?: boolean;
 }): Promise<User> {
   const passwordHash =
-    input.passwordHash ?? (input.password !== undefined ? hashPassword(input.password) : null);
+    input.passwordHash ?? (input.password !== undefined ? await hashPassword(input.password) : null);
   if (!passwordHash) {
     throw new Error('createUser requires either `password` or `passwordHash`.');
   }
@@ -195,8 +195,16 @@ async function patchUser(id: string, patch: Partial<User>): Promise<User | null>
 export const activateUser = (userId: string) =>
   patchUser(userId, { status: 'active', emailVerified: true, failedLogins: 0 });
 
-export const updatePassword = (userId: string, password: string) =>
-  patchUser(userId, { passwordHash: hashPassword(password), failedLogins: 0, status: 'active' });
+export const updatePassword = async (userId: string, password: string) =>
+  patchUser(userId, { passwordHash: await hashPassword(password), failedLogins: 0, status: 'active' });
+
+/**
+ * Replaces the stored hash and nothing else — for upgrading a hash's
+ * parameters at sign-in. Unlike updatePassword it must not touch status: a
+ * rehash is not a reset, and must never activate an unverified account.
+ */
+export const setPasswordHash = (userId: string, passwordHash: string) =>
+  patchUser(userId, { passwordHash });
 
 export const setTwoFactor = (userId: string, enabled: boolean) =>
   patchUser(userId, { twoFactorEnabled: enabled });
