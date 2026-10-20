@@ -10,9 +10,15 @@
 #
 #   SESSION_SECRET              required — the app refuses to boot without it
 #   SUPABASE_URL                required
-#   SUPABASE_SERVICE_ROLE_KEY   required, server-only (never NEXT_PUBLIC_*)
+#   SUPABASE_SECRET_KEY         required, server-only (never NEXT_PUBLIC_*);
+#                               older projects: SUPABASE_SERVICE_ROLE_KEY
 #   GMAIL_USER                  optional — 2FA email
 #   GMAIL_APP_PASSWORD          optional — 2FA email
+#   ANTHROPIC_API_KEY           optional, server-only (never NEXT_PUBLIC_*) —
+#                               the public site assistant. Without it the
+#                               assistant points visitors to the FAQ. Set a
+#                               spend limit on it in the Claude Console.
+#   CONTACT_INBOX               optional — where contact-form mail goes
 #   ERROR_WEBHOOK_URL           optional — a Slack "Incoming Webhook" URL (or
 #                               any endpoint accepting a JSON POST). Without
 #                               it, server errors still log to Netlify's
@@ -26,8 +32,9 @@
   publish = ".next"
 
 [build.environment]
-  # Several transitive dependencies require Node 20+; Netlify's default is older.
-  NODE_VERSION = "20"
+  # Several transitive dependencies require Node 20+, and Node 20 itself went
+  # end-of-life in April 2026 (no more security fixes). 22 is LTS into 2027.
+  NODE_VERSION = "22"
   # Keep devDependencies available: the build runs `next build`, which needs
   # typescript, tailwind and postcss.
   NPM_FLAGS = "--include=dev"

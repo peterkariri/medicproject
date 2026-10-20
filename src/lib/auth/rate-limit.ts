@@ -69,6 +69,13 @@ export const LIMITS = {
   adminAccount: { limit: 30, windowMs: 60 * 60_000 },
   /** Running the matching engine — a real coordinator clicks this a handful of times per session. */
   matchingRun: { limit: 30, windowMs: 60 * 60_000 },
+  /**
+   * The public site assistant. The only anonymous route where every request
+   * is a paid model call, so it is bounded tightly enough that a script
+   * cannot run up a bill, and generously enough that a real visitor asking a
+   * string of follow-ups never notices.
+   */
+  assistant: { limit: 20, windowMs: 10 * 60_000 },
   /** Client-side crash reports — public and unauthenticated, so capped against being turned into a webhook flood. */
   clientError: { limit: 10, windowMs: 15 * 60_000 },
 } satisfies Record<string, Limit>;

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Montserrat, Open_Sans } from 'next/font/google';
 import { ICON_NAMES } from '@/components/ui/Icon';
 import { ThemeProvider } from '@/components/layout/ThemeProvider';
+import { SiteAssistant } from '@/components/marketing/SiteAssistant';
 import { ToastProvider } from '@/components/ui/Toast';
 import { THEME_STORAGE_KEY } from '@/lib/theme';
 import './globals.css';
@@ -47,7 +48,7 @@ export const metadata: Metadata = {
     template: '%s — Global Health Mentorships',
   },
   description:
-    'Mentorship health, AI-assisted matching and career intelligence for clinicians, programmes and institutions.',
+    'Global Health Mentorships pairs students and young professionals in global health with experienced mentors in other countries, in a five-month online programme.',
   applicationName: 'Global Health Mentorships',
 };
 
@@ -76,7 +77,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="font-sans antialiased">
         <ThemeProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            {children}
+            {/* Here rather than in each page's header so the conversation
+                survives navigation; it renders only on public pages. */}
+            <SiteAssistant />
+          </ToastProvider>
         </ThemeProvider>
       </body>
     </html>
