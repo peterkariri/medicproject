@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { hydrate, SETS } from '@/lib/data/hydrate';
+import { hydrate } from '@/lib/data/hydrate';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PairingGlobe } from '@/components/marketing/PairingGlobe';
@@ -10,13 +10,12 @@ import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { StatsRoad } from '@/components/marketing/StatsRoad';
 import { LinkButton } from '@/components/ui/Button';
-import { readAuth } from '@/lib/auth/session';
 import { cn } from '@/lib/cn';
-import { analytics, getInstitutions, programmeSnapshot, ALL_PROGRAMMES } from '@/lib/db';
+import { analytics } from '@/lib/db';
 import { compactNumber } from '@/lib/format';
 import { FACES, PHOTOS, type Photo } from '@/lib/photos';
-import { ROLE_HOME } from '@/lib/roles';
 import { cohortStage } from '@/lib/site';
+import { PARTNERS } from '@/content/partnerships';
 
 export const metadata: Metadata = {
   // Absolute: the homepage names the organisation itself, so the
@@ -49,32 +48,31 @@ const CONSOLES: { photo: Photo; eyebrow: string; title: string; points: string[]
   },
 ];
 
-/** Reads cookies and live programme data, so it is always rendered per request. */
-export const dynamic = 'force-dynamic';
+/**
+ * Served from the CDN and rebuilt at most hourly, rather than rendered for
+ * every visitor: nothing on it is per-person any more (the header learns
+ * whether you're signed in in the browser), the community count moves slowly,
+ * and the cohort stage changes on calendar days. An hour is the most either
+ * can lag.
+ */
+export const revalidate = 3600;
 
 export default async function LandingPage() {
   try {
-    // Only the small set the stat bar actually needs (see SETS.marketing) —
-    // and non-fatal: an anonymous visitor's home page should never 500
-    // because the database is briefly unreachable. The store already carries
-    // sensible seed data underneath, so a failed hydrate just means those
-    // numbers instead of live ones, not a broken page.
-    await hydrate(SETS.marketing);
+    // The one table the page reads: people, for the community count.
+    // Non-fatal — a database blip drops that one figure, never the page.
+    await hydrate(['people']);
   } catch (error) {
-    console.warn('[LandingPage] hydrate failed, rendering with seed data:', error);
+    console.warn('[LandingPage] hydrate failed, rendering without the community count:', error);
   }
 
-  const auth = await readAuth();
   const stage = cohortStage();
-  const snapshot = programmeSnapshot(ALL_PROGRAMMES);
   const stats = analytics.platformStats;
-  const programme = analytics.programmeStats(ALL_PROGRAMMES);
-  const institutions = getInstitutions();
-  const matchRate = institutions[0]!.metrics.residencyMatchRate;
+  const partnerNames = [...new Set(PARTNERS.map((p) => p.short).filter((s): s is string => Boolean(s)))];
 
   return (
     <div className="min-h-screen bg-surface">
-      <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
+      <SiteHeader />
 
       {/* Hero: the one orchestrated moment on the site. The globe turns to
           each pair of cities as an arc draws a mentor to a mentee across a
@@ -93,26 +91,20 @@ export default async function LandingPage() {
               five-month programme run entirely by volunteers.
             </p>
 
+            {/* The same for everyone, so the page can be cached; members
+                reach their dashboard from the header. */}
             <div className="mt-9 flex flex-wrap gap-3">
-              {auth ? (
-                <LinkButton href={ROLE_HOME[auth.role]} variant="accent" size="lg" className="rounded-full px-7">
-                  Open your dashboard
-                </LinkButton>
-              ) : (
-                <>
-                  <LinkButton href="/contact" variant="accent" size="lg" className="rounded-full px-7">
-                    How to apply
-                  </LinkButton>
-                  <LinkButton
-                    href="/team"
-                    size="lg"
-                    variant="outline"
-                    className="rounded-full border-white/30 px-7 text-white hover:bg-white/10"
-                  >
-                    Meet the team
-                  </LinkButton>
-                </>
-              )}
+              <LinkButton href="/contact" variant="accent" size="lg" className="rounded-full px-7">
+                How to apply
+              </LinkButton>
+              <LinkButton
+                href="/team"
+                size="lg"
+                variant="outline"
+                className="rounded-full border-white/30 px-7 text-white hover:bg-white/10"
+              >
+                Meet the team
+              </LinkButton>
             </div>
 
             {/* Where the cohort year is, read from the committee's calendar —
@@ -145,7 +137,12 @@ export default async function LandingPage() {
             // "clinicians" when most are students and young professionals.
             // Engagement and risk figures belong on the coordinator console.
             { value: '2015', label: 'Pairing mentors and SYPs since' },
-            { value: `${compactNumber(stats.totalUsers)}+`, label: 'Mentors and SYPs in the community' },
+            // If the count couldn't load, another true figure stands in
+            // rather than "0+": the page is cached for an hour, so a blip
+            // would otherwise linger.
+            stats.totalUsers > 0
+              ? { value: `${compactNumber(stats.totalUsers)}+`, label: 'Mentors and SYPs in the community' }
+              : { value: `${PARTNERS.length}`, label: 'Partner organisations and networks' },
             { value: '5 months', label: 'Of structured mentorship each cohort' },
             { value: '6', label: 'Cohorts graduated before 2026–27' },
           ]}
@@ -164,24 +161,21 @@ export default async function LandingPage() {
         </Reveal>
       </section>
 
-      {/* Trust strip ------------------------------------------------------ */}
+      {/* Partner strip: the organisations GHMe actually works with, from the
+          same list as /partnerships. This used to read "Trusted by teaching
+          institutions" over the seed data's Johns Hopkins, Mass General and
+          UCSF — an endorsement none of them gave. */}
       <section className="border-y border-outline-variant/30 bg-surface-container-low">
-        <div className="mx-auto flex w-[99%] max-w-none flex-wrap items-center justify-center gap-x-10 gap-y-4 px-gutter py-6 md:justify-between md:px-container-margin">
-          <p className="text-label-sm text-on-surface-variant">
-            Trusted by teaching institutions
-          </p>
-          {institutions.slice(0, 5).map((institution) => (
-            <p
-              key={institution.id}
-              className="font-display text-label-md font-bold text-on-surface-variant/80"
-              title={institution.name}
-            >
-              {institution.shortName}
-              <span className="ml-2 font-sans text-label-sm font-normal normal-case tracking-normal text-outline">
-                {institution.country}
-              </span>
+        <div className="mx-auto flex w-[99%] max-w-none flex-wrap items-center justify-center gap-x-8 gap-y-3 px-gutter py-6 md:px-container-margin">
+          <p className="text-label-sm text-on-surface-variant">In partnership with</p>
+          {partnerNames.map((name) => (
+            <p key={name} className="font-display text-label-md font-bold text-on-surface-variant/80">
+              {name}
             </p>
           ))}
+          <Link href="/partnerships" className="text-label-sm font-semibold text-secondary hover:underline">
+            All partners
+          </Link>
         </div>
       </section>
 

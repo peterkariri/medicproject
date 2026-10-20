@@ -34,6 +34,13 @@ const PUBLIC_PATHS: { path: string; priority: number }[] = [
   { path: '/terms', priority: 0.3 },
 ];
 
+/**
+ * Rebuilt hourly, and at once when a post changes (app/api/admin/posts).
+ * Without this it was generated once per deploy, so a newly published post
+ * never reached search engines until the next release.
+ */
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
   const lastModified = new Date();

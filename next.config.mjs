@@ -65,18 +65,14 @@ const nextConfig = {
         source: '/api/:path*',
         headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
       },
-      {
-        // Every page is `dynamic = 'force-dynamic'` and re-renders per request
-        // — but that's a Next.js instruction, not an HTTP header, and without
-        // an explicit Cache-Control a CDN edge is free to apply its own
-        // default heuristics to a 200 HTML response. A stale cached shell
-        // served alongside a fresh JS bundle (or vice versa) is exactly what
-        // produces a hydration mismatch that only shows up on the deployed
-        // edge and never locally, where there is no cache layer at all.
-        // Excludes the fingerprinted, genuinely-immutable build output.
-        source: '/((?!_next/static|_next/image|images/).*)',
-        headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
-      },
+      // Pages set their own Cache-Control, so there is deliberately no
+      // catch-all here. Next sends `private, no-cache, no-store` on every page
+      // rendered per request (the signed-in app, sign-in, 404s), and
+      // `s-maxage` + `stale-while-revalidate` on the public pages, which are
+      // static and revalidate on a timer. A blanket `no-store` used to sit
+      // here, from when every page was rendered per request; it now only
+      // stopped the CDN caching the public site. Netlify keys its cache by
+      // deploy, so a cached page never meets another deploy's JS bundle.
       {
         // Static marketing imagery from `public/images`. This previously came
         // from netlify.toml, which Vercel does not read — without it the

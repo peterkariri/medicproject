@@ -10,10 +10,8 @@ import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { LinkButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
-import { readAuth } from '@/lib/auth/session';
 import { cn } from '@/lib/cn';
 import { PHOTOS } from '@/lib/photos';
-import { ROLE_HOME } from '@/lib/roles';
 import { MENTOR_POINTS, MENTOR_REQUIREMENTS, SYP_POINTS, MODULES, MATCH_FACTORS } from '@/content/programs';
 
 export const metadata: Metadata = {
@@ -21,7 +19,8 @@ export const metadata: Metadata = {
   description: 'Apply as a mentor or as a student / young professional (SYP) for the five-month mentoring programme.',
 };
 
-export const dynamic = 'force-dynamic';
+/** Static and CDN-cached; hourly so the header's cohort stage can't lag further. */
+export const revalidate = 3600;
 
 // The real weighted factors the matching engine scores — see MATCH_WEIGHTS
 // in src/lib/matching.ts. Kept in sync with the algorithm on purpose: this
@@ -29,11 +28,10 @@ export const dynamic = 'force-dynamic';
 // engine never actually reads.
 
 export default async function ProgramsPage() {
-  const auth = await readAuth();
 
   return (
     <div className="min-h-screen bg-surface">
-      <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
+      <SiteHeader />
 
       <section className="relative overflow-hidden border-b border-outline-variant/30">
         <PhotoBand photo={PHOTOS.capabilityRoadmap} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />

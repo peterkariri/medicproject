@@ -1,6 +1,6 @@
 import { TABLES, assertOk, supabase } from '../supabase';
 import { hashPassword, randomId } from './crypto';
-import { IDLE_TIMEOUT_MS } from './constants';
+import { IDLE_TIMEOUT_MS, SESSION_TTL_MS } from './constants';
 import { getIdentityFor } from '../db';
 import { ROLES, type Role } from '../types';
 
@@ -336,8 +336,8 @@ export async function recordChallengeAttempt(id: string): Promise<Challenge | nu
 /* Sessions                                                                    */
 /* -------------------------------------------------------------------------- */
 
-/** ...or this long after login, whichever comes first — activity cannot keep it alive forever. */
-export const SESSION_TTL_MS = 7 * 24 * 60 * 60_000;
+/** ...or this long after login (see constants.ts), whichever comes first. */
+export { SESSION_TTL_MS };
 /** Below this, a lookup re-persists the extended deadline; above it, it just reads. */
 const TOUCH_THROTTLE_MS = 60_000;
 

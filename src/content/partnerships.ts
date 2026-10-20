@@ -5,6 +5,11 @@
  */
 export interface Partner {
   name: string;
+  /**
+   * Compact name for the homepage's partner strip. Partners without one are
+   * listed on /partnerships only; two chapters may share one.
+   */
+  short?: string;
   since?: string;
   body: string;
 }
@@ -12,20 +17,24 @@ export interface Partner {
 export const PARTNERS: Partner[] = [
   {
     name: 'Women in Global Health — Finland Chapter',
+    short: 'Women in Global Health',
     since: 'Since 2021',
     body: 'Technical and advising partner for the Women Mentoring Women campaign, supporting the matching and facilitation of female-only mentoring groups.',
   },
   {
     name: 'Women in Global Health — India Chapter',
+    short: 'Women in Global Health',
     since: 'Since 2021',
     body: 'Technical and advising partner for the Women Mentoring Women campaign alongside the Finland chapter.',
   },
   {
     name: 'Irish Global Health Network (IGHN)',
+    short: 'Irish Global Health Network',
     body: 'Its Student Outreach Team, based at the Royal College of Surgeons in Dublin, works to widen global health awareness and opportunity for students across Ireland — open to any third-level student or young professional there.',
   },
   {
     name: 'UN SDSN Youth',
+    short: 'UN SDSN Youth',
     since: 'Member since August 2017',
     body: 'The youth arm of the UN Sustainable Development Solutions Network, connecting young people to the Sustainable Development Goals and giving them a platform to shape how those goals get implemented regionally.',
   },
@@ -35,11 +44,13 @@ export const PARTNERS: Partner[] = [
   },
   {
     name: 'Swedish Network for International Health (SNIH)',
+    short: 'Swedish Network for International Health',
     since: 'Co-founder, January 2015',
     body: 'Co-founded Global Health Mentorships together with the Global Health Next Generation Network, and regularly hosts the programme at its conferences.',
   },
   {
     name: 'Global Health Next Generation Network (GHNGN)',
+    short: 'Global Health Next Generation Network',
     since: 'Co-founder, January 2015',
     body: 'Co-founded Global Health Mentorships together with the Swedish Network for International Health.',
   },

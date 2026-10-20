@@ -5,9 +5,7 @@ import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { Icon } from '@/components/ui/Icon';
-import { readAuth } from '@/lib/auth/session';
 import { PHOTOS } from '@/lib/photos';
-import { ROLE_HOME } from '@/lib/roles';
 import { SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
@@ -15,7 +13,8 @@ export const metadata: Metadata = {
   description: 'Get in touch with the Global Health Mentorships team.',
 };
 
-export const dynamic = 'force-dynamic';
+/** Static and CDN-cached; hourly so the header's cohort stage can't lag further. */
+export const revalidate = 3600;
 
 const CHANNELS = [
   { icon: 'send' as const, label: 'Email', value: SITE.contactEmail, href: `mailto:${SITE.contactEmail}` },
@@ -24,11 +23,10 @@ const CHANNELS = [
 ];
 
 export default async function ContactPage() {
-  const auth = await readAuth();
 
   return (
     <div className="min-h-screen bg-surface">
-      <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
+      <SiteHeader />
 
       <section className="relative overflow-hidden border-b border-outline-variant/30">
         <PhotoBand photo={PHOTOS.authStudent} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />

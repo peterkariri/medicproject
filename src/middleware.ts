@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { isProtectedPath } from '@/lib/auth/policy';
-import { SESSION_COOKIE } from '@/lib/auth/constants';
+import { SESSION_COOKIE, SESSION_TTL_MS, SIGNED_IN_HINT_COOKIE } from '@/lib/auth/constants';
 
 /**
  * Edge guard.
@@ -24,11 +24,27 @@ export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (!isProtectedPath(pathname)) return NextResponse.next();
 
-  if (request.cookies.get(SESSION_COOKIE)?.value) return NextResponse.next();
+  if (request.cookies.get(SESSION_COOKIE)?.value) {
+    const response = NextResponse.next();
+    // Backfills the public header's hint for sessions that began before it
+    // existed. Presence only — the real check happens in the app layout.
+    if (!request.cookies.has(SIGNED_IN_HINT_COOKIE)) {
+      response.cookies.set(SIGNED_IN_HINT_COOKIE, '1', {
+        path: '/',
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: Math.floor(SESSION_TTL_MS / 1000),
+      });
+    }
+    return response;
+  }
 
   const login = new URL('/login', request.url);
   login.searchParams.set('next', `${pathname}${search}`);
-  return NextResponse.redirect(login);
+  const redirect = NextResponse.redirect(login);
+  // No session, so the hint is stale: stop offering "Open dashboard".
+  redirect.cookies.delete(SIGNED_IN_HINT_COOKIE);
+  return redirect;
 }
 
 export const config = {

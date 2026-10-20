@@ -1,8 +1,6 @@
 import type { Metadata } from 'next';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
-import { readAuth } from '@/lib/auth/session';
-import { ROLE_HOME } from '@/lib/roles';
 import { SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
@@ -10,16 +8,16 @@ export const metadata: Metadata = {
   description: 'The terms covering use of the Global Health Mentorships platform.',
 };
 
-export const dynamic = 'force-dynamic';
+/** Static and CDN-cached; hourly so the header's cohort stage can't lag further. */
+export const revalidate = 3600;
 
 const UPDATED = '11 September 2026';
 
 export default async function TermsPage() {
-  const auth = await readAuth();
 
   return (
     <div className="min-h-screen bg-surface">
-      <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
+      <SiteHeader />
 
       <div className="mx-auto max-w-[68ch] px-gutter py-16 md:px-container-margin md:py-20">
         <p className="text-label-sm text-secondary">Legal</p>

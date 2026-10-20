@@ -1,8 +1,6 @@
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { LinkButton } from '@/components/ui/Button';
-import { readAuth } from '@/lib/auth/session';
-import { ROLE_HOME } from '@/lib/roles';
 
 export const metadata = { title: 'Page not found' };
 
@@ -15,12 +13,10 @@ export const metadata = { title: 'Page not found' };
  * their system for reduced motion, since a perpetual rotation is exactly what
  * that setting exists for.
  */
-export default async function NotFound() {
-  const auth = await readAuth();
-
+export default function NotFound() {
   return (
     <div className="flex min-h-screen flex-col bg-surface">
-      <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
+      <SiteHeader />
 
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-24 text-center">
         <span className="animate-[spin_6s_linear_infinite] text-6xl motion-reduce:animate-none" aria-hidden>

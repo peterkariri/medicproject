@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { badRequest, created, notFound, ok, readJson } from '@/lib/api';
 import { guard } from '@/lib/api-auth';
 import { withStore } from '@/lib/api-scope';
@@ -7,6 +8,17 @@ import { DEMO_PROGRAMME_ID } from '@/lib/seed';
 import type { PostStatus } from '@/lib/types';
 
 const isStatus = (v: unknown): v is PostStatus => v === 'draft' || v === 'published';
+
+/**
+ * The public blog, its posts and the sitemap are served from cache; after any
+ * change to a post they're rebuilt on the next visit, so a publish shows at
+ * once instead of when the cache happens to expire.
+ */
+function refreshPublicBlog() {
+  revalidatePath('/blog');
+  revalidatePath('/blog/[slug]', 'page');
+  revalidatePath('/sitemap.xml');
+}
 
 /** GET /api/admin/posts — every post, drafts included. */
 export const GET = withStore(async () => {
@@ -52,6 +64,7 @@ export const POST = withStore(async (request: Request) => {
     authorName: auth.auth.user.name,
   });
 
+  refreshPublicBlog();
   return created(post);
 });
 
@@ -90,6 +103,7 @@ export const PATCH = withStore(async (request: Request) => {
   });
 
   if (!updated) return notFound('That post no longer exists.');
+  refreshPublicBlog();
   return ok(updated);
 });
 
@@ -102,5 +116,6 @@ export const DELETE = withStore(async (request: Request) => {
   if (!id) return badRequest('Which post?');
 
   await deletePost(id);
+  refreshPublicBlog();
   return ok({ deleted: id });
 });

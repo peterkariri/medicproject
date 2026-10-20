@@ -6,9 +6,7 @@ import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { TeamMemberCard, type TeamMember } from '@/components/marketing/TeamMemberCard';
 import { LinkButton } from '@/components/ui/Button';
-import { readAuth } from '@/lib/auth/session';
 import { PHOTOS } from '@/lib/photos';
-import { ROLE_HOME } from '@/lib/roles';
 import { SITE } from '@/lib/site';
 import { GROUPS } from '@/content/team';
 
@@ -17,14 +15,14 @@ export const metadata: Metadata = {
   description: 'The volunteer team running Global Health Mentorships, based across the world.',
 };
 
-export const dynamic = 'force-dynamic';
+/** Static and CDN-cached; hourly so the header's cohort stage can't lag further. */
+export const revalidate = 3600;
 
 export default async function TeamPage() {
-  const auth = await readAuth();
 
   return (
     <div className="min-h-screen bg-surface">
-      <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
+      <SiteHeader />
 
       <section className="relative overflow-hidden border-b border-outline-variant/30">
         <PhotoBand photo={PHOTOS.consoleProgrammes} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />

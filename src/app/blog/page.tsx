@@ -6,17 +6,19 @@ import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { Icon } from '@/components/ui/Icon';
-import { readAuth } from '@/lib/auth/session';
 import { PHOTOS } from '@/lib/photos';
 import { listPosts } from '@/lib/posts';
-import { ROLE_HOME } from '@/lib/roles';
 
 export const metadata: Metadata = {
   title: 'Blog',
   description: 'Writing from the Global Health Mentorships team on mentorship, equity and global health careers.',
 };
 
-export const dynamic = 'force-dynamic';
+/**
+ * CDN-cached. Publishing, editing or deleting a post revalidates the blog at
+ * once (app/api/admin/posts); the five minutes is only a backstop.
+ */
+export const revalidate = 300;
 
 const formatDate = (iso: string | null) =>
   iso
@@ -24,14 +26,13 @@ const formatDate = (iso: string | null) =>
     : '';
 
 export default async function BlogIndexPage() {
-  const auth = await readAuth();
   // Never includes drafts: `listPosts` filters on status rather than on a
   // date, so a post scheduled by hand does not leak before it is published.
   const posts = await listPosts({ status: 'published' });
 
   return (
     <div className="min-h-screen bg-surface">
-      <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
+      <SiteHeader />
 
       <section className="relative overflow-hidden border-b border-outline-variant/30">
         <PhotoBand

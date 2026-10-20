@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LinkButton } from '@/components/ui/Button';
+import { SIGNED_IN_HINT_COOKIE } from '@/lib/auth/constants';
 import { cn } from '@/lib/cn';
 import { BrandMark } from './BrandMark';
 import { ThemeSwitch } from './ThemeSwitch';
@@ -27,8 +28,17 @@ const LINKS = [
  * control is drawn with three CSS bars rather than a font glyph, so the header
  * paints correctly before the icon font has loaded.
  */
-export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string }) {
+export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  // Read in the browser, after hydration, so the public pages can be cached
+  // and served identically to everyone. Signed-in members see "Sign in" for
+  // a frame before it becomes "Open dashboard"; /dashboard sends every role
+  // on to its own home. (See SIGNED_IN_HINT_COOKIE for why a hint is safe.)
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    setSignedIn(document.cookie.split('; ').some((c) => c.startsWith(`${SIGNED_IN_HINT_COOKIE}=`)));
+  }, []);
+  const home = '/dashboard';
   const stage = cohortStage();
   // The nav says where you are, so page heroes can lead with their headline
   // instead of a label repeating the page's name.
@@ -42,9 +52,17 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
           visitor most needs to know before deciding whether to apply now. */}
       <div className="hidden bg-[rgb(var(--brand-night))] text-white md:block">
         <div className="mx-auto flex max-w-content items-center justify-between gap-6 px-container-margin py-2 text-label-sm">
+          {/* Computed from today's date on the server (when the cached page
+              was built, at most an hour ago) and again in the browser. On the
+              day the stage changes the two can briefly disagree; keep the
+              server's text rather than re-rendering the page over it. */}
           <p>
-            <span className="font-semibold text-[rgb(var(--brand-blue))]">{stage.headline}.</span>{' '}
-            <span className="text-white/75">{stage.detail}</span>
+            <span suppressHydrationWarning className="font-semibold text-[rgb(var(--brand-blue))]">
+              {stage.headline}.
+            </span>{' '}
+            <span suppressHydrationWarning className="text-white/75">
+              {stage.detail}
+            </span>
           </p>
           <a className="shrink-0 text-white/75 hover:text-white hover:underline" href={`mailto:${SITE.contactEmail}`}>
             {SITE.contactEmail}

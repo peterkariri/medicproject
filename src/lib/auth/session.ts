@@ -6,7 +6,7 @@ import { supabase, TABLES } from '../supabase';
 import type { Person, Role } from '../types';
 import { sign, unsign } from './crypto';
 import { homeFor } from './policy';
-import { SESSION_COOKIE } from './constants';
+import { SESSION_COOKIE, SIGNED_IN_HINT_COOKIE } from './constants';
 import {
   SESSION_TTL_MS,
   createSession,
@@ -55,6 +55,9 @@ export async function startSession(userId: string): Promise<SessionRecord> {
   const session = await createSession(userId, headerList.get('user-agent'));
   const store = await cookies();
   store.set(SESSION_COOKIE, sessionCookieValue(session), sessionCookieOptions);
+  // Script-readable on purpose (see SIGNED_IN_HINT_COOKIE); "lax" so it is
+  // still present when someone arrives at the public site from a link.
+  store.set(SIGNED_IN_HINT_COOKIE, '1', { ...sessionCookieOptions, httpOnly: false, sameSite: 'lax' });
   return session;
 }
 
@@ -63,6 +66,7 @@ export async function endSession(): Promise<void> {
   const payload = unsign<CookiePayload>(store.get(SESSION_COOKIE)?.value);
   if (payload) await revokeSession(payload.sid);
   store.delete(SESSION_COOKIE);
+  store.delete(SIGNED_IN_HINT_COOKIE);
 }
 
 /**

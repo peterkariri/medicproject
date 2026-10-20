@@ -10,10 +10,8 @@ import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { LinkButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
-import { readAuth } from '@/lib/auth/session';
 import { cn } from '@/lib/cn';
 import { PHOTOS } from '@/lib/photos';
-import { ROLE_HOME } from '@/lib/roles';
 
 export const metadata: Metadata = {
   title: 'Women Mentoring Women',
@@ -21,14 +19,14 @@ export const metadata: Metadata = {
     'A dedicated track pairing female students and young professionals with senior women in global health.',
 };
 
-export const dynamic = 'force-dynamic';
+/** Static and CDN-cached; hourly so the header's cohort stage can't lag further. */
+export const revalidate = 3600;
 
 export default async function WomenMentoringWomenPage() {
-  const auth = await readAuth();
 
   return (
     <div className="min-h-screen bg-surface">
-      <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
+      <SiteHeader />
 
       <section className="relative overflow-hidden border-b border-outline-variant/30">
         <PhotoBand photo={PHOTOS.capabilityHealth} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
