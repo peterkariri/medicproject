@@ -175,7 +175,7 @@ export default async function IntelligencePage() {
                 {publications.map((pub) => (
                   <li key={pub.id} className="flex items-start gap-4">
                     <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-primary-fixed/30 text-on-surface-variant">
-                      <span className="text-[10px] uppercase tracking-wider">IF</span>
+                      <span className="text-[10px]">IF</span>
                       <span className="text-body-md font-semibold leading-none">
                         {pub.impactFactor ? pub.impactFactor.toFixed(1) : '—'}
                       </span>

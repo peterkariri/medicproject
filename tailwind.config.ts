@@ -98,7 +98,7 @@ const config: Config = {
         'section-gap': '48px',
       },
       fontFamily: {
-        sans: ['var(--font-mulish)', 'Mulish', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-body)', 'Open Sans', 'system-ui', 'sans-serif'],
         display: ['var(--font-montserrat)', 'Montserrat', 'system-ui', 'sans-serif'],
       },
       fontSize: {

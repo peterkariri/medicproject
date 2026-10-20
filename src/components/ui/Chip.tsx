@@ -32,7 +32,7 @@ export function Chip({ children, tone = 'neutral', icon, uppercase, className }:
     <span
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-label-sm font-semibold',
-        uppercase && 'text-[10px] uppercase tracking-wider',
+        uppercase && 'text-[10px]',
         TONES[tone],
         className,
       )}

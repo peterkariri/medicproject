@@ -3,89 +3,89 @@
 @tailwind utilities;
 
 /* ------------------------------------------------------------------------- */
-/* Design tokens — Clinical Precision, toned to the Global Health palette     */
+/* Design tokens — Global Health Mentorships                                  */
 /*                                                                           */
-/* Structure and scale still come from medic/clinical_precision/DESIGN.md.    */
-/* The hues are matched to globalhealthlearning.org so this platform reads as */
-/* part of the same family:                                                   */
+/* Taken from the organisation's own logo and ghmentorships.org:              */
 /*                                                                           */
-/*   #0D267E  deep brand navy — primary, headings, filled surfaces           */
-/*   #043464  secondary navy — deeper headings                               */
-/*   #3F6AF7  action blue — calls to action                                  */
-/*   #191919  body text                                                       */
-/*   #69727D  muted text                                                      */
+/*   #4EADB7  Globe   — the logo's teal. Graphics, and text on dark only:     */
+/*                      it measures 2.4:1 on a light page, 6.4:1 on Night.    */
+/*   #E84A43  Me      — the coral of the logo's "Me". The person and the      */
+/*                      apply action, deepened to #C9372F where it carries    */
+/*                      white text on light, lifted to #F0645C on dark.       */
+/*   #2F2D56  Indigo  — headings and primary actions on light.               */
+/*   #1B1A33  Night   — the hero, the footer, and the dark theme's surface.   */
+/*   #F3F7F7  Mist    — the light theme's page; cool, deliberately not cream. */
+/*   #FFD5B8  Peach   — reserved for people's own words.                      */
 /*                                                                           */
-/* Only the design language is shared. The GHLC logo, wordmark and name are   */
-/* that organisation's marks and are deliberately not reproduced here.        */
+/* Type is the brand's too: Montserrat for headings, Open Sans for text.      */
 /*                                                                           */
-/* Dark mode cannot take the brand navy directly — at #0D267E it fails        */
-/* contrast as text on a dark surface. It keeps the tuned lightness of the    */
-/* original ramp and shifts only the hue toward the brand blue.               */
+/* This file previously matched another organisation's palette               */
+/* (globalhealthlearning.org). Nothing of that remains.                       */
 /* ------------------------------------------------------------------------- */
 
 :root {
   interpolate-size: allow-keywords;
-  --surface: 255 255 255;
-  --surface-dim: 224 227 233;
+  --surface: 243 247 247;
+  --surface-dim: 222 230 231;
   --surface-bright: 255 255 255;
   --surface-container-lowest: 255 255 255;
-  --surface-container-low: 247 249 252;
-  --surface-container: 241 244 249;
-  --surface-container-high: 234 238 245;
-  --surface-container-highest: 226 231 240;
-  --surface-variant: 226 231 240;
-  --on-surface: 25 25 25;
+  --surface-container-low: 237 243 243;
+  --surface-container: 230 238 239;
+  --surface-container-high: 222 232 233;
+  --surface-container-highest: 213 225 227;
+  --surface-variant: 222 232 233;
+  --on-surface: 30 42 55;
   /* GHLC's muted grey is #69727D, which measures ~4.2:1 on our tinted
      containers — just under AA for small text. Same hue, darkened enough to
      clear 4.5:1 everywhere it is used. */
-  --on-surface-variant: 82 90 101;
-  --inverse-surface: 48 48 50;
-  --inverse-on-surface: 243 240 242;
-  --outline: 118 126 137;
-  --outline-variant: 199 206 217;
-  --surface-tint: 13 38 126;
+  --on-surface-variant: 74 88 102;
+  --inverse-surface: 27 26 51;
+  --inverse-on-surface: 236 238 245;
+  --outline: 107 120 132;
+  --outline-variant: 201 214 216;
+  --surface-tint: 47 45 86;
 
-  --primary: 13 38 126;
+  --primary: 47 45 86;
   --on-primary: 255 255 255;
-  --primary-container: 4 52 100;
-  --on-primary-container: 152 173 226;
-  --inverse-primary: 174 194 255;
+  --primary-container: 62 59 115;
+  --on-primary-container: 217 215 242;
+  --inverse-primary: 159 220 226;
 
-  --secondary: 0 108 73;
+  --secondary: 29 111 122;
   --on-secondary: 255 255 255;
-  --secondary-container: 108 248 187;
-  --on-secondary-container: 0 113 77;
+  --secondary-container: 205 235 238;
+  --on-secondary-container: 15 74 82;
 
   /* The action blue: primary buttons and anything asking to be clicked. */
-  --tertiary: 63 106 247;
+  --tertiary: 201 55 47;
   --on-tertiary: 255 255 255;
-  --tertiary-container: 4 52 100;
-  --on-tertiary-container: 63 106 247;
+  --tertiary-container: 252 225 223;
+  --on-tertiary-container: 142 31 25;
 
   --error: 186 26 26;
   --on-error: 255 255 255;
   --error-container: 255 218 214;
   --on-error-container: 147 0 10;
 
-  --primary-fixed: 219 228 253;
-  --primary-fixed-dim: 186 201 240;
-  --on-primary-fixed: 13 38 126;
-  --on-primary-fixed-variant: 4 52 100;
-  --secondary-fixed: 111 251 190;
-  --secondary-fixed-dim: 78 222 163;
-  --on-secondary-fixed: 0 33 19;
-  --on-secondary-fixed-variant: 0 82 54;
-  --tertiary-fixed: 219 228 253;
-  --tertiary-fixed-dim: 174 194 255;
-  --on-tertiary-fixed: 4 52 100;
-  --on-tertiary-fixed-variant: 13 38 126;
+  --primary-fixed: 227 226 243;
+  --primary-fixed-dim: 198 196 230;
+  --on-primary-fixed: 27 26 51;
+  --on-primary-fixed-variant: 47 45 86;
+  --secondary-fixed: 205 235 238;
+  --secondary-fixed-dim: 159 220 226;
+  --on-secondary-fixed: 10 51 56;
+  --on-secondary-fixed-variant: 29 111 122;
+  --tertiary-fixed: 252 225 223;
+  --tertiary-fixed-dim: 247 181 176;
+  --on-tertiary-fixed: 92 15 11;
+  --on-tertiary-fixed-variant: 142 31 25;
 
-  --background: 255 255 255;
-  --on-background: 25 25 25;
+  --background: 243 247 247;
+  --on-background: 30 42 55;
 
   /* Extensions used across the mockups */
-  --card: 249 251 254;
-  --card-border: 224 230 240;
+  --card: 255 255 255;
+  --card-border: 214 226 228;
   --risk: 245 158 11;
   --risk-container: 255 244 229;
   --on-risk-container: 176 96 0;
@@ -100,67 +100,70 @@
   --glass-border: 224 230 240;
   /* Brand accents from the Global Health Me logo. brand-blue is sampled
      directly from the logo's globe — the brand colour. */
-  --brand-blue: 16 172 184; /* #10ACB8, sampled from the logo */
-  --brand-maroon: 225 75 75; /* ~#E14B4B */
+  --brand-blue: 78 173 183; /* #10ACB8, sampled from the logo */
+  --brand-maroon: 232 74 67; /* #E84A43, the coral of the logo's "Me" */
+  --brand-peach: 255 213 184; /* #FFD5B8 — reserved for people's voices */
+  --brand-night: 27 26 51; /* #1B1A33 — the hero's indigo night */ /* ~#E14B4B */
 }
 
 .dark {
-  /* Surfaces carry a slight blue cast so the navy brand sits on them naturally
-     rather than looking dropped onto neutral grey. */
-  --surface: 16 18 24;
-  --surface-dim: 16 18 24;
-  --surface-bright: 54 58 68;
-  --surface-container-lowest: 11 13 18;
-  --surface-container-low: 24 27 34;
-  --surface-container: 28 32 40;
-  --surface-container-high: 38 43 53;
-  --surface-container-highest: 49 55 66;
-  --surface-variant: 66 72 84;
-  --on-surface: 228 230 235;
-  --on-surface-variant: 196 200 210;
-  --inverse-surface: 228 230 235;
-  --inverse-on-surface: 46 50 58;
-  --outline: 142 148 160;
-  --outline-variant: 66 72 84;
-  --surface-tint: 199 214 255;
+  /* Night: the logo's indigo, deepened. Deliberately a hue rather than a
+     tinted near-black — the brand's teal and coral only reach full
+     saturation and pass contrast on this, which is why the hero lives here. */
+  --surface: 27 26 51;
+  --surface-dim: 20 19 40;
+  --surface-bright: 52 50 88;
+  --surface-container-lowest: 21 20 42;
+  --surface-container-low: 31 30 58;
+  --surface-container: 36 34 63;
+  --surface-container-high: 45 43 76;
+  --surface-container-highest: 55 53 90;
+  --surface-variant: 45 43 76;
+  --on-surface: 236 238 245;
+  --on-surface-variant: 175 180 200;
+  --inverse-surface: 236 238 245;
+  --inverse-on-surface: 27 26 51;
+  --outline: 138 143 168;
+  --outline-variant: 63 61 102;
+  --surface-tint: 159 220 226;
 
-  /* Brand navy is unreadable as text on a dark surface, so dark mode keeps the
-     tuned lightness and moves only the hue toward #0D267E / #3F6AF7. */
-  --primary: 199 214 255;
-  --on-primary: 8 24 78;
-  --primary-container: 36 58 130;
-  --on-primary-container: 199 214 255;
-  --inverse-primary: 13 38 126;
+  /* On Night, headings go to a pale teal (11:1) and the coral action carries
+     dark text (5.4:1) — the brand's own colours, used at their own strength. */
+  --primary: 159 220 226;
+  --on-primary: 27 26 51;
+  --primary-container: 127 202 210;
+  --on-primary-container: 27 26 51;
+  --inverse-primary: 47 45 86;
 
-  --secondary: 78 222 163;
-  --on-secondary: 0 56 37;
-  --secondary-container: 0 82 54;
-  --on-secondary-container: 111 251 190;
+  --secondary: 78 173 183;
+  --on-secondary: 27 26 51;
+  --secondary-container: 30 74 82;
+  --on-secondary-container: 205 235 238;
 
-  --tertiary: 138 170 255;
-  --on-tertiary: 4 30 96;
-  --tertiary-container: 25 60 168;
-  --on-tertiary-container: 213 224 255;
+  --tertiary: 240 100 92;
+  --on-tertiary: 27 26 51;
+  --tertiary-container: 92 31 28;
+  --on-tertiary-container: 252 211 207;
 
   --error: 255 180 171;
   --on-error: 105 0 5;
   --error-container: 147 0 10;
   --on-error-container: 255 218 214;
 
-  --background: 16 18 24;
-  --on-background: 228 230 235;
+  --background: 27 26 51;
+  --on-background: 236 238 245;
 
-  --card: 21 24 32;
-  --card-border: 40 45 58;
+  --card: 36 34 63;
+  --card-border: 63 61 102;
   --risk: 251 191 36;
   --risk-container: 61 44 10;
   --on-risk-container: 252 211 77;
-  --info: 138 170 255;
+  --info: 78 173 183;
   --success: 52 211 153;
 
-  --glass-bg: 22 26 34;
+  --glass-bg: 31 30 58;
   --glass-alpha: 0.72;
-  --glass-border: 52 58 72;
+  --glass-border: 63 61 102;
 }
 
 @layer base {
@@ -169,8 +172,8 @@
   }
 
   /*
-   * Montserrat for headings and buttons, Mulish for everything else — the
-   * split globalhealthlearning.org uses. Applied here on the elements rather
+   * Montserrat for headings and buttons, Open Sans for everything else — the
+   * split ghmentorships.org uses. Applied here on the elements rather
    * than sprinkled through components, so a new heading inherits it for free.
    */
   h1,
@@ -184,15 +187,21 @@
       var(--font-montserrat), Montserrat, system-ui, sans-serif;
   }
 
-  /* Headings use the brand blue for strong hierarchy */
+  /* Headings take the theme's primary: indigo on light (11.9:1), pale teal
+     on the night (11.1:1). They used to be the logo's teal on every surface,
+     which measures 2.4:1 on a light page — every heading on every light page
+     was failing contrast. The teal now belongs to the globe and the links
+     that sit on dark, where it reads at full strength. */
   h1, h2, h3, h4, h5, h6 {
-    color: rgb(var(--brand-blue));
+    color: rgb(var(--primary));
   }
 
   /* ...except inside a filled on-primary band (navy CTA sections), where a
      heading should read white like the body text around it, not brand-blue. */
   .text-on-primary h1, .text-on-primary h2, .text-on-primary h3,
-  .text-on-primary h4, .text-on-primary h5, .text-on-primary h6 {
+  .text-on-primary h4, .text-on-primary h5, .text-on-primary h6,
+  .text-white h1, .text-white h2, .text-white h3,
+  .text-white h4, .text-white h5, .text-white h6 {
     color: inherit;
   }
 

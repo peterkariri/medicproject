@@ -16,7 +16,7 @@ import { PHOTOS } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
 
 export const metadata: Metadata = {
-  title: 'About us — Global Health Mentorships',
+  title: 'About us',
   description:
     'How Global Health Mentorships started, what it does, and the volunteer-run nonprofit behind the programme.',
 };
@@ -85,7 +85,7 @@ export default async function AboutPage() {
         <PhotoBand photo={PHOTOS.authClinic} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <KineticText text="About us" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+            <KineticText text="About us" className="text-label-sm text-secondary" />
             <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Mentoring made structured, not left to chance
             </h1>
@@ -111,7 +111,7 @@ export default async function AboutPage() {
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="grid items-center gap-10 md:grid-cols-2">
           <Reveal direction="left">
-            <KineticText text="What we do" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+            <KineticText text="What we do" className="text-label-sm text-secondary" />
             <h2 className="mt-4 max-w-lg font-display text-[28px] font-bold leading-tight text-primary md:text-[36px]">
               An online mentorship programme, run as a structured five-month cycle
             </h2>
@@ -169,7 +169,7 @@ export default async function AboutPage() {
           <div className="grid gap-12 lg:grid-cols-[1fr_22rem]">
             <div>
               <Reveal>
-                <KineticText text="Since 2015" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+                <KineticText text="Since 2015" className="text-label-sm text-secondary" />
                 <h2 className="mt-4 max-w-xl font-display text-[28px] font-bold leading-tight text-primary md:text-[36px]">
                   How it grew
                 </h2>
@@ -306,7 +306,6 @@ export default async function AboutPage() {
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <LinkButton href="/programs" size="lg" variant="inverse" className="rounded-full px-7">
                 See how to get involved
-                <span aria-hidden>→</span>
               </LinkButton>
               <Link
                 href="/faq"

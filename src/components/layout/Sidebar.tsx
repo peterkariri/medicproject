@@ -39,7 +39,7 @@ export function Sidebar({
         <BrandMark />
         <div className="min-w-0">
           <p className="truncate text-headline-md font-bold leading-tight text-primary">Global Health</p>
-          <p className="text-label-sm text-on-surface-variant">Career Intelligence</p>
+          <p className="text-label-sm text-on-surface-variant">Mentorships</p>
         </div>
       </div>
 

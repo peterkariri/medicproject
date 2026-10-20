@@ -68,7 +68,7 @@ export function MentorDashboard({ user }: { user: Person }) {
           />
           <div className="relative z-10 flex h-full flex-wrap items-center justify-between gap-6">
             <div className="max-w-md">
-              <p className="text-label-md uppercase tracking-wider text-on-primary/70">
+              <p className="text-label-md text-on-primary/70">
                 Overall Impact Score
               </p>
               <p className="mt-2 text-body-md text-on-primary/80">
@@ -185,7 +185,7 @@ export function MentorDashboard({ user }: { user: Person }) {
                 return (
                   <li key={meeting.id} className="flex items-center gap-4">
                     <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-surface-container-high">
-                      <span className="text-[10px] uppercase tracking-wider text-on-surface-variant">
+                      <span className="text-[10px] text-on-surface-variant">
                         {month}
                       </span>
                       <span className="text-body-md font-semibold leading-none text-primary">

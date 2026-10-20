@@ -9,16 +9,17 @@ import { Icon } from '@/components/ui/Icon';
 import { readAuth } from '@/lib/auth/session';
 import { PHOTOS } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
+import { SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'Contact us — Global Health Mentorships',
+  title: 'Contact us',
   description: 'Get in touch with the Global Health Mentorships team.',
 };
 
 export const dynamic = 'force-dynamic';
 
 const CHANNELS = [
-  { icon: 'send' as const, label: 'Email', value: 'hello@ghmp.health', href: 'mailto:hello@ghmp.health' },
+  { icon: 'send' as const, label: 'Email', value: SITE.contactEmail, href: `mailto:${SITE.contactEmail}` },
   { icon: 'public' as const, label: 'Based in', value: 'Copenhagen, Denmark — run online, worldwide' },
   { icon: 'group' as const, label: 'Team', value: 'A volunteer team across every timezone we serve' },
 ];
@@ -34,7 +35,7 @@ export default async function ContactPage() {
         <PhotoBand photo={PHOTOS.authStudent} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <KineticText text="Contact us" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+            <KineticText text="Contact us" className="text-label-sm text-secondary" />
             <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Question, idea, or want to partner with us?
             </h1>
@@ -59,7 +60,7 @@ export default async function ContactPage() {
                     <Icon name={channel.icon} size={20} />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">
+                    <p className="text-label-sm text-on-surface-variant">
                       {channel.label}
                     </p>
                     {channel.href ? (

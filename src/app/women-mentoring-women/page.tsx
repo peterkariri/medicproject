@@ -16,7 +16,7 @@ import { PHOTOS } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
 
 export const metadata: Metadata = {
-  title: 'Women Mentoring Women — Global Health Mentorships',
+  title: 'Women Mentoring Women',
   description:
     'A dedicated track pairing female students and young professionals with senior women in global health.',
 };
@@ -36,7 +36,7 @@ export default async function WomenMentoringWomenPage() {
           <Reveal>
             <KineticText
               text="Women Mentoring Women"
-              className="text-label-sm uppercase tracking-[0.2em] text-secondary"
+              className="text-label-sm text-secondary"
             />
             <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Women supporting women, on purpose
@@ -118,7 +118,7 @@ export default async function WomenMentoringWomenPage() {
           <Reveal>
             <KineticText
               text="Campaign partners"
-              className="text-label-sm uppercase tracking-[0.2em] text-secondary"
+              className="text-label-sm text-secondary"
             />
             <h2 className="mt-3 font-display text-[24px] font-bold text-primary">
               Run with Women in Global Health
@@ -182,7 +182,6 @@ export default async function WomenMentoringWomenPage() {
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <LinkButton href="/contact" size="lg" variant="inverse" className="rounded-full px-7">
                 Apply now
-                <span aria-hidden>→</span>
               </LinkButton>
               <Link
                 href="/programs"

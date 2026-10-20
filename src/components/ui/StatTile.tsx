@@ -75,7 +75,7 @@ export function StatTile({
       <div className="relative z-10 mb-4 flex items-start justify-between gap-3">
         <span
           className={cn(
-            'text-label-md uppercase tracking-wider',
+            'text-label-md',
             tone === 'error' ? 'font-bold text-error' : 'text-on-surface-variant',
           )}
         >

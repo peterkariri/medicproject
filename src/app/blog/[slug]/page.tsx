@@ -29,7 +29,7 @@ export async function generateMetadata({
   const post = await getPostBySlug(slug);
   if (!post) return { title: 'Post not found' };
   return {
-    title: `${post.title} — Global Health Mentorships`,
+    title: `${post.title}`,
     description: post.excerpt,
     openGraph: {
       title: post.title,

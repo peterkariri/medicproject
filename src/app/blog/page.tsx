@@ -14,7 +14,7 @@ import { listPosts } from '@/lib/posts';
 import { ROLE_HOME } from '@/lib/roles';
 
 export const metadata: Metadata = {
-  title: 'Blog — Global Health Mentorships',
+  title: 'Blog',
   description: 'Writing from the Global Health Mentorships team on mentorship, equity and global health careers.',
 };
 
@@ -43,7 +43,7 @@ export default async function BlogIndexPage() {
         />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <KineticText text="Blog" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+            <KineticText text="Blog" className="text-label-sm text-secondary" />
             <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Notes from the programme
             </h1>

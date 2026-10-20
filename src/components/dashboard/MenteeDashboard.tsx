@@ -187,7 +187,7 @@ export function MenteeDashboard({ user }: { user: Person }) {
             {current && (
               <li>
                 <div className="rounded-2xl border border-primary/15 bg-primary-fixed/20 p-4">
-                  <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">
+                  <p className="text-label-sm text-on-surface-variant">
                     Next Milestone
                   </p>
                   <p className="mt-1 text-body-md font-semibold text-primary">{current.title}</p>

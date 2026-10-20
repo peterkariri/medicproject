@@ -16,7 +16,7 @@ import { PHOTOS } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
 
 export const metadata: Metadata = {
-  title: 'Get involved — Global Health Mentorships',
+  title: 'Get involved',
   description: 'Apply as a mentor or as a student / young professional (SYP) for the five-month mentoring programme.',
 };
 
@@ -71,7 +71,7 @@ export default async function ProgramsPage() {
         <PhotoBand photo={PHOTOS.capabilityRoadmap} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <KineticText text="Get involved" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+            <KineticText text="Get involved" className="text-label-sm text-secondary" />
             <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Two ways in: mentor, or SYP
             </h1>
@@ -88,7 +88,7 @@ export default async function ProgramsPage() {
       <section className="border-b border-outline-variant/30 bg-surface-container-low py-14">
         <div className="mx-auto max-w-content px-gutter md:px-container-margin">
           <Reveal>
-            <KineticText text="One cycle, five months" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+            <KineticText text="One cycle, five months" className="text-label-sm text-secondary" />
           </Reveal>
           <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {MODULES.map((module, index) => (
@@ -109,7 +109,7 @@ export default async function ProgramsPage() {
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr]">
           <Reveal direction="left">
-            <KineticText text="For mentors" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+            <KineticText text="For mentors" className="text-label-sm text-secondary" />
             <h2 className="mt-3 font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
               Mentor a small group for one cycle
             </h2>
@@ -128,7 +128,6 @@ export default async function ProgramsPage() {
             <div className="mt-8">
               <LinkButton href="/contact" size="lg" className="rounded-full px-7">
                 Apply as a mentor
-                <span aria-hidden>→</span>
               </LinkButton>
             </div>
           </Reveal>
@@ -166,7 +165,7 @@ export default async function ProgramsPage() {
             <Reveal direction="left" className="lg:order-2">
               <KineticText
                 text="For students & young professionals"
-                className="text-label-sm uppercase tracking-[0.2em] text-secondary"
+                className="text-label-sm text-secondary"
               />
               <h2 className="mt-3 font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
                 Join as an SYP
@@ -188,7 +187,6 @@ export default async function ProgramsPage() {
               <div className="mt-8">
                 <LinkButton href="/contact" size="lg" className="rounded-full px-7">
                   Apply as an SYP
-                  <span aria-hidden>→</span>
                 </LinkButton>
               </div>
             </Reveal>
@@ -240,7 +238,7 @@ export default async function ProgramsPage() {
             />
           </CurtainReveal>
           <Reveal direction="right">
-            <KineticText text="How matching works" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+            <KineticText text="How matching works" className="text-label-sm text-secondary" />
             <h2 className="mt-3 max-w-xl font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
               One algorithm, five weighted factors
             </h2>
@@ -286,7 +284,6 @@ export default async function ProgramsPage() {
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <LinkButton href="/contact" size="lg" variant="inverse" className="rounded-full px-7">
                 Apply now
-                <span aria-hidden>→</span>
               </LinkButton>
               <Link
                 href="/faq"

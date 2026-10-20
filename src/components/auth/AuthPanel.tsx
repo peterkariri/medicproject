@@ -66,7 +66,7 @@ export function AuthPanel() {
 
       <div className="relative flex h-full flex-col justify-center p-12 text-on-primary">
         <div className="max-w-md">
-          <span className="mb-6 inline-flex items-center gap-2 rounded-full bg-on-primary/10 px-4 py-1.5 text-label-sm uppercase tracking-wider">
+          <span className="mb-6 inline-flex items-center gap-2 rounded-full bg-on-primary/10 px-4 py-1.5 text-label-sm">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-secondary" />
             {panel.eyebrow}
           </span>

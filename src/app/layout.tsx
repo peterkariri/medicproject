@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Montserrat, Mulish } from 'next/font/google';
+import { Montserrat, Open_Sans } from 'next/font/google';
 import { ICON_NAMES } from '@/components/ui/Icon';
 import { ThemeProvider } from '@/components/layout/ThemeProvider';
 import { ToastProvider } from '@/components/ui/Toast';
@@ -7,19 +7,24 @@ import { THEME_STORAGE_KEY } from '@/lib/theme';
 import './globals.css';
 
 /**
- * Typography matched to globalhealthlearning.org: Mulish carries body and UI
- * text, Montserrat carries headings and calls to action.
+ * Global Health Mentorships' own typefaces, taken from ghmentorships.org:
+ * Montserrat for headings and calls to action, Open Sans for body and UI.
+ *
+ * This previously matched globalhealthlearning.org — a different
+ * organisation's site — which is why the product never quite looked like the
+ * brand on its own logo.
  */
-const mulish = Mulish({
+const openSans = Open_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
-  variable: '--font-mulish',
+  variable: '--font-body',
   display: 'swap',
 });
 
 const montserrat = Montserrat({
   subsets: ['latin'],
-  weight: ['500', '600', '700'],
+  // 800 for the display scale: the brand's headings are heavy and tightly set.
+  weight: ['500', '600', '700', '800'],
   variable: '--font-montserrat',
   display: 'swap',
 });
@@ -38,12 +43,12 @@ const THEME_BOOTSTRAP = `(function(){try{var s=localStorage.getItem('${THEME_STO
 
 export const metadata: Metadata = {
   title: {
-    default: 'GHMP — Global Health Career Intelligence',
-    template: '%s · GHMP Career Intelligence',
+    default: 'Global Health Mentorships',
+    template: '%s — Global Health Mentorships',
   },
   description:
     'Mentorship health, AI-assisted matching and career intelligence for clinicians, programmes and institutions.',
-  applicationName: 'GHMP Career Intelligence',
+  applicationName: 'Global Health Mentorships',
 };
 
 export const viewport: Viewport = {
@@ -59,7 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${mulish.variable} ${montserrat.variable}`}
+      className={`${openSans.variable} ${montserrat.variable}`}
       suppressHydrationWarning
     >
       <head>

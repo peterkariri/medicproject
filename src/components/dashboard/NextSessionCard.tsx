@@ -64,7 +64,7 @@ export function NextSessionCard({
 
       <div className="relative z-10 rounded-2xl border border-outline-variant/20 bg-surface p-4">
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-label-sm uppercase tracking-wider text-on-surface-variant">
+          <span className="text-label-sm text-on-surface-variant">
             Countdown
           </span>
           <Icon name="schedule" size={16} className="text-outline-variant" />

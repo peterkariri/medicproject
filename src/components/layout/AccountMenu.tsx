@@ -119,7 +119,7 @@ export function AccountMenu({
           aria-label="Account"
           className="glass-panel absolute bottom-full left-0 z-50 mb-2 w-full animate-slide-up overflow-hidden rounded-xl p-1 shadow-ambient"
         >
-          <p className="truncate px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+          <p className="truncate px-3 py-2 text-[10px] font-bold text-on-surface-variant">
             {accountEmail}
           </p>
 
@@ -135,7 +135,7 @@ export function AccountMenu({
 
           {isAdmin && (
             <>
-              <p className="mt-1 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+              <p className="mt-1 px-3 py-2 text-[10px] font-bold text-on-surface-variant">
                 View as
               </p>
               {ROLES.filter((r) => availableRoles.includes(r)).map((r) => (

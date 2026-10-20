@@ -216,7 +216,7 @@ export function AICoach({
                 key={message.id}
                 className="rounded-2xl rounded-tl-sm border-l-2 border-info bg-surface-container-low p-4"
               >
-                <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold text-on-surface-variant">
                   <Icon name="explore" size={12} /> Copilot
                 </p>
                 <p className="text-body-md text-on-surface">{message.text}</p>

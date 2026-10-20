@@ -32,7 +32,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
                 Global Health
               </span>
               <span className="block text-label-sm text-on-surface-variant">
-                Career Intelligence
+                Mentorships
               </span>
             </span>
           </Link>

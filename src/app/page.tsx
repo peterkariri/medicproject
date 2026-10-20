@@ -3,7 +3,7 @@ import { hydrate, SETS } from '@/lib/data/hydrate';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AnimateIn } from '@/components/marketing/AnimateIn';
-import { HeroCarousel } from '@/components/marketing/HeroCarousel';
+import { PairingGlobe } from '@/components/marketing/PairingGlobe';
 import { KineticText } from '@/components/marketing/KineticText';
 import { MatchDemo } from '@/components/marketing/MatchDemo';
 import MentorSection from '@/components/marketing/MentorSection';
@@ -19,9 +19,12 @@ import { analytics, getInstitutions, programmeSnapshot, ALL_PROGRAMMES } from '@
 import { compactNumber } from '@/lib/format';
 import { FACES, PHOTOS, type Photo } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
+import { cohortStage } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'Global Health Mentorships — Mentoring for students & young professionals',
+  // Absolute: the homepage names the organisation itself, so the
+  // "— Global Health Mentorships" template would only repeat it.
+  title: { absolute: 'Global Health Mentorships — Mentorship across borders' },
   description:
     'We provide an online mentorship program which facilitates focused engagement between students and young professionals and experienced global health professionals.',
 };
@@ -65,6 +68,7 @@ export default async function LandingPage() {
   }
 
   const auth = await readAuth();
+  const stage = cohortStage();
   const snapshot = programmeSnapshot(ALL_PROGRAMMES);
   const stats = analytics.platformStats;
   const programme = analytics.programmeStats(ALL_PROGRAMMES);
@@ -75,120 +79,62 @@ export default async function LandingPage() {
     <div className="min-h-screen bg-surface">
       <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
 
-      {/* Hero ------------------------------------------------------------- */}
-      {/* A single gentle wave along the bottom edge rather than a hard line —
-          defined once as a reusable clipPath in fractional (objectBoundingBox)
-          units, so it holds its shape at any width instead of needing a fixed
-          pixel path. */}
-      <svg width="0" height="0" aria-hidden className="absolute">
-        <defs>
-          <clipPath id="hero-wave-clip" clipPathUnits="objectBoundingBox">
-            <path d="M0,0 H1 V0.9 C0.85,0.9 0.85,1 0.65,1 L0.35,1 C0.15,1 0.15,0.88 0,0.88 Z" />
-          </clipPath>
-        </defs>
-      </svg>
-      <section
-        className="relative flex min-h-[600px] items-center overflow-hidden lg:min-h-[750px]"
-        style={{ clipPath: 'url(#hero-wave-clip)' }}
-      >
-        <HeroCarousel
-          photos={[
-            PHOTOS.heroCollaboration,
-            PHOTOS.consoleProgrammes,
-            PHOTOS.communityCare,
-            PHOTOS.ctaTheatre,
-          ]}
-        />
-        <div className="absolute inset-0 bg-surface/50 lg:bg-transparent lg:bg-gradient-to-r lg:from-surface/90 lg:via-surface/35 lg:to-transparent" />
-
-        <div className="relative mx-auto flex w-[99%] max-w-none justify-start px-gutter py-14 md:px-container-margin lg:py-20">
-          <Reveal direction="left" className="w-full lg:w-[55%] lg:pr-12">
-            <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-outline-variant/50 bg-surface-container-low px-4 py-1.5 text-label-sm uppercase tracking-wider text-on-surface-variant">
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-secondary" />
-              Built with teaching hospitals and their trainees
-            </p>
-
-            <h1 className="font-display text-[40px] font-bold leading-[1.06] tracking-tight text-primary md:text-[60px]">
-              Global Health Mentorships
+      {/* Hero: the one orchestrated moment on the site. The globe turns to
+          each pair of cities as an arc draws a mentor to a mentee across a
+          border — the logo's own globe, doing what the programme does. The
+          headline is static so it is the largest contentful paint, never
+          waiting on the canvas. */}
+      <section className="relative isolate overflow-hidden bg-[rgb(var(--brand-night))] text-white">
+        <div className="mx-auto grid max-w-content items-center gap-6 px-gutter pb-16 pt-12 md:px-container-margin lg:min-h-[720px] lg:grid-cols-[1fr_1.05fr] lg:gap-0 lg:pb-24 lg:pt-20">
+          <div className="relative z-10 max-w-xl">
+            <h1 className="font-display text-[44px] font-extrabold leading-[1.02] tracking-[-0.035em] sm:text-[56px] lg:text-[76px]">
+              Mentorship across borders
             </h1>
-
-            <p className="mt-6 max-w-md text-body-lg text-on-surface-variant">
-              An online mentorship programme pairing students and young professionals with
-              experienced global health practitioners — matched by an engine that shows its work.
+            <p className="mt-6 max-w-[38ch] text-body-lg leading-relaxed text-white/80">
+              Since 2015, Global Health Mentorships has paired students and young professionals in
+              global health with experienced mentors in other countries — online, through a
+              five-month programme run entirely by volunteers.
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-9 flex flex-wrap gap-3">
               {auth ? (
-                <LinkButton href={ROLE_HOME[auth.role]} size="lg" className="rounded-full px-7">
-                  Open your console
-                  <span aria-hidden>→</span>
+                <LinkButton href={ROLE_HOME[auth.role]} variant="accent" size="lg" className="rounded-full px-7">
+                  Open your dashboard
                 </LinkButton>
               ) : (
                 <>
-                  <LinkButton href="/contact" size="lg" className="rounded-full px-7">
-                    Get started
-                    <span aria-hidden>→</span>
+                  <LinkButton href="/contact" variant="accent" size="lg" className="rounded-full px-7">
+                    How to apply
                   </LinkButton>
                   <LinkButton
-                    href="/login"
+                    href="/team"
                     size="lg"
                     variant="outline"
-                    className="rounded-full px-7 border-outline-variant bg-surface-container-low/50 backdrop-blur-sm"
+                    className="rounded-full border-white/30 px-7 text-white hover:bg-white/10"
                   >
-                    Sign in
+                    Meet the team
                   </LinkButton>
                 </>
               )}
             </div>
 
-            {/* Proof cluster: faces first, number second. */}
-            <div className="mt-10 flex items-center gap-4">
-              <ul className="flex -space-x-3">
-                {FACES.map((face) => (
-                  <li key={face.src}>
-                    <Image
-                      src={face.src}
-                      alt={face.alt}
-                      width={face.width}
-                      height={face.height}
-                      className="h-11 w-11 rounded-full border-2 border-surface object-cover"
-                    />
-                  </li>
-                ))}
-              </ul>
-              <div>
-                <p className="font-display text-body-lg font-bold text-primary">
-                  {compactNumber(stats.totalUsers)}+
-                </p>
-                <p className="text-label-sm text-on-surface-variant">
-                  clinicians mentored on the platform
-                </p>
-              </div>
+            {/* Where the cohort year is, read from the committee's calendar —
+                the single most useful fact for someone deciding whether to
+                apply today. */}
+            <div className="mt-12 max-w-md border-l-2 border-[rgb(var(--brand-blue))] pl-5">
+              <p className="font-display text-label-lg font-semibold text-[rgb(var(--brand-blue))]">
+                {stage.headline}
+              </p>
+              <p className="mt-1 text-label-md leading-relaxed text-white/70">{stage.detail}</p>
             </div>
-          </Reveal>
+          </div>
 
-          {/* Floating cards repositioned to the right side */}
-          <Reveal direction="right" delay={120} className="absolute right-6 top-1/4 hidden lg:block">
-            <div className="glass-panel mb-8 rounded-2xl px-5 py-4 shadow-ambient">
-              <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">
-                Match rate
-              </p>
-              <p className="font-display text-headline-md font-bold text-primary">{matchRate}%</p>
-              <Sparkline className="mt-2 text-secondary" />
-            </div>
-
-            <div className="glass-panel rounded-2xl px-5 py-4 shadow-ambient">
-              <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">
-                At risk today
-              </p>
-              <p className="font-display text-headline-md font-bold text-primary">
-                {snapshot.atRisk}
-              </p>
-              <p className="text-label-sm text-on-surface-variant">
-                of {snapshot.activePairs} active pairs
-              </p>
-            </div>
-          </Reveal>
+          {/* Bleeds off the right edge on large screens: the globe is bigger
+              than the frame, which is what makes it feel like a camera move
+              rather than an illustration in a box. */}
+          <div className="relative -mx-gutter aspect-square lg:-mr-[28%] lg:ml-0">
+            <PairingGlobe className="h-full w-full" />
+          </div>
         </div>
       </section>
 
@@ -196,10 +142,15 @@ export default async function LandingPage() {
       <div className="relative z-10 -mt-10 md:-mt-14">
         <StatsRoad
           stats={[
-            { value: `${compactNumber(stats.totalUsers)}+`, label: 'Clinicians on the platform' },
-            { value: `${institutions.length}+`, label: 'Partner institutions' },
-            { value: programme.activeMentorships.toLocaleString(), label: 'Active mentorships' },
-            { value: `${programme.engagementRate}%`, label: 'Active in the last 30 days' },
+            // Durable facts only. This used to publish live operational metrics
+            // to every visitor — including "0% active in the last 30 days" read
+            // straight from the production database, and members described as
+            // "clinicians" when most are students and young professionals.
+            // Engagement and risk figures belong on the coordinator console.
+            { value: '2015', label: 'Pairing mentors and SYPs since' },
+            { value: `${compactNumber(stats.totalUsers)}+`, label: 'Mentors and SYPs in the community' },
+            { value: '5 months', label: 'Of structured mentorship each cohort' },
+            { value: '6', label: 'Cohorts graduated before 2026–27' },
           ]}
         />
       </div>
@@ -209,7 +160,7 @@ export default async function LandingPage() {
         <ScaleInSection>
           <KineticText
             text="No black-box score"
-            className="text-center text-label-sm uppercase tracking-[0.2em] text-secondary"
+            className="text-center text-label-sm text-secondary"
           />
           <h2 className="mx-auto mt-4 max-w-xl text-center font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
             Every match shows its reasoning
@@ -223,13 +174,13 @@ export default async function LandingPage() {
       {/* Trust strip ------------------------------------------------------ */}
       <section className="border-y border-outline-variant/30 bg-surface-container-low">
         <div className="mx-auto flex w-[99%] max-w-none flex-wrap items-center justify-center gap-x-10 gap-y-4 px-gutter py-6 md:justify-between md:px-container-margin">
-          <p className="text-label-sm uppercase tracking-wider text-on-surface-variant">
+          <p className="text-label-sm text-on-surface-variant">
             Trusted by teaching institutions
           </p>
           {institutions.slice(0, 5).map((institution) => (
             <p
               key={institution.id}
-              className="font-display text-label-md font-bold uppercase tracking-wide text-on-surface-variant/80"
+              className="font-display text-label-md font-bold text-on-surface-variant/80"
               title={institution.name}
             >
               {institution.shortName}
@@ -249,7 +200,7 @@ export default async function LandingPage() {
         className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin"
       >
         <Reveal>
-          <KineticText text="The consoles" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+          <KineticText text="The consoles" className="text-label-sm text-secondary" />
           <h2 className="mt-4 max-w-xl font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
             Built for both sides of the pairing
           </h2>
@@ -277,7 +228,7 @@ export default async function LandingPage() {
                     />
                   </div>
                   <div className="flex flex-1 flex-col p-7">
-                    <p className="text-label-sm uppercase tracking-wider text-secondary">
+                    <p className="text-label-sm text-secondary">
                       {console.eyebrow}
                     </p>
                     <h3 className="mt-2 font-display text-headline-md font-bold text-primary">
@@ -360,7 +311,6 @@ export default async function LandingPage() {
               <div className="mt-9 flex flex-wrap justify-center gap-3">
                 <LinkButton href="/contact" size="lg" variant="inverse" className="rounded-full px-7">
                   Apply now
-                  <span aria-hidden>→</span>
                 </LinkButton>
                 <Link
                   href="/login"

@@ -295,7 +295,7 @@ export function MatchingConsole({
               </div>
 
               <div className="mt-6 rounded-2xl border border-outline-variant/20 bg-surface p-5">
-                <h4 className="mb-4 flex items-center gap-2 text-label-md font-semibold uppercase tracking-wider text-on-surface-variant">
+                <h4 className="mb-4 flex items-center gap-2 text-label-md font-semibold text-on-surface-variant">
                   <Icon name="psychology" size={18} />
                   Synthesis
                 </h4>

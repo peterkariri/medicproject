@@ -10,9 +10,10 @@ import { LinkButton } from '@/components/ui/Button';
 import { readAuth } from '@/lib/auth/session';
 import { PHOTOS } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
+import { SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'Our team — Global Health Mentorships',
+  title: 'Our team',
   description: 'The volunteer team running Global Health Mentorships, based across the world.',
 };
 
@@ -95,7 +96,7 @@ export default async function TeamPage() {
         <PhotoBand photo={PHOTOS.consoleProgrammes} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <KineticText text="Our team" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+            <KineticText text="Our team" className="text-label-sm text-secondary" />
             <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               A volunteer team spread across the world
             </h1>
@@ -151,13 +152,12 @@ export default async function TeamPage() {
             </p>
             <div className="mt-8">
               <LinkButton
-                href="mailto:hello@ghmp.health"
+                href={`mailto:${SITE.contactEmail}`}
                 size="lg"
                 variant="inverse"
                 className="rounded-full px-7"
               >
                 Get in touch
-                <span aria-hidden>→</span>
               </LinkButton>
             </div>
           </Reveal>

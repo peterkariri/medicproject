@@ -3,9 +3,10 @@ import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { readAuth } from '@/lib/auth/session';
 import { ROLE_HOME } from '@/lib/roles';
+import { SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'Terms of service — Global Health Mentorships',
+  title: 'Terms of service',
   description: 'The terms covering use of the Global Health Mentorships platform.',
 };
 
@@ -21,7 +22,7 @@ export default async function TermsPage() {
       <SiteHeader signedIn={Boolean(auth)} home={auth ? ROLE_HOME[auth.role] : '/login'} />
 
       <div className="mx-auto max-w-[68ch] px-gutter py-16 md:px-container-margin md:py-20">
-        <p className="text-label-sm uppercase tracking-[0.2em] text-secondary">Legal</p>
+        <p className="text-label-sm text-secondary">Legal</p>
         <h1 className="mt-4 font-display text-[32px] font-bold leading-tight text-primary md:text-[40px]">
           Terms of service
         </h1>
@@ -116,8 +117,8 @@ export default async function TermsPage() {
             <h2 className="font-display text-[20px] font-bold text-primary">9. Contact</h2>
             <p className="mt-3">
               Questions about these terms go to{' '}
-              <a href="mailto:hello@ghmp.health" className="font-semibold text-primary hover:underline">
-                hello@ghmp.health
+              <a href={`mailto:${SITE.contactEmail}`} className="font-semibold text-primary hover:underline">
+                {SITE.contactEmail}
               </a>.
             </p>
           </section>

@@ -133,7 +133,7 @@ export default async function AdminPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[40rem] border-collapse text-left">
             <thead>
-              <tr className="border-b border-outline-variant/30 text-label-sm uppercase tracking-wider text-on-surface-variant">
+              <tr className="border-b border-outline-variant/30 text-label-sm text-on-surface-variant">
                 <th className="py-3 pr-4 font-semibold">Institution</th>
                 <th className="py-3 pr-4 font-semibold">Type</th>
                 <th className="py-3 pr-4 font-semibold">Mentors</th>

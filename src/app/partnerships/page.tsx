@@ -14,7 +14,7 @@ import { PHOTOS } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
 
 export const metadata: Metadata = {
-  title: 'Partnerships — Global Health Mentorships',
+  title: 'Partnerships',
   description: 'The organisations Global Health Mentorships partners and cooperates with.',
 };
 
@@ -83,7 +83,7 @@ export default async function PartnershipsPage() {
         <PhotoBand photo={PHOTOS.capabilityMatching} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <KineticText text="Partnerships" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+            <KineticText text="Partnerships" className="text-label-sm text-secondary" />
             <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Built alongside the global health community, not apart from it
             </h1>
@@ -107,7 +107,7 @@ export default async function PartnershipsPage() {
                   {partner.name}
                 </h2>
                 {partner.since && (
-                  <p className="mt-1 text-label-sm uppercase tracking-wider text-secondary">
+                  <p className="mt-1 text-label-sm text-secondary">
                     {partner.since}
                   </p>
                 )}
@@ -135,7 +135,6 @@ export default async function PartnershipsPage() {
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <LinkButton href="/contact" size="lg" variant="inverse" className="rounded-full px-7">
                 Get in touch
-                <span aria-hidden>→</span>
               </LinkButton>
               <Link
                 href="/about"

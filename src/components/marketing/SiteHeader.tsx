@@ -5,11 +5,10 @@ import { useState } from 'react';
 import { LinkButton } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { BrandMark } from './BrandMark';
-import { CustomCursor } from './CustomCursor';
 import { ThemeSwitch } from './ThemeSwitch';
+import { SITE, cohortStage } from '@/lib/site';
 
 const LINKS = [
-  { label: 'Home', href: '/' },
   { label: 'About', href: '/about' },
   { label: 'Team', href: '/team' },
   { label: 'Programmes', href: '/programs' },
@@ -29,21 +28,22 @@ const LINKS = [
  */
 export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string }) {
   const [open, setOpen] = useState(false);
+  const stage = cohortStage();
 
   return (
     <>
-      <CustomCursor />
       <header className="sticky top-0 z-50">
-      <div className="hidden bg-primary text-on-primary md:block">
+      {/* Where the cohort year is, on every public page — the one thing a
+          visitor most needs to know before deciding whether to apply now. */}
+      <div className="hidden bg-[rgb(var(--brand-night))] text-white md:block">
         <div className="mx-auto flex max-w-content items-center justify-between gap-6 px-container-margin py-2 text-label-sm">
-          <p>Career intelligence for clinicians, programmes and teaching institutions</p>
-          <div className="flex items-center gap-4">
-            <a className="hover:underline" href="mailto:hello@ghmp.health">
-              hello@ghmp.health
-            </a>
-            <span aria-hidden className="h-1 w-1 rounded-full bg-on-primary/50" />
-            <span>Nairobi · Boston · Geneva</span>
-          </div>
+          <p>
+            <span className="font-semibold text-[rgb(var(--brand-blue))]">{stage.headline}.</span>{' '}
+            <span className="text-white/75">{stage.detail}</span>
+          </p>
+          <a className="shrink-0 text-white/75 hover:text-white hover:underline" href={`mailto:${SITE.contactEmail}`}>
+            {SITE.contactEmail}
+          </a>
         </div>
       </div>
 
@@ -52,31 +52,24 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
           <Link href="/" className="flex shrink-0 items-center gap-3">
             <BrandMark />
             {/* The full wordmark needs room; small screens get the short form. */}
-            <span className="hidden leading-tight sm:block">
-              <span className="block whitespace-nowrap text-body-lg font-bold tracking-tight text-primary">
-                Global Health
-              </span>
-              <span className="block whitespace-nowrap text-label-sm text-on-surface-variant">
-                Career Intelligence
-              </span>
+            <span className="hidden whitespace-nowrap font-display text-body-lg font-bold tracking-tight text-primary sm:block">
+              Global Health Mentorships
             </span>
-            <span className="text-body-lg font-bold tracking-tight text-primary sm:hidden">
-              GHMP
+            <span className="font-display text-body-lg font-bold tracking-tight text-primary sm:hidden">
+              GHMe
             </span>
           </Link>
 
-          {/* The pill nav is the anchor of the composition — centred on wide
-              screens, and the reason the bar reads as a control rather than
-              a rule across the page. */}
-          <nav
-            className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full border border-outline-variant/40 bg-surface-container-low/80 p-1 lg:flex"
-            aria-label="Sections"
-          >
+          {/* In the flow rather than absolutely centred: centring ignored the
+              wordmark's width, so "Global Health Mentorships" ran into the
+              first link. Shown from xl, where seven links and the full name
+              fit; below that the menu button carries them. */}
+          <nav className="mx-auto hidden items-center gap-1 xl:flex" aria-label="Sections">
             {LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="rounded-full px-4 py-2 text-label-md text-on-surface-variant transition-all duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.04] hover:bg-surface hover:text-primary hover:shadow-sm active:translate-y-0 active:scale-100"
+                className="rounded-full px-4 py-2 text-label-md text-on-surface-variant transition-colors hover:bg-surface hover:text-primary"
               >
                 {link.label}
               </Link>
@@ -88,7 +81,6 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
             {signedIn ? (
               <LinkButton href={home} size="sm" className="rounded-full px-5">
                 Open dashboard
-                <span aria-hidden>→</span>
               </LinkButton>
             ) : (
               <>
@@ -100,8 +92,8 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
                 >
                   Sign in
                 </LinkButton>
-                <LinkButton href="/contact" size="sm" className="rounded-full px-5">
-                  Get started
+                <LinkButton href="/contact" variant="accent" size="sm" className="rounded-full px-5">
+                  How to apply
                 </LinkButton>
               </>
             )}
@@ -110,7 +102,7 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-label="Toggle navigation"
-              className="inline-flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded-full text-on-surface-variant transition-colors hover:bg-surface-container-high lg:hidden"
+              className="inline-flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded-full text-on-surface-variant transition-colors hover:bg-surface-container-high xl:hidden"
             >
               {/* Three bars that fold into a cross — no icon font involved. */}
               <span
@@ -140,7 +132,7 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
 
         <nav
           className={cn(
-            'grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:hidden',
+            'grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] xl:hidden',
             open ? 'grid-rows-[1fr] border-t border-outline-variant/30' : 'grid-rows-[0fr]',
           )}
           aria-label="Sections"

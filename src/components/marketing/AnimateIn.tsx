@@ -11,12 +11,15 @@ export type AnimateInVariant =
   | 'swing-in-top-fwd';
 
 /**
- * Plays one of the Animista keyframes (globals.css) once, triggered by
- * scroll-into-view — same trigger mechanics as `Reveal` (IntersectionObserver
- * with a scroll-listener fallback, `prefers-reduced-motion` bypass), just a
- * CSS-keyframe class swap instead of Reveal's inline transition classes.
- * Every one of these variants starts its 0% keyframe at opacity:0, so a
- * single `opacity-0` covers the pre-trigger state for all of them.
+ * Dissolves its children in on scroll — the same slow fade-and-settle as
+ * `Reveal`, with the same trigger mechanics.
+ *
+ * This used to play Animista keyframes: rolls, swings, tilts and elliptic
+ * slides, a different one on each card. Every card arriving with its own
+ * acrobatics is the opposite of cinematic — film dissolves, it doesn't
+ * cartwheel — so every variant now resolves to one quiet dissolve. `variant`
+ * stays in the signature so the call sites keep compiling; it no longer
+ * changes anything.
  */
 export function AnimateIn({
   variant,
@@ -82,8 +85,12 @@ export function AnimateIn({
   return (
     <div
       ref={ref}
-      style={shown && delay ? { animationDelay: `${delay}ms` } : undefined}
-      className={cn(shown ? variant : 'opacity-0', className)}
+      style={shown && delay ? { transitionDelay: `${delay}ms` } : undefined}
+      className={cn(
+        'transition-[opacity,transform] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+        shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0',
+        className,
+      )}
     >
       {children}
     </div>

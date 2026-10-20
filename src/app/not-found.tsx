@@ -26,7 +26,7 @@ export default function NotFound() {
       </span>
 
       <div className="flex max-w-md flex-col gap-2">
-        <p className="text-label-lg font-bold uppercase tracking-[0.2em] text-secondary">404</p>
+        <p className="text-label-lg font-bold text-secondary">404</p>
         <h1 className="text-headline-md text-primary">This page could not be found</h1>
         <p className="text-body-md text-on-surface-variant">
           The link may be out of date, or the page may have moved. Everything else is still

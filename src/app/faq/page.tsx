@@ -11,9 +11,10 @@ import { LinkButton } from '@/components/ui/Button';
 import { readAuth } from '@/lib/auth/session';
 import { PHOTOS } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
+import { SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'FAQ — Global Health Mentorships',
+  title: 'FAQ',
   description: 'Answers to common questions from students, young professionals and mentors.',
 };
 
@@ -73,7 +74,7 @@ export default async function FaqPage() {
         <PhotoBand photo={PHOTOS.authWard} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <KineticText text="FAQ" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+            <KineticText text="FAQ" className="text-label-sm text-secondary" />
             <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Questions we hear most from SYPs and mentors
             </h1>
@@ -109,13 +110,12 @@ export default async function FaqPage() {
             </h2>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <LinkButton
-                href="mailto:hello@ghmp.health"
+                href={`mailto:${SITE.contactEmail}`}
                 size="lg"
                 variant="inverse"
                 className="rounded-full px-7"
               >
                 Contact us
-                <span aria-hidden>→</span>
               </LinkButton>
               <Link
                 href="/programs"

@@ -58,7 +58,7 @@ export function MatchDemo() {
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
         {/* Left — the controls -------------------------------------------- */}
         <div>
-          <KineticText text="Try it" className="text-label-sm uppercase tracking-[0.2em] text-secondary" />
+          <KineticText text="Try it" className="text-label-sm text-secondary" />
           <h3 className="mt-2 font-display text-[24px] font-bold leading-tight text-primary md:text-[28px]">
             See how the matching engine scores a pairing
           </h3>
@@ -121,7 +121,6 @@ export function MatchDemo() {
             className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-label-md font-semibold text-on-primary transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 sm:w-auto"
           >
             See the score breakdown
-            <span aria-hidden>→</span>
           </button>
         </div>
 
@@ -181,7 +180,6 @@ export function MatchDemo() {
               <div className="mt-6">
                 <LinkButton href="/contact" size="md" className="rounded-full px-6">
                   Get your real match
-                  <span aria-hidden>→</span>
                 </LinkButton>
               </div>
             </div>

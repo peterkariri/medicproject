@@ -9,12 +9,23 @@ import { cn } from '@/lib/cn';
  * outlined tertiary, all on `rounded-lg` for a precise, tool-like feel.
  */
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'inverse';
+export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'inverse';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  // Primary buttons follow the brand blue — sampled from the logo — for strong CTAs.
-  primary: 'bg-brand-blue text-on-primary hover:bg-brand-blue/90 shadow-sm',
+  /**
+   * Indigo on light, pale teal on dark. This used to be white text on the
+   * logo's teal, which measures 2.5:1 — below the 4.5:1 normal text needs —
+   * on every primary button in the light theme. The teal only carries text
+   * on the dark surface, so the button follows the theme's primary instead.
+   */
+  primary: 'bg-primary text-on-primary hover:bg-primary-container shadow-sm',
+  /**
+   * The coral of the logo's "Me": the one action that matters most on a page —
+   * usually applying. Deepened to #C9372F on light so white text reaches 5.2:1;
+   * on dark it is #F0645C carrying the indigo night (5.4:1).
+   */
+  accent: 'bg-tertiary text-on-tertiary hover:bg-tertiary/90 shadow-sm',
   /**
    * For buttons sitting on a filled `bg-primary` surface — the closing CTA and
    * the footer. This has to be a variant rather than a `className` override:

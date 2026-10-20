@@ -5,14 +5,23 @@ import { cn } from '@/lib/cn';
 
 type Direction = 'up' | 'left' | 'right';
 
+/**
+ * Every direction settles the same few pixels upward. The direction prop is
+ * kept so existing call sites compile, but sliding in from the side was half
+ * of what made every section feel like a template; a dissolve doesn't care
+ * which way it came from.
+ */
 const HIDDEN: Record<Direction, string> = {
-  up: 'translate-y-10',
-  left: '-translate-x-10',
-  right: 'translate-x-10',
+  up: 'translate-y-2',
+  left: 'translate-y-2',
+  right: 'translate-y-2',
 };
 
 /**
- * Slides its children in the first time they scroll into view.
+ * Dissolves its children in the first time they scroll into view — a slow
+ * fade with an 8px settle, the way a film cuts between scenes, rather than the
+ * 40px slide every section used to make. The homepage globe is the one moment
+ * of real choreography; this is meant to be felt more than noticed.
  *
  * Reveal must never be the reason content stays invisible, so three things can
  * trigger it: the element already being on screen at mount, an
@@ -102,7 +111,7 @@ export function Reveal({
       ref={ref}
       style={shown && delay ? { transitionDelay: `${delay}ms` } : undefined}
       className={cn(
-        'transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
+        'transition-[opacity,transform] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
         shown ? 'translate-x-0 translate-y-0 opacity-100' : cn('opacity-0', HIDDEN[direction]),
         className,
       )}

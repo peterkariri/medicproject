@@ -2,8 +2,9 @@ import { badRequest, ok, readJson } from '@/lib/api';
 import { LIMITS, rateLimit } from '@/lib/auth/rate-limit';
 import { contactEmail, sendMail } from '@/lib/auth/mailer';
 import { validateEmail, sanitizeString } from '@/lib/validation';
+import { contactInbox } from '@/lib/site';
 
-const CONTACT_INBOX = 'hello@ghmp.health';
+
 
 /** POST /api/contact — the public contact form, relayed to the team inbox. */
 export const POST = async (request: Request) => {
@@ -25,7 +26,7 @@ export const POST = async (request: Request) => {
   if (!name || !message) return badRequest('Name and message cannot be empty.');
 
   const result = await sendMail(
-    contactEmail({ to: CONTACT_INBOX, name, fromEmail: body.email.trim().toLowerCase(), message }),
+    contactEmail({ to: contactInbox(), name, fromEmail: body.email.trim().toLowerCase(), message }),
   );
 
   // A log-only "delivery" (no SMTP configured) is still a success from the

@@ -80,7 +80,6 @@ export function ContactForm() {
       />
       <Button type="submit" size="lg" loading={busy} disabled={busy} className="self-start rounded-full px-7">
         Send message
-        <span aria-hidden>→</span>
       </Button>
     </form>
   );

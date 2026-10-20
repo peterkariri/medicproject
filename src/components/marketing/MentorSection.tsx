@@ -63,7 +63,7 @@ export default function MentorSection() {
       <div>
         <Reveal>
           <div className="text-center">
-            <span className="text-label-sm uppercase tracking-[0.2em] text-secondary font-bold">
+            <span className="text-label-sm text-secondary font-bold">
               Join the cohort
             </span>
             <h2 className="mt-4 font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">

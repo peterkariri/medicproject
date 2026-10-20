@@ -48,7 +48,7 @@ export default async function SupportPage() {
               <details className="group">
                 <summary className="flex cursor-pointer list-none items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <span className="text-label-sm uppercase tracking-wider text-on-surface-variant">
+                    <span className="text-label-sm text-on-surface-variant">
                       {article.category}
                     </span>
                     <p className="mt-1 text-body-lg font-semibold text-primary">
