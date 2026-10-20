@@ -2,13 +2,10 @@ import type { Metadata } from 'next';
 import { hydrate, SETS } from '@/lib/data/hydrate';
 import Image from 'next/image';
 import Link from 'next/link';
-import { AnimateIn } from '@/components/marketing/AnimateIn';
 import { PairingGlobe } from '@/components/marketing/PairingGlobe';
-import { KineticText } from '@/components/marketing/KineticText';
 import { MatchDemo } from '@/components/marketing/MatchDemo';
 import MentorSection from '@/components/marketing/MentorSection';
 import { Reveal } from '@/components/marketing/Reveal';
-import { ScaleInSection } from '@/components/marketing/ScaleInSection';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { StatsRoad } from '@/components/marketing/StatsRoad';
@@ -157,18 +154,14 @@ export default async function LandingPage() {
 
       {/* Try the matching engine --------------------------------------------- */}
       <section id="platform" className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin">
-        <ScaleInSection>
-          <KineticText
-            text="No black-box score"
-            className="text-center text-label-sm text-secondary"
-          />
-          <h2 className="mx-auto mt-4 max-w-xl text-center font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
+        <Reveal>
+          <h2 className="mx-auto max-w-xl text-center font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
             Every match shows its reasoning
           </h2>
-        </ScaleInSection>
-        <ScaleInSection className="mt-10">
+        </Reveal>
+        <Reveal className="mt-10">
           <MatchDemo />
-        </ScaleInSection>
+        </Reveal>
       </section>
 
       {/* Trust strip ------------------------------------------------------ */}
@@ -200,8 +193,7 @@ export default async function LandingPage() {
         className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin"
       >
         <Reveal>
-          <KineticText text="The consoles" className="text-label-sm text-secondary" />
-          <h2 className="mt-4 max-w-xl font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
+          <h2 className="max-w-xl font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
             Built for both sides of the pairing
           </h2>
         </Reveal>
@@ -209,7 +201,7 @@ export default async function LandingPage() {
         <ul className="mt-12 grid gap-6 [perspective:1200px] md:grid-cols-2">
           {CONSOLES.map((console, index) => (
             <li key={console.title}>
-              <AnimateIn variant="tilt-in-fwd-bl" delay={index * 120} className="h-full">
+              <Reveal delay={index * 120} className="h-full">
                 <article className="lift group flex h-full flex-col overflow-hidden rounded-3xl border border-outline-variant/40 bg-surface-container-lowest shadow-sm hover:shadow-ambient">
                   <div className="overflow-hidden">
                     <Image
@@ -247,7 +239,7 @@ export default async function LandingPage() {
                     </ul>
                   </div>
                 </article>
-              </AnimateIn>
+              </Reveal>
             </li>
           ))}
         </ul>
@@ -299,11 +291,11 @@ export default async function LandingPage() {
             {/* A lighter navy wash: the photograph should still read as itself, not just texture. */}
             <div className="absolute inset-0 bg-primary/45" aria-hidden />
             <div className="relative px-8 py-16 text-center text-on-primary [perspective:1200px] md:py-20">
-              <AnimateIn variant="slide-in-elliptic-top-fwd">
+              <Reveal>
                 <h2 className="mx-auto max-w-2xl font-display text-[32px] font-bold leading-tight md:text-[42px]">
                   Apply in under two minutes
                 </h2>
-              </AnimateIn>
+              </Reveal>
               <p className="mx-auto mt-4 max-w-md text-body-md opacity-85">
                 Tell us about yourself, and we&rsquo;ll set up your console once your
                 application is reviewed.

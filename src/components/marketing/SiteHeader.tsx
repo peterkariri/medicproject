@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { LinkButton } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
@@ -29,6 +30,10 @@ const LINKS = [
 export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string }) {
   const [open, setOpen] = useState(false);
   const stage = cohortStage();
+  // The nav says where you are, so page heroes can lead with their headline
+  // instead of a label repeating the page's name.
+  const pathname = usePathname();
+  const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <>
@@ -69,7 +74,13 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
               <Link
                 key={link.href}
                 href={link.href}
-                className="rounded-full px-4 py-2 text-label-md text-on-surface-variant transition-colors hover:bg-surface hover:text-primary"
+                aria-current={isCurrent(link.href) ? 'page' : undefined}
+                className={cn(
+                  'rounded-full px-4 py-2 text-label-md transition-colors hover:text-primary',
+                  isCurrent(link.href)
+                    ? 'bg-surface-container-high font-semibold text-primary'
+                    : 'text-on-surface-variant hover:bg-surface',
+                )}
               >
                 {link.label}
               </Link>
@@ -156,7 +167,11 @@ export function SiteHeader({ signedIn, home }: { signedIn: boolean; home: string
                   <Link
                     href={link.href}
                     onClick={() => setOpen(false)}
-                    className="block rounded-lg px-3 py-3 text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
+                    aria-current={isCurrent(link.href) ? 'page' : undefined}
+                    className={cn(
+                      'block rounded-lg px-3 py-3 text-label-md transition-colors hover:bg-surface-container-high hover:text-primary',
+                      isCurrent(link.href) ? 'font-semibold text-primary' : 'text-on-surface-variant',
+                    )}
                   >
                     {link.label}
                   </Link>

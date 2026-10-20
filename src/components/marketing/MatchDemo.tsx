@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { KineticText } from './KineticText';
 import { Icon } from '@/components/ui/Icon';
 import { LinkButton } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
@@ -58,8 +57,7 @@ export function MatchDemo() {
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
         {/* Left — the controls -------------------------------------------- */}
         <div>
-          <KineticText text="Try it" className="text-label-sm text-secondary" />
-          <h3 className="mt-2 font-display text-[24px] font-bold leading-tight text-primary md:text-[28px]">
+          <h3 className="font-display text-[24px] font-bold leading-tight text-primary md:text-[28px]">
             See how the matching engine scores a pairing
           </h3>
           <p className="mt-2 max-w-md text-label-md text-on-surface-variant">

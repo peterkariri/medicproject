@@ -122,6 +122,27 @@ export const PHOTOS = {
     1200,
     800,
   ),
+
+  /* From the organisation's previous site, ghmentorships.org. */
+
+  /** The Women Mentoring Women campaign's own image. */
+  wmwSolidarity: photo(
+    'wmw-solidarity',
+    'A group of women standing close together with their arms around one another, seen from behind',
+    1600,
+    1066,
+  ),
+  /**
+   * A real GHMe cohort call: team, mentors and SYPs in a grid of video tiles.
+   * A screenshot, so PNG — JPEG would blur the name labels — and only 775px
+   * wide, so frame it no wider than about 560px.
+   */
+  cohortCall: {
+    src: '/images/photos/cohort-call.png',
+    alt: 'A GHMe cohort call on Zoom: about twenty-five team members, mentors and SYPs in a grid of video tiles, each labelled with their name',
+    width: 775,
+    height: 454,
+  },
 } satisfies Record<string, Photo>;
 
 /**

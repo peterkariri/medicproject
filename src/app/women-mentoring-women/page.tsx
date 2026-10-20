@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
-import { CurtainReveal } from '@/components/marketing/CurtainReveal';
+import { PhotoReveal } from '@/components/marketing/PhotoReveal';
 import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
@@ -34,11 +34,7 @@ export default async function WomenMentoringWomenPage() {
         <PhotoBand photo={PHOTOS.capabilityHealth} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <KineticText
-              text="Women Mentoring Women"
-              className="text-label-sm text-secondary"
-            />
-            <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
+            <h1 className="max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Women supporting women, on purpose
             </h1>
             <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
@@ -52,23 +48,17 @@ export default async function WomenMentoringWomenPage() {
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="grid items-center gap-10 md:grid-cols-2">
-          <CurtainReveal
-            variant="slide-out-blurred-top"
-            className="rounded-[3rem_1rem_3rem_1rem] shadow-ambient-lg"
-          >
+          <PhotoReveal className="rounded-[3rem_1rem_3rem_1rem] shadow-ambient-lg">
             <Image
-              src={PHOTOS.consoleClinicians.src}
-              alt={PHOTOS.consoleClinicians.alt}
-              width={PHOTOS.consoleClinicians.width}
-              height={PHOTOS.consoleClinicians.height}
+              src={PHOTOS.wmwSolidarity.src}
+              alt={PHOTOS.wmwSolidarity.alt}
+              width={PHOTOS.wmwSolidarity.width}
+              height={PHOTOS.wmwSolidarity.height}
               sizes="(max-width: 768px) 100vw, 45vw"
-              className={cn(
-                'aspect-[4/3] w-full object-cover',
-                PHOTOS.consoleClinicians.focal ?? 'object-center',
-              )}
+              className="aspect-[4/3] w-full object-cover object-center"
             />
-          </CurtainReveal>
-          <Reveal direction="right">
+          </PhotoReveal>
+          <Reveal>
             <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Icon name="insights" size={22} />
             </div>
@@ -84,7 +74,7 @@ export default async function WomenMentoringWomenPage() {
         </div>
 
         <div className="mt-16 grid items-center gap-10 md:grid-cols-2">
-          <Reveal direction="left" className="md:order-2">
+          <Reveal className="md:order-2">
             <Image
               src={PHOTOS.capabilityMatching.src}
               alt={PHOTOS.capabilityMatching.alt}
@@ -98,7 +88,7 @@ export default async function WomenMentoringWomenPage() {
               )}
             />
           </Reveal>
-          <Reveal direction="right" className="md:order-1">
+          <Reveal className="md:order-1">
             <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
               <Icon name="diversity_3" size={22} />
             </div>

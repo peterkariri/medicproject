@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { AnimateIn } from '@/components/marketing/AnimateIn';
-import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
+import { PhotoReveal } from '@/components/marketing/PhotoReveal';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
@@ -14,6 +13,7 @@ import { readAuth } from '@/lib/auth/session';
 import { cn } from '@/lib/cn';
 import { PHOTOS } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
+import { VALUES, TIMELINE } from '@/content/about';
 
 export const metadata: Metadata = {
   title: 'About us',
@@ -22,57 +22,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = 'force-dynamic';
-
-const VALUES = [
-  {
-    icon: 'visibility' as const,
-    title: 'Visibility',
-    body: 'Mentoring works best when it is a normal, visible part of a career — not something a lucky few stumble into. We try to make it ordinary at every level, from a single pairing to a national programme.',
-  },
-  {
-    icon: 'public' as const,
-    title: 'Equitable access',
-    body: 'A mentor should not depend on which conference you happened to attend or who your supervisor happens to know. We built a structured programme precisely so that access does not run through informal networks alone.',
-  },
-  {
-    icon: 'diversity_3' as const,
-    title: 'Reciprocity',
-    body: "Mentoring here runs in both directions — a mentee's questions and fresh perspective are part of what a mentor gets out of it too, not a one-way transfer of advice.",
-  },
-];
-
-const TIMELINE = [
-  {
-    year: '2015',
-    title: 'Founded',
-    body: 'Started in January 2015 as a joint initiative of the Swedish Network for International Health and the Global Health Next Generation Network, to give early-career global health professionals structured access to experienced mentors. A trial cycle drew 126 applications; the next drew 321, from 65 countries.',
-  },
-  {
-    year: '2016 – 2017',
-    title: 'First partnerships',
-    body: 'Joined the WHO-linked Global Health Workforce Network and became an official member of the UN SDSN Youth network, and began a standing collaboration with the Canadian Society for International Health’s MentorNet.',
-  },
-  {
-    year: '2018',
-    title: 'Relocated to Denmark',
-    body: 'Re-registered as an independent nonprofit in Copenhagen under Danielle Marie Agnello’s leadership, who paused the annual cycle for a year to rebuild the programme structure, matching process and recruitment around three years of participant feedback.',
-  },
-  {
-    year: '2021',
-    title: 'Women Mentoring Women',
-    body: 'Launched a dedicated track pairing female students and young professionals with senior women in global health, in partnership with Women in Global Health — Finland, run alongside the general programme with the same matching approach.',
-  },
-  {
-    year: '2023',
-    title: 'Leadership passes to Janet Michel',
-    body: 'The programme received 966 mentee applications for the year — up from 126 at founding — and could offer 120 places. Janet Michel took over as Director, continuing from Danielle Marie Agnello.',
-  },
-  {
-    year: 'Today',
-    title: 'A global volunteer team',
-    body: 'Run entirely by volunteers spread across the countries the programme itself serves, coordinating a five-month mentoring cycle each year — and, in 2026, the subject of a peer-reviewed chapter on digital mentorship in global health education.',
-  },
-];
 
 export default async function AboutPage() {
   const auth = await readAuth();
@@ -85,8 +34,7 @@ export default async function AboutPage() {
         <PhotoBand photo={PHOTOS.authClinic} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <KineticText text="About us" className="text-label-sm text-secondary" />
-            <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
+            <h1 className="max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Mentoring made structured, not left to chance
             </h1>
             <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
@@ -110,9 +58,8 @@ export default async function AboutPage() {
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="grid items-center gap-10 md:grid-cols-2">
-          <Reveal direction="left">
-            <KineticText text="What we do" className="text-label-sm text-secondary" />
-            <h2 className="mt-4 max-w-lg font-display text-[28px] font-bold leading-tight text-primary md:text-[36px]">
+          <Reveal>
+            <h2 className="max-w-lg font-display text-[28px] font-bold leading-tight text-primary md:text-[36px]">
               An online mentorship programme, run as a structured five-month cycle
             </h2>
             <p className="mt-4 max-w-lg text-body-md text-on-surface-variant">
@@ -122,7 +69,7 @@ export default async function AboutPage() {
               supported by a team of programme facilitators throughout.
             </p>
           </Reveal>
-          <Reveal direction="right">
+          <Reveal>
             <div className="relative">
               <div
                 aria-hidden
@@ -146,7 +93,7 @@ export default async function AboutPage() {
 
         <div className="mt-14 grid gap-x-8 gap-y-10 sm:grid-cols-3">
           {VALUES.map((value, index) => (
-            <AnimateIn key={value.title} variant="roll-in-right" delay={index * 90} className="h-full">
+            <Reveal key={value.title} delay={index * 90} className="h-full">
               <div className="group lift flex h-full flex-col border-t-2 border-primary/20 pt-6 transition-colors hover:border-primary/60">
                 <span className="font-display text-[40px] font-bold leading-none text-primary/25 transition-colors duration-300 group-hover:text-primary/40">
                   {String(index + 1).padStart(2, '0')}
@@ -159,7 +106,7 @@ export default async function AboutPage() {
                   {value.body}
                 </p>
               </div>
-            </AnimateIn>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -219,7 +166,7 @@ export default async function AboutPage() {
               </Reveal>
             </div>
 
-            <Reveal direction="right" className="hidden lg:block">
+            <Reveal className="hidden lg:block">
               <Image
                 src={PHOTOS.authWard.src}
                 alt={PHOTOS.authWard.alt}
@@ -239,7 +186,7 @@ export default async function AboutPage() {
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="grid gap-8 md:grid-cols-3">
-          <Reveal direction="left" className="h-full">
+          <Reveal className="h-full">
             <div className="h-full rounded-3xl bg-surface-container-lowest border border-outline-variant/30 p-8">
               <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <Icon name="visibility" size={22} />
@@ -266,7 +213,7 @@ export default async function AboutPage() {
               </p>
             </div>
           </Reveal>
-          <Reveal direction="right" className="h-full">
+          <Reveal className="h-full">
             <div className="h-full rounded-3xl bg-surface-container-lowest border border-outline-variant/30 p-8">
               <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <Icon name="diversity_3" size={22} />
@@ -286,15 +233,15 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section className="relative overflow-hidden bg-primary py-16 text-on-primary">
-        <PhotoBand photo={PHOTOS.communityCare} overlayClassName="bg-primary/45" />
-        <AuroraGlow />
-        <div className="relative mx-auto max-w-content px-gutter text-center md:px-container-margin">
+      {/* The sentence "run entirely online" next to the proof of it: a real
+          cohort call, in place of a stock photo of a clinic. */}
+      <section className="relative overflow-hidden bg-primary py-16 text-on-primary md:py-20">
+        <div className="relative mx-auto grid max-w-content items-center gap-10 px-gutter md:px-container-margin lg:grid-cols-[1fr_minmax(0,560px)] lg:gap-16">
           <Reveal>
-            <h2 className="mx-auto max-w-xl font-display text-[28px] font-bold leading-tight md:text-[36px]">
+            <h2 className="max-w-xl font-display text-[28px] font-bold leading-tight md:text-[36px]">
               Registered nonprofit, run by volunteers worldwide
             </h2>
-            <p className="mx-auto mt-4 max-w-lg text-body-md opacity-85">
+            <p className="mt-4 max-w-lg text-body-md opacity-85">
               Global Health Mentorships is registered as a nonprofit in Copenhagen, Denmark. The
               programme itself is run entirely online, by a volunteer team based across the
               countries it serves —{' '}
@@ -303,7 +250,7 @@ export default async function AboutPage() {
               </Link>
               .
             </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <div className="mt-8 flex flex-wrap gap-3">
               <LinkButton href="/programs" size="lg" variant="inverse" className="rounded-full px-7">
                 See how to get involved
               </LinkButton>
@@ -315,6 +262,24 @@ export default async function AboutPage() {
               </Link>
             </div>
           </Reveal>
+
+          {/* Capped at 560px at every width: the screenshot is 775px wide,
+              and stretched any further its name labels go soft. */}
+          <figure className="w-full max-w-[560px]">
+            <PhotoReveal className="rounded-2xl shadow-ambient-lg ring-1 ring-on-primary/20">
+              <Image
+                src={PHOTOS.cohortCall.src}
+                alt={PHOTOS.cohortCall.alt}
+                width={PHOTOS.cohortCall.width}
+                height={PHOTOS.cohortCall.height}
+                sizes="(max-width: 600px) 100vw, 560px"
+                className="h-auto w-full"
+              />
+            </PhotoReveal>
+            <figcaption className="mt-3 text-label-md opacity-75">
+              A GHMe cohort call: team members, mentors and SYPs together online.
+            </figcaption>
+          </figure>
         </div>
       </section>
 

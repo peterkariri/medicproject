@@ -1,8 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { AnimateIn } from '@/components/marketing/AnimateIn';
-import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -43,8 +41,7 @@ export default async function BlogIndexPage() {
         />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <KineticText text="Blog" className="text-label-sm text-secondary" />
-            <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
+            <h1 className="max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Notes from the programme
             </h1>
             <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
@@ -76,7 +73,7 @@ export default async function BlogIndexPage() {
         ) : (
           <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {posts.map((post, index) => (
-              <AnimateIn key={post.id} variant="swing-in-top-fwd" delay={index * 60} className="h-full">
+              <Reveal key={post.id} delay={index * 60} className="h-full">
                 <li className="lift group flex h-full flex-col overflow-hidden rounded-3xl border border-outline-variant/30 bg-surface-container-lowest hover:border-primary/40 hover:shadow-ambient">
                   <Link href={`/blog/${post.slug}`} className="flex h-full flex-col">
                     {post.coverImage && (
@@ -107,7 +104,7 @@ export default async function BlogIndexPage() {
                     </div>
                   </Link>
                 </li>
-              </AnimateIn>
+              </Reveal>
             ))}
           </ul>
         )}

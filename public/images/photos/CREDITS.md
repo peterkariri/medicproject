@@ -34,6 +34,16 @@ The four `face-*.jpg` crops were cut from the full-size originals and centred on
 subject rather than on the frame, because a centre crop cut the tops of their heads
 off at avatar size.
 
+## From the organisation's previous site
+
+Taken from ghmentorships.org, where the organisation published them, so they are not
+covered by the Pexels licence above.
+
+| File | Source | Used on |
+| --- | --- | --- |
+| `wmw-solidarity.jpg` | Unsplash, via the old site's Women Mentoring Women page (`nsplsh_30614d4d4d556a69694551`); resized to 1600px | Women Mentoring Women |
+| `cohort-call.png` | GHMe's own screenshot of a cohort call (`797180_907159ca27d54329bdac59bce3a32d37`) | About — "run by volunteers worldwide" |
+
 ## Replacing a photograph
 
 1. Drop the new file in this directory under the same name.

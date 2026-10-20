@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
-import { CurtainReveal } from '@/components/marketing/CurtainReveal';
+import { PhotoReveal } from '@/components/marketing/PhotoReveal';
 import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
@@ -14,6 +14,7 @@ import { readAuth } from '@/lib/auth/session';
 import { cn } from '@/lib/cn';
 import { PHOTOS } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
+import { MENTOR_POINTS, MENTOR_REQUIREMENTS, SYP_POINTS, MODULES, MATCH_FACTORS } from '@/content/programs';
 
 export const metadata: Metadata = {
   title: 'Get involved',
@@ -22,43 +23,10 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-const MENTOR_POINTS = [
-  'Guide a group of 2–4 students and young professionals through a five-month facilitated mentorship',
-  'Exchange fresh perspectives with practitioners and peers across the global health field',
-  'A monthly platform for research groups, project teams and new interventions with younger colleagues',
-];
-
-const MENTOR_REQUIREMENTS = [
-  'At least 5 years of global health work experience',
-  'Comfortable working across cultural contexts and disciplines',
-  'Can commit roughly 8 hours a month over the 5-month cycle',
-];
-
-const SYP_POINTS = [
-  'Structured access to senior colleagues and peers, inside and beyond your area of interest',
-  'Career advice from mentors who have been exactly where you are',
-  'A 5-month platform to start research groups, projects and interventions of your own',
-];
-
-const MODULES = [
-  { month: '1', title: 'Getting Started' },
-  { month: '2', title: 'Critical Thinking & Analysis in Global Health' },
-  { month: '3', title: 'Presentation Skills, Leadership & Networking' },
-  { month: '4', title: 'Global Health Challenges' },
-  { month: '5', title: 'Launching Your Career' },
-];
-
 // The real weighted factors the matching engine scores — see MATCH_WEIGHTS
 // in src/lib/matching.ts. Kept in sync with the algorithm on purpose: this
 // page used to list factors (skills/qualifications, personality fit) the
 // engine never actually reads.
-const MATCH_FACTORS = [
-  { icon: 'target' as const, label: 'Clinical specialty match', weight: '30%' },
-  { icon: 'diversity_3' as const, label: 'Shared research and professional interests', weight: '25%' },
-  { icon: 'group' as const, label: "Mentor's current capacity and availability", weight: '20%' },
-  { icon: 'menu_book' as const, label: 'A shared working language', weight: '15%' },
-  { icon: 'public' as const, label: 'Time zone overlap', weight: '10%' },
-];
 
 export default async function ProgramsPage() {
   const auth = await readAuth();
@@ -71,8 +39,7 @@ export default async function ProgramsPage() {
         <PhotoBand photo={PHOTOS.capabilityRoadmap} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <KineticText text="Get involved" className="text-label-sm text-secondary" />
-            <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
+            <h1 className="max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Two ways in: mentor, or SYP
             </h1>
             <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
@@ -88,7 +55,9 @@ export default async function ProgramsPage() {
       <section className="border-b border-outline-variant/30 bg-surface-container-low py-14">
         <div className="mx-auto max-w-content px-gutter md:px-container-margin">
           <Reveal>
-            <KineticText text="One cycle, five months" className="text-label-sm text-secondary" />
+            <h2 className="font-display text-[24px] font-bold leading-tight text-primary md:text-[28px]">
+              One cycle, five months
+            </h2>
           </Reveal>
           <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {MODULES.map((module, index) => (
@@ -108,7 +77,7 @@ export default async function ProgramsPage() {
       {/* Mentor track */}
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr]">
-          <Reveal direction="left">
+          <Reveal>
             <KineticText text="For mentors" className="text-label-sm text-secondary" />
             <h2 className="mt-3 font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
               Mentor a small group for one cycle
@@ -132,7 +101,7 @@ export default async function ProgramsPage() {
             </div>
           </Reveal>
 
-          <Reveal direction="right">
+          <Reveal>
             <div className="overflow-hidden rounded-3xl border border-outline-variant/30 bg-surface-container-lowest">
               <Image
                 src={PHOTOS.consoleClinicians.src}
@@ -162,7 +131,7 @@ export default async function ProgramsPage() {
       <section className="border-y border-outline-variant/30 bg-surface-container-low py-16">
         <div className="mx-auto max-w-content px-gutter md:px-container-margin">
           <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr]">
-            <Reveal direction="left" className="lg:order-2">
+            <Reveal className="lg:order-2">
               <KineticText
                 text="For students & young professionals"
                 className="text-label-sm text-secondary"
@@ -191,7 +160,7 @@ export default async function ProgramsPage() {
               </div>
             </Reveal>
 
-            <Reveal direction="right" className="lg:order-1">
+            <Reveal className="lg:order-1">
               <div className="overflow-hidden rounded-3xl bg-surface shadow-sm">
                 <Image
                   src={PHOTOS.voiceCoordinator.src}
@@ -221,8 +190,7 @@ export default async function ProgramsPage() {
       {/* Matching */}
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.2fr]">
-          <CurtainReveal
-            variant="scale-out-hor-left"
+          <PhotoReveal
             className="rounded-tl-[3.5rem] rounded-br-[3.5rem] rounded-tr-2xl rounded-bl-2xl shadow-ambient-lg"
           >
             <Image
@@ -236,8 +204,8 @@ export default async function ProgramsPage() {
                 PHOTOS.capabilityHealth.focal ?? 'object-center',
               )}
             />
-          </CurtainReveal>
-          <Reveal direction="right">
+          </PhotoReveal>
+          <Reveal>
             <KineticText text="How matching works" className="text-label-sm text-secondary" />
             <h2 className="mt-3 max-w-xl font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
               One algorithm, five weighted factors

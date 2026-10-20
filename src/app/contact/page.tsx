@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { ContactForm } from '@/components/marketing/ContactForm';
-import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -35,8 +34,7 @@ export default async function ContactPage() {
         <PhotoBand photo={PHOTOS.authStudent} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <KineticText text="Contact us" className="text-label-sm text-secondary" />
-            <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
+            <h1 className="max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Question, idea, or want to partner with us?
             </h1>
             <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
@@ -49,7 +47,7 @@ export default async function ContactPage() {
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="grid gap-12 lg:grid-cols-[1fr_1.3fr]">
-          <Reveal direction="left">
+          <Reveal>
             <ul className="flex flex-col gap-5">
               {CHANNELS.map((channel) => (
                 <li
@@ -79,7 +77,7 @@ export default async function ContactPage() {
             </ul>
           </Reveal>
 
-          <Reveal direction="right">
+          <Reveal>
             <ContactForm />
           </Reveal>
         </div>

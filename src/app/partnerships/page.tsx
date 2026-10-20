@@ -1,8 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AnimateIn } from '@/components/marketing/AnimateIn';
 import { AuroraGlow } from '@/components/marketing/AuroraGlow';
-import { KineticText } from '@/components/marketing/KineticText';
 import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -12,6 +10,7 @@ import { Icon } from '@/components/ui/Icon';
 import { readAuth } from '@/lib/auth/session';
 import { PHOTOS } from '@/lib/photos';
 import { ROLE_HOME } from '@/lib/roles';
+import { PARTNERS, type Partner } from '@/content/partnerships';
 
 export const metadata: Metadata = {
   title: 'Partnerships',
@@ -19,58 +18,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = 'force-dynamic';
-
-interface Partner {
-  name: string;
-  since?: string;
-  body: string;
-}
-
-const PARTNERS: Partner[] = [
-  {
-    name: 'Women in Global Health — Finland Chapter',
-    since: 'Since 2021',
-    body: 'Technical and advising partner for the Women Mentoring Women campaign, supporting the matching and facilitation of female-only mentoring groups.',
-  },
-  {
-    name: 'Women in Global Health — India Chapter',
-    since: 'Since 2021',
-    body: 'Technical and advising partner for the Women Mentoring Women campaign alongside the Finland chapter.',
-  },
-  {
-    name: 'Irish Global Health Network (IGHN)',
-    body: 'Its Student Outreach Team, based at the Royal College of Surgeons in Dublin, works to widen global health awareness and opportunity for students across Ireland — open to any third-level student or young professional there.',
-  },
-  {
-    name: 'UN SDSN Youth',
-    since: 'Member since August 2017',
-    body: 'The youth arm of the UN Sustainable Development Solutions Network, connecting young people to the Sustainable Development Goals and giving them a platform to shape how those goals get implemented regionally.',
-  },
-  {
-    name: 'Global Health Workforce Network',
-    body: 'A World Health Organization mechanism for stakeholder dialogue on health workforce policy. Global Health Mentorships is part of its Youth Hub.',
-  },
-  {
-    name: 'Swedish Network for International Health (SNIH)',
-    since: 'Co-founder, January 2015',
-    body: 'Co-founded Global Health Mentorships together with the Global Health Next Generation Network, and regularly hosts the programme at its conferences.',
-  },
-  {
-    name: 'Global Health Next Generation Network (GHNGN)',
-    since: 'Co-founder, January 2015',
-    body: 'Co-founded Global Health Mentorships together with the Swedish Network for International Health.',
-  },
-  {
-    name: 'Canadian Society for International Health — MentorNet',
-    since: 'Since June 2016',
-    body: 'A standing collaboration that has included co-authoring a book chapter on graduate global health practicums, published in a 2017 global health education text.',
-  },
-  {
-    name: 'Rotary Club of Ryde, Australia',
-    since: 'Funding partner, 2016',
-    body: 'Funded our first online learning platform and programme domain in 2016 — the infrastructure the very first cohorts ran on — and later supported the mentor–mentee networking platform used today.',
-  },
-];
 
 export default async function PartnershipsPage() {
   const auth = await readAuth();
@@ -83,8 +30,7 @@ export default async function PartnershipsPage() {
         <PhotoBand photo={PHOTOS.capabilityMatching} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
         <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
           <Reveal>
-            <KineticText text="Partnerships" className="text-label-sm text-secondary" />
-            <h1 className="mt-4 max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
+            <h1 className="max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
               Built alongside the global health community, not apart from it
             </h1>
             <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
@@ -98,7 +44,7 @@ export default async function PartnershipsPage() {
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <ul className="grid gap-6 [perspective:1200px] md:grid-cols-2">
           {PARTNERS.map((partner, index) => (
-            <AnimateIn key={partner.name} variant="swing-in-top-fwd" delay={index * 60} className="h-full">
+            <Reveal key={partner.name} delay={index * 60} className="h-full">
               <li className="lift group h-full rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-7 hover:border-primary/40 hover:shadow-ambient">
                 <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
                   <Icon name="handshake" size={22} />
@@ -115,7 +61,7 @@ export default async function PartnershipsPage() {
                   {partner.body}
                 </p>
               </li>
-            </AnimateIn>
+            </Reveal>
           ))}
         </ul>
       </section>
