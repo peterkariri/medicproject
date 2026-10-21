@@ -27,7 +27,7 @@ export default async function NetworkPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Professional Network"
-        description="Clinicians, researchers and programme leads aligned with your specialty and global health interests."
+        description="Mentors, SYPs and programme leads across the programme who share your focus area and interests."
       />
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">

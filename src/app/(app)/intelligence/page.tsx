@@ -67,7 +67,7 @@ export default async function IntelligencePage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Research Portfolio"
-        description="Manage active protocols, track publication impact and discover funding aligned with your clinical trajectory."
+        description="Your research projects and publications, and funding and conferences that match your interests."
         actions={
           <>
             <NewProjectForm ownerId={user.id} />
