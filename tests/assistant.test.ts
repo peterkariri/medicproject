@@ -75,7 +75,7 @@ describe('assistant route', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('ndjson');
     const events = await eventsOf(res);
-    expect(events.filter((e) => e.t === 'delta').map((e) => e.v).join('')).toContain('31 October 2026');
+    expect(events.filter((e) => e.t === 'delta').map((e) => e.v).join('')).toContain('31 October');
     const suggest = events.find((e) => e.t === 'suggest');
     expect(Array.isArray(suggest?.v) && suggest.v.length).toBeTruthy();
   });

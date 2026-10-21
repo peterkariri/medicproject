@@ -54,13 +54,13 @@ describe('local assistant: conversation', () => {
   it('answers from the calendar, in the present tense of the cohort year', async () => {
     const { text } = await ask('When can I apply?');
     expect(text).toContain('SYP applications');
-    expect(text).toContain('31 October 2026');
+    expect(text).toContain('31 October');
     expect(text).toContain('/contact');
   });
 
   it('answers two questions asked at once', async () => {
     const { text } = await ask('When can I apply, and how much time does it take?');
-    expect(text).toContain('31 October 2026');
+    expect(text).toContain('31 October');
     expect(text).toContain('eight hours a month');
   });
 

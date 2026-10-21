@@ -77,12 +77,13 @@ const TOPICS: Topic[] = [
       ['participate', 3], ['get involved', 3],
     ],
     answer: (today) => {
+      // Where the year is right now, then how applying works — so the answer
+      // stays true on any date, without repeating itself.
       const stage = cohortStage(today);
       return (
-        `${stage.headline}. Mentor applications open on ${longDate(COHORT.mentorCallOpens)} and SYP applications on ` +
-        `${longDate(COHORT.menteeCallOpens)}, through the call for applications — there's no sign-up form on this site. ` +
-        `The team selects applicants in ${COHORT.matchingMonth} and emails the people selected a link to set up their account. ` +
-        'How to apply is on /contact.'
+        `${stage.headline}. ${stage.detail} Both mentors and SYPs apply through the call for applications — ` +
+        `there's no sign-up form on this site. The team selects applicants in ${COHORT.matchingMonth} and emails the ` +
+        'people selected a link to set up their account. How to apply is on /contact.'
       );
     },
     follow: [ASK.mentor, ASK.syp, ASK.match],
