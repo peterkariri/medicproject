@@ -50,7 +50,7 @@ export function MentorDashboard({ user }: { user: Person }) {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Mentor Dashboard"
-        description="Your mentorship continues to drive clinical research outcomes and mentee progression."
+        description="Your SYPs, what they need from you next, and how each pairing is going."
         actions={
           <LinkButton href="/workspace" variant="outline">
             <Icon name="video_chat" size={18} />

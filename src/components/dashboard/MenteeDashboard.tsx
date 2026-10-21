@@ -56,7 +56,7 @@ export function MenteeDashboard({ user }: { user: Person }) {
     <div className="flex flex-col gap-8">
       <PageHeader
         title={`${greeting()}, Dr. ${surname(user.name)}`}
-        description="Here is your career intelligence overview for today."
+        description="Here’s where your mentorship stands today."
         actions={
           <LinkButton href="/roadmap" variant="outline">
             <Icon name="route" size={18} />

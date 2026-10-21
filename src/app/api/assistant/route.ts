@@ -2,7 +2,9 @@ import Anthropic from '@anthropic-ai/sdk';
 import { badRequest, readJson } from '@/lib/api';
 import { safetyCheck } from '@/lib/ai-safety';
 import { getCorpus } from '@/lib/assistant/corpus';
-import { localAnswer, suggestionsFor } from '@/lib/assistant/local';
+import { after } from 'next/server';
+import { localAnswer, suggestionsFor, topicFor } from '@/lib/assistant/local';
+import { recordEvent } from '@/lib/site-events';
 import { LIMITS, rateLimit } from '@/lib/auth/rate-limit';
 import { cohortStage } from '@/lib/site';
 
@@ -65,6 +67,20 @@ function validTurns(raw: unknown): Turn[] | null {
 
 const line = (o: object) => `${JSON.stringify(o)}\n`;
 
+/**
+ * Counts what was asked about, for the console's analytics — after the
+ * answer has gone, so it never slows one down. Outside a request (tests)
+ * there is no "after", so it simply runs.
+ */
+function countTopic(topic: string | null) {
+  const task = () => recordEvent('assistant', topic ?? 'unanswered');
+  try {
+    after(task);
+  } catch {
+    void task();
+  }
+}
+
 function oneShot(text: string, suggestions: string[] = []) {
   const body =
     line({ t: 'delta', v: text }) + (suggestions.length ? line({ t: 'suggest', v: suggestions }) : '') + line({ t: 'done' });
@@ -94,9 +110,11 @@ export async function POST(request: Request) {
 
   if (!process.env.ANTHROPIC_API_KEY?.trim()) {
     const local = await localAnswer(turns);
+    countTopic(local.topic);
     return oneShot(local.text, local.suggestions);
   }
 
+  countTopic(topicFor(turns));
   const client = new Anthropic();
   const corpus = await getCorpus();
   const stage = cohortStage();

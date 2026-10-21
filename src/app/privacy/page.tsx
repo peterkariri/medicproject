@@ -72,6 +72,23 @@ export default async function PrivacyPage() {
           </section>
 
           <section>
+            <h2 className="font-display text-[20px] font-bold text-primary">The public website</h2>
+            <p className="mt-3">
+              When you read a page on this site we count it — the page&rsquo;s address and the time, nothing
+              else. No cookie is set, and no IP address, device or browser detail is kept, so the count
+              can&rsquo;t be traced back to you. If your browser sends Do Not Track or Global Privacy Control,
+              you aren&rsquo;t counted at all.
+            </p>
+            <p className="mt-3">
+              When you ask the site assistant something, we record which topic it was about (for example,
+              &ldquo;applying&rdquo;), never what you typed. Where the assistant&rsquo;s AI is switched on, your
+              question is sent to Anthropic, which processes it only to write the answer. When you use the
+              contact form, we keep your
+              name, email address and message so the team can reply, and delete them on request.
+            </p>
+          </section>
+
+          <section>
             <h2 className="font-display text-[20px] font-bold text-primary">Who else sees it</h2>
             <p className="mt-3">
               Your profile is visible to the coordinators running your programme and to the mentor or

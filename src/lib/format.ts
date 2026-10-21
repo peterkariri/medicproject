@@ -89,7 +89,7 @@ export function surname(name: string): string {
 
 export function greeting(now = new Date()): string {
   const h = now.getHours();
-  if (h < 12) return 'Good Morning';
-  if (h < 18) return 'Good Afternoon';
-  return 'Good Evening';
+  if (h < 12) return 'Good morning';
+  if (h < 18) return 'Good afternoon';
+  return 'Good evening';
 }

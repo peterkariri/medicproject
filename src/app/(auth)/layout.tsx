@@ -49,7 +49,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
 
         <p className="text-center text-label-sm text-on-surface-variant">
           <Link href="/" className="transition-colors hover:text-primary">
-            ← Back to the overview
+            Back to the homepage
           </Link>
         </p>
       </div>

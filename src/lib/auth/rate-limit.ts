@@ -80,6 +80,8 @@ export const LIMITS = {
   profile: { limit: 30, windowMs: 10 * 60_000 },
   /** Client-side crash reports — public and unauthenticated, so capped against being turned into a webhook flood. */
   clientError: { limit: 10, windowMs: 15 * 60_000 },
+  /** The anonymous page counter — a reader browsing quickly, not a script. */
+  events: { limit: 300, windowMs: 10 * 60_000 },
 } satisfies Record<string, Limit>;
 
 export interface RateResult {

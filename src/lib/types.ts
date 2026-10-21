@@ -58,6 +58,35 @@ export type InviteRole = Extract<Role, 'mentor' | 'mentee' | 'coordinator'>;
  */
 export type PostStatus = 'draft' | 'published';
 
+/** A message sent through the public contact form. */
+export type InquiryStatus = 'new' | 'replied' | 'archived';
+
+export interface Inquiry {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  status: InquiryStatus;
+  /** Whether the notification email to the team inbox went out. */
+  emailed: boolean;
+  createdAt: string;
+}
+
+/**
+ * One anonymous, aggregate analytics event: a public page read, or a topic
+ * the site assistant was asked about. Deliberately carries no visitor
+ * identifier of any kind — no cookie, IP or user agent.
+ */
+export type SiteEventKind = 'page_view' | 'assistant';
+
+export interface SiteEvent {
+  id: string;
+  kind: SiteEventKind;
+  /** page_view: the path read. assistant: the topic answered, or "unanswered". */
+  label: string;
+  createdAt: string;
+}
+
 /**
  * A blog post, authored in the admin console.
  *

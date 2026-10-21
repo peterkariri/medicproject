@@ -83,6 +83,9 @@ export const TABLES = {
   invites: 'invites',
   applications: 'applications',
   posts: 'posts',
+  inquiries: 'inquiries',
+  siteEvents: 'site_events',
+  siteEventDaily: 'site_event_daily',
 } as const;
 
 export type TableName = (typeof TABLES)[keyof typeof TABLES];

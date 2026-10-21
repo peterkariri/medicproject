@@ -54,6 +54,26 @@ export function siteUrl(): string {
   return (explicit || 'https://globalhealthworld.netlify.app').replace(/\/$/, '');
 }
 
+/**
+ * The public pages: where the site assistant appears, what it may link to,
+ * and the only paths the anonymous page counter accepts.
+ */
+export const PUBLIC_PAGES = [
+  '/about',
+  '/programs',
+  '/team',
+  '/women-mentoring-women',
+  '/partnerships',
+  '/blog',
+  '/faq',
+  '/contact',
+  '/privacy',
+  '/terms',
+] as const;
+
+export const isPublicPath = (path: string) =>
+  path === '/' || PUBLIC_PAGES.some((p) => path === p || path.startsWith(`${p}/`));
+
 /** "2026-09-30" → "30 September 2026", for dates read from COHORT. */
 export const longDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {

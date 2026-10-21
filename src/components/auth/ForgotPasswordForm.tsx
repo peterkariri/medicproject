@@ -164,7 +164,7 @@ export function ForgotPasswordForm() {
         autoComplete="email"
         value={email}
         onChange={(event) => setEmail(event.target.value)}
-        placeholder="you@hospital.org"
+        placeholder="you@example.org"
       />
 
       <Button type="submit" size="lg" fullWidth loading={busy} disabled={busy}>

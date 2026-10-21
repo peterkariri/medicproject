@@ -1,12 +1,20 @@
 import { badRequest, ok, readJson } from '@/lib/api';
 import { LIMITS, rateLimit } from '@/lib/auth/rate-limit';
 import { contactEmail, sendMail } from '@/lib/auth/mailer';
+import { markEmailed, saveInquiry } from '@/lib/inquiries';
 import { validateEmail, sanitizeString } from '@/lib/validation';
-import { contactInbox } from '@/lib/site';
+import { SITE, contactInbox } from '@/lib/site';
 
-
-
-/** POST /api/contact — the public contact form, relayed to the team inbox. */
+/**
+ * POST /api/contact — the public contact form.
+ *
+ * The message is saved first, for the admin console's inbox, and only then
+ * emailed to the team as a notification. It used to be emailed and nothing
+ * else, so whenever sending failed the visitor was told to try again and
+ * the message was lost. Now it reaches the team if either step works; the
+ * visitor sees an error only when both fail, and is given the address to
+ * write to instead.
+ */
 export const POST = async (request: Request) => {
   const limited = rateLimit(request, LIMITS.contact, 'contact');
   if (limited) return limited;
@@ -23,17 +31,19 @@ export const POST = async (request: Request) => {
 
   const name = sanitizeString(body.name, 200);
   const message = sanitizeString(body.message, 4000);
+  const email = body.email.trim().toLowerCase();
   if (!name || !message) return badRequest('Name and message cannot be empty.');
 
-  const result = await sendMail(
-    contactEmail({ to: contactInbox(), name, fromEmail: body.email.trim().toLowerCase(), message }),
-  );
+  const { saved, inquiry } = await saveInquiry({ name, email, message });
 
-  // A log-only "delivery" (no SMTP configured) is still a success from the
-  // visitor's point of view — the message is durably recorded server-side,
-  // same as everywhere else in the app that degrades to a log in dev.
-  if (!result.delivered && result.transport !== 'log') {
-    return badRequest('Could not send your message right now. Please try again shortly.');
+  const mail = await sendMail(contactEmail({ to: contactInbox(), name, fromEmail: email, message }));
+  if (mail.delivered && saved) await markEmailed(inquiry.id).catch(() => {});
+
+  // A log-only "delivery" (no mail transport, in development) counts as
+  // delivered: the message is in the server log.
+  const reachedTheTeam = saved || mail.delivered || mail.transport === 'log';
+  if (!reachedTheTeam) {
+    return badRequest(`Your message couldn't be sent just now. Please email us directly at ${SITE.contactEmail}.`);
   }
 
   return ok({ sent: true });

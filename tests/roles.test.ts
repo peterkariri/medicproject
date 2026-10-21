@@ -25,7 +25,9 @@ vi.mock('next/headers', () => ({
 import * as account from '@/app/api/account/route';
 import * as adminApplications from '@/app/api/admin/applications/route';
 import * as adminCreatePerson from '@/app/api/admin/create-person/route';
+import * as adminInquiries from '@/app/api/admin/inquiries/route';
 import * as adminPosts from '@/app/api/admin/posts/route';
+import * as contact from '@/app/api/contact/route';
 import * as analytics from '@/app/api/analytics/route';
 import * as exportRoute from '@/app/api/export/route';
 import * as goal from '@/app/api/goals/[id]/route';
@@ -289,6 +291,31 @@ describe('a pairing’s workspace and messages', () => {
     signOut();
     await signInAs('mentor', mentorId);
     expect((await goal.PATCH(req('PATCH', `/api/goals/${g.id}`, { status: 'approved' }), ctx(g.id))).status).toBeLessThan(400);
+  });
+});
+
+describe('the contact form reaches the admin', () => {
+  it('a visitor’s message is kept and appears in the admin inbox, even with no email set up', async () => {
+    const sent = await contact.POST(
+      req('POST', '/api/contact', { name: 'Ama Mensah', email: 'Ama@Example.org', message: 'Hello, how can I partner?' }),
+    );
+    expect(sent.status).toBe(200);
+
+    await signInAs('admin');
+    const { data } = await json(await adminInquiries.GET());
+    expect(data.ready).toBe(true);
+    const msg = data.rows.find((r: { name: string }) => r.name === 'Ama Mensah');
+    expect(msg).toMatchObject({ email: 'ama@example.org', message: 'Hello, how can I partner?', status: 'new' });
+
+    const replied = await adminInquiries.PATCH(req('PATCH', '/api/admin/inquiries', { id: msg.id, status: 'replied' }));
+    expect(replied.status).toBe(200);
+    expect((await json(replied)).data.status).toBe('replied');
+  });
+
+  it.each(['mentee', 'mentor', 'coordinator', 'institution'] as Role[])('%s cannot read the inbox', async (role) => {
+    await signInAs(role);
+    expect((await adminInquiries.GET()).status).toBe(403);
+    expect((await adminInquiries.PATCH(req('PATCH', '/api/admin/inquiries', { id: 'x', status: 'archived' }))).status).toBe(403);
   });
 });
 

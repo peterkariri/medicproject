@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Montserrat, Open_Sans } from 'next/font/google';
 import { ICON_NAMES } from '@/components/ui/Icon';
 import { ThemeProvider } from '@/components/layout/ThemeProvider';
+import { PageViewBeacon } from '@/components/marketing/PageViewBeacon';
 import { SiteAssistant } from '@/components/marketing/SiteAssistant';
 import { ToastProvider } from '@/components/ui/Toast';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -92,6 +93,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {/* Here rather than in each page's header so the conversation
                 survives navigation; it renders only on public pages. */}
             <SiteAssistant />
+            <PageViewBeacon />
           </ToastProvider>
         </ThemeProvider>
       </body>

@@ -125,7 +125,7 @@ export function LoginForm({ next, demoEmail }: { next?: string; demoEmail?: stri
         required
         value={email}
         onChange={(event) => setEmail(event.target.value)}
-        placeholder="you@hospital.org"
+        placeholder="you@example.org"
       />
 
       <div>

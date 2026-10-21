@@ -86,6 +86,40 @@ const store: AuthStore = globalAuth.__ghmpAuth ?? (globalAuth.__ghmpAuth = creat
 
 const normalise = (email: string) => email.trim().toLowerCase();
 
+/**
+ * Local role testing — never in production, never against a database.
+ *
+ * With DEV_ROLE_ACCOUNTS=1 on a development server with no Supabase, the
+ * in-memory store gets one account per role (`<role>@dev.ghmp.local`), each
+ * signing in as that role's seeded identity, on the first sign-in attempt.
+ * Unlike the demo accounts this replaced, nothing is hardcoded: the shared
+ * password is generated when the server starts and printed to that server's
+ * own log, so it never reaches a browser bundle or the repository.
+ */
+let devAccounts: Promise<void> | null = null;
+function ensureDevAccounts(): Promise<void> {
+  if (process.env.DEV_ROLE_ACCOUNTS !== '1' || process.env.NODE_ENV === 'production' || supabase) {
+    return Promise.resolve();
+  }
+  devAccounts ??= (async () => {
+    const password = randomId('dev').slice(4);
+    for (const role of ROLES) {
+      const person = getIdentityFor(role);
+      if (store.users.some((u) => u.email === `${role}@dev.ghmp.local`)) continue;
+      await createUser({
+        email: `${role}@dev.ghmp.local`,
+        name: person.name,
+        role,
+        personId: person.id,
+        password,
+        preVerified: true,
+      });
+    }
+    console.info(`[dev] role accounts: <role>@dev.ghmp.local for ${ROLES.join(', ')}; password ${password}`);
+  })();
+  return devAccounts;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Users                                                                       */
 /* -------------------------------------------------------------------------- */
@@ -107,6 +141,7 @@ export async function getUser(id: string): Promise<User | null> {
 }
 
 export async function getUserByEmail(email: string): Promise<User | null> {
+  await ensureDevAccounts();
   const key = normalise(email);
   if (supabase) {
     const { data, error } = await supabase
@@ -476,6 +511,7 @@ export async function getSessionsForUser(userId: string): Promise<SessionRecord[
 
 /** Test-only. */
 export function __resetAuthStore() {
+  devAccounts = null;
   globalAuth.__ghmpAuth = createAuthStore();
   Object.assign(store, globalAuth.__ghmpAuth);
 }

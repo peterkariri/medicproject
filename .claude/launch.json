@@ -4,14 +4,40 @@
     {
       "name": "ghmp-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 3000,
       "autoPort": true
     },
     {
       "name": "ghmp-start",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "start"],
+      "runtimeArgs": [
+        "run",
+        "start"
+      ],
+      "port": 3000,
+      "autoPort": true
+    },
+    {
+      "name": "ghmp-dev-roles",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "SUPABASE_URL=",
+        "SUPABASE_SECRET_KEY=",
+        "SUPABASE_SERVICE_ROLE_KEY=",
+        "GMAIL_USER=",
+        "GMAIL_APP_PASSWORD=",
+        "SMTP_HOST=",
+        "SMTP_USER=",
+        "SMTP_PASSWORD=",
+        "DEV_ROLE_ACCOUNTS=1",
+        "npm",
+        "run",
+        "dev"
+      ],
       "port": 3000,
       "autoPort": true
     }

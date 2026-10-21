@@ -403,6 +403,16 @@ export async function localAnswer(turns: Turn[], today = new Date()): Promise<Lo
   };
 }
 
+/**
+ * What a message was about, for the console's analytics — the topic id, or
+ * null when nothing on the site matched. Only the topic is ever recorded,
+ * never the question: visitors type all sorts into a box like this.
+ */
+export function topicFor(turns: Turn[]): string | null {
+  const best = rank(normalise(turns.at(-1)?.content ?? ''))[0];
+  return best && best.score >= THRESHOLD ? best.topic.id : null;
+}
+
 /** Follow-up questions for a message, for the model path's answers too. */
 export function suggestionsFor(turns: Turn[]): string[] {
   const text = normalise(turns.at(-1)?.content ?? '');

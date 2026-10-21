@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BrandMark } from './BrandMark';
-import { SITE } from '@/lib/site';
+import { PUBLIC_PAGES, SITE, isPublicPath } from '@/lib/site';
 
 /**
  * `failed` turns are shown but never sent back as conversation history;
@@ -25,15 +25,8 @@ const STARTERS = [
   'How are mentors and mentees matched?',
 ];
 
-/** The public pages: the assistant appears on these and links to them. */
-const PUBLIC = [
-  '/about', '/programs', '/team', '/women-mentoring-women', '/partnerships',
-  '/blog', '/faq', '/contact', '/privacy', '/terms',
-];
-const LINKABLE = new Set([...PUBLIC, '/', '/login']);
-
-const isPublic = (path: string) =>
-  path === '/' || PUBLIC.some((p) => path === p || path.startsWith(`${p}/`));
+/** The public pages (lib/site.ts) are where it appears, and what it may link to. */
+const LINKABLE = new Set<string>([...PUBLIC_PAGES, '/', '/login']);
 
 /** Compares links loosely: protocol, "www." and a trailing slash don't count. */
 const bare = (url: string) =>
@@ -126,7 +119,7 @@ export function SiteAssistant() {
     return () => window.removeEventListener(ASK_EVENT, onAsk);
   }, []);
 
-  if (!isPublic(pathname)) return null;
+  if (!isPublicPath(pathname)) return null;
 
   // On a phone the panel covers the page, so following a link closes it.
   const onFollow = () => {

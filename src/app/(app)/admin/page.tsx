@@ -3,39 +3,85 @@ import { requireRole } from '@/lib/auth/session';
 import { AddPersonForm } from '@/components/admin/AddPersonForm';
 import { ApplicantImportActions } from '@/components/admin/ApplicantImportActions';
 import { ApplicationQueue } from '@/components/admin/ApplicationQueue';
+import { InquiryInbox } from '@/components/admin/InquiryInbox';
 import { InsightCard } from '@/components/dashboard/InsightCard';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { AreaChart, Sparkline } from '@/components/ui/Charts';
 import { Chip } from '@/components/ui/Chip';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatTile } from '@/components/ui/StatTile';
-import { analytics, getInsights, getInstitutions, programmeSnapshot, ALL_PROGRAMMES } from '@/lib/db';
+import { analytics, getInsights, programmeSnapshot, ALL_PROGRAMMES } from '@/lib/db';
 import { listApplications } from '@/lib/applications';
 import { compactNumber } from '@/lib/format';
+import { listInquiries } from '@/lib/inquiries';
+import { dailyCounts, summarise } from '@/lib/site-events';
+import { FAQS } from '@/content/faq';
 
-export const metadata: Metadata = { title: 'System Health' };
+export const metadata: Metadata = { title: 'Admin' };
+
+/** Readable names for what visitors ask the site assistant about. */
+const TOPIC_LABELS: Record<string, string> = {
+  apply: 'Applying and dates',
+  mentor: 'Becoming a mentor',
+  syp: 'Being an SYP',
+  time: 'Time commitment',
+  dates: 'The cohort calendar',
+  match: 'How matching works',
+  team: 'The team',
+  partners: 'Partners',
+  contact: 'Contacting the team',
+  socials: 'Social media',
+  wmw: 'Women Mentoring Women',
+  about: 'About GHMe',
+  cost: 'Fees',
+  account: 'Signing in',
+  blog: 'The blog',
+};
+const topicLabel = (t: string) =>
+  TOPIC_LABELS[t] ?? (t.startsWith('faq:') ? (FAQS.find((f) => `faq:${f.q}` === t)?.q ?? t.slice(4)) : t);
+
+const PAGE_LABELS: Record<string, string> = {
+  '/': 'Home',
+  '/about': 'About',
+  '/programs': 'Programmes',
+  '/team': 'Team',
+  '/women-mentoring-women': 'Women Mentoring Women',
+  '/partnerships': 'Partnerships',
+  '/blog': 'Blog',
+  '/faq': 'FAQ',
+  '/contact': 'Contact',
+  '/privacy': 'Privacy',
+  '/terms': 'Terms',
+};
+const pageLabel = (p: string) => PAGE_LABELS[p] ?? (p.startsWith('/blog/') ? `Blog: ${p.slice(6)}` : p);
+
+const shortDay = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 export default async function AdminPage() {
   await requireRole(['admin']);
 
   const stats = analytics.platformStats;
   const snapshot = programmeSnapshot(ALL_PROGRAMMES);
-  const institutions = getInstitutions();
   const insight = getInsights('admin')[0];
-  const applications = (await listApplications('pending')).map(
+  const [pending, inbox, events] = await Promise.all([listApplications('pending'), listInquiries(100), dailyCounts(30)]);
+  const applications = pending.map(
     ({ programmeId: _p, status: _s, reviewedAt: _ra, reviewedBy: _rb, reviewNote: _rn, createdUserId: _cu, ...row }) => row,
   );
+  const site = summarise(events.rows, 30);
+  const newMessages = inbox.rows.filter((i) => i.status === 'new').length;
+  const monthAgo = Date.now() - 30 * 86_400_000;
+  const messages30 = inbox.rows.filter((i) => Date.parse(i.createdAt) >= monthAgo).length;
+  const answered = site.questions ? Math.round(((site.questions - site.unanswered) / site.questions) * 100) : null;
 
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        title="System Health & Management"
-        description="Platform-wide usage, institutional coverage and mentorship integrity."
+        title="Admin"
+        description="Applications, messages from the website, site analytics and the health of every pairing."
         eyebrow={
           <Chip tone={snapshot.atRisk === 0 ? 'success' : 'error'} icon="monitor_heart">
-            {snapshot.atRisk === 0
-              ? 'No pairings below threshold'
-              : `${snapshot.atRisk} pairings need intervention`}
+            {snapshot.atRisk === 0 ? 'No pairings below threshold' : `${snapshot.atRisk} pairings need intervention`}
           </Chip>
         }
         actions={
@@ -48,17 +94,24 @@ export default async function AdminPage() {
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
-          label="Total platform users"
+          label="People on the platform"
           value={stats.totalUsers.toLocaleString()}
           icon="group"
-          caption={`${stats.mentors.toLocaleString()} mentors · ${stats.mentees.toLocaleString()} mentees · ${stats.staff.toLocaleString()} staff`}
+          caption={`${stats.mentors.toLocaleString()} mentors · ${stats.mentees.toLocaleString()} SYPs · ${stats.staff.toLocaleString()} staff`}
         />
         <StatTile
-          label="Active institutions"
-          value={stats.activeInstitutions}
-          icon="local_hospital"
-          tone="info"
-          caption={`${stats.hospitals} hospitals · ${stats.medSchools} medical schools`}
+          label="Applications waiting"
+          value={applications.length}
+          icon="assignment_late"
+          tone={applications.length ? 'info' : undefined}
+          caption="Waiting on an approve-or-decline"
+        />
+        <StatTile
+          label="New website messages"
+          value={inbox.ready ? newMessages : '—'}
+          icon="inbox"
+          tone={newMessages ? 'info' : undefined}
+          caption={inbox.ready ? `${messages30} in the last 30 days` : 'Run the inbox migration'}
         />
         <StatTile
           label="Monthly active users"
@@ -69,17 +122,8 @@ export default async function AdminPage() {
             ? {}
             : { trend: { text: `${stats.mauGrowth >= 0 ? '+' : ''}${stats.mauGrowth}%` } })}
         >
-          <Sparkline
-            data={analytics.mauSeries.map((p) => p.value)}
-            ariaLabel="Monthly active users trend"
-          />
+          <Sparkline data={analytics.mauSeries.map((p) => p.value)} ariaLabel="Monthly active users trend" />
         </StatTile>
-        <StatTile
-          label="Sessions held"
-          value={stats.sessionsHeld.toLocaleString()}
-          icon="video_chat"
-          caption={`${stats.messagesExchanged.toLocaleString()} messages exchanged`}
-        />
       </div>
 
       <Card>
@@ -97,6 +141,108 @@ export default async function AdminPage() {
           <ApplicationQueue rows={applications} />
         </div>
       </Card>
+
+      <Card>
+        <CardHeader
+          size="sm"
+          icon="inbox"
+          title="Messages from the website"
+          subtitle={
+            inbox.ready
+              ? newMessages === 1
+                ? '1 new message from the contact form'
+                : `${newMessages} new messages from the contact form`
+              : 'The contact form’s inbox'
+          }
+        />
+        <div className="mt-4">
+          <InquiryInbox initial={inbox.rows} ready={inbox.ready} />
+        </div>
+      </Card>
+
+      {/* Website analytics: anonymous counts, no visitor identifiers (see lib/site-events.ts). */}
+      <section className="flex flex-col gap-6">
+        <div>
+          <h2 className="font-display text-[22px] font-bold text-primary">Website, last 30 days</h2>
+          <p className="mt-1 text-label-md text-on-surface-variant">
+            Counted without cookies or any record of who visited; browsers that ask not to be tracked aren’t counted.
+          </p>
+        </div>
+
+        {!events.ready ? (
+          <Card>
+            <p className="text-label-md text-on-surface-variant">
+              Analytics start counting once the database has its events table — run{' '}
+              <span className="font-mono text-on-surface">20261021120000_add_inquiries_and_site_events.sql</span> in
+              the Supabase SQL editor.
+            </p>
+          </Card>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+              <StatTile label="Page views" value={site.pageViews.toLocaleString()} icon="visibility" caption="Public pages read" />
+              <StatTile
+                label="Questions to the assistant"
+                value={site.questions.toLocaleString()}
+                icon="forum"
+                caption={answered === null ? 'None yet' : `${answered}% answered from the site`}
+              />
+              <StatTile
+                label="Contact messages"
+                value={inbox.ready ? messages30 : '—'}
+                icon="mail"
+                caption="Sent through the contact form"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              <Card className="lg:col-span-2">
+                <CardHeader title="Page views per day" icon="insights" subtitle="Every public page, all visitors" />
+                <AreaChart
+                  data={site.viewsByDay.map((d) => ({ label: shortDay(d.date), value: d.value }))}
+                  ariaLabel="Page views per day"
+                  valueFormatter={(v) => v.toLocaleString()}
+                  height={220}
+                />
+              </Card>
+              <Card>
+                <CardHeader size="sm" icon="visibility" title="Most-read pages" />
+                {site.topPages.length === 0 ? (
+                  <p className="text-label-md text-on-surface-variant">No page views counted yet.</p>
+                ) : (
+                  <ul className="flex flex-col gap-3">
+                    {site.topPages.map((p) => (
+                      <Row key={p.path} label={pageLabel(p.path)} value={p.views.toLocaleString()} />
+                    ))}
+                  </ul>
+                )}
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader
+                size="sm"
+                icon="forum"
+                title="What visitors ask the assistant"
+                subtitle={
+                  site.unanswered
+                    ? `${site.unanswered} ${site.unanswered === 1 ? 'question' : 'questions'} the site couldn’t answer — worth an FAQ entry`
+                    : 'Topics only; the questions themselves are never stored'
+                }
+              />
+              {site.topTopics.length === 0 ? (
+                <p className="text-label-md text-on-surface-variant">No questions yet.</p>
+              ) : (
+                <ul className="flex flex-col gap-3">
+                  {site.topTopics.map((t) => (
+                    <Row key={t.topic} label={topicLabel(t.topic)} value={t.count.toLocaleString()} />
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </>
+        )}
+      </section>
 
       {insight && <InsightCard insight={insight} />}
 
@@ -123,45 +269,10 @@ export default async function AdminPage() {
             <Row label="At risk" value={snapshot.atRisk} tone="text-error" />
             <Row label="Average health" value={`${snapshot.averageHealth}%`} />
             <Row label="Mentors on platform" value={snapshot.mentors} />
-            <Row label="Mentees on platform" value={snapshot.mentees} />
+            <Row label="SYPs on platform" value={snapshot.mentees} />
           </ul>
         </Card>
       </div>
-
-      <Card>
-        <CardHeader size="sm" icon="local_hospital" title="Institutions" />
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] border-collapse text-left">
-            <thead>
-              <tr className="border-b border-outline-variant/30 text-label-sm text-on-surface-variant">
-                <th className="py-3 pr-4 font-semibold">Institution</th>
-                <th className="py-3 pr-4 font-semibold">Type</th>
-                <th className="py-3 pr-4 font-semibold">Mentors</th>
-                <th className="py-3 pr-4 font-semibold">Mentees</th>
-                <th className="py-3 pr-4 font-semibold">Completion</th>
-                <th className="py-3 font-semibold">Match rate</th>
-              </tr>
-            </thead>
-            <tbody>
-              {institutions.map((institution) => (
-                <tr
-                  key={institution.id}
-                  className="border-b border-outline-variant/20 text-label-md text-on-surface"
-                >
-                  <td className="py-3 pr-4 font-semibold text-primary">{institution.name}</td>
-                  <td className="py-3 pr-4 font-normal text-on-surface-variant">
-                    {institution.type === 'hospital' ? 'Hospital' : 'Medical school'}
-                  </td>
-                  <td className="py-3 pr-4">{institution.metrics.activeMentors}</td>
-                  <td className="py-3 pr-4">{institution.metrics.activeMentees}</td>
-                  <td className="py-3 pr-4">{institution.metrics.programCompletion}%</td>
-                  <td className="py-3">{institution.metrics.residencyMatchRate}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
     </div>
   );
 }

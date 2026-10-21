@@ -83,7 +83,7 @@ export default async function MatchingPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Matching Engine"
-        description="Optimise mentor–mentee pairings against clinical specialty, capacity and language."
+        description="Pair mentors and SYPs on focus area, shared interests, capacity and a working language — across borders."
       />
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">

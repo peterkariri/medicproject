@@ -545,6 +545,33 @@ create table posts (
 create unique index posts_slug_idx on posts (lower(slug));
 create index posts_published_idx on posts (status, "publishedAt" desc);
 
+-- Contact-form messages and anonymous site analytics (migration 20261021120000).
+create table inquiries (
+  id          text primary key,
+  name        text not null,
+  email       text not null,
+  message     text not null,
+  status      text not null default 'new' check (status in ('new', 'replied', 'archived')),
+  emailed     boolean not null default false,
+  "createdAt" timestamptz not null default now()
+);
+create index inquiries_created_idx on inquiries ("createdAt" desc);
+
+create table site_events (
+  id          text primary key,
+  kind        text not null check (kind in ('page_view', 'assistant')),
+  label       text not null,
+  "createdAt" timestamptz not null default now()
+);
+create index site_events_kind_created_idx on site_events (kind, "createdAt" desc);
+
+create view site_event_daily with (security_invoker = true) as
+  select kind, label, ("createdAt" at time zone 'utc')::date as day, count(*)::int as count
+  from site_events
+  where "createdAt" > now() - interval '90 days'
+  group by kind, label, ("createdAt" at time zone 'utc')::date;
+revoke all on site_event_daily from anon, authenticated;
+
 alter table institutions        enable row level security;
 alter table people              enable row level security;
 alter table mentorships         enable row level security;
@@ -577,5 +604,7 @@ alter table matching_policies   enable row level security;
 alter table copilot_interactions enable row level security;
 alter table applications        enable row level security;
 alter table posts               enable row level security;
+alter table inquiries           enable row level security;
+alter table site_events         enable row level security;
 
 commit;

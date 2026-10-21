@@ -37,10 +37,13 @@ export function Sidebar({
     <aside className="glass-panel fixed left-0 top-0 z-40 hidden h-screen w-[280px] flex-col gap-base border-y-0 border-l-0 border-r p-gutter shadow-md md:flex">
       <div className="mb-8 mt-2 flex items-center gap-3 px-2">
         <BrandMark />
-        <div className="min-w-0">
-          <p className="truncate text-headline-md font-bold leading-tight text-primary">Global Health</p>
-          <p className="text-label-sm text-on-surface-variant">Mentorships</p>
-        </div>
+        {/* The full name, at a size that fits the sidebar: at headline size
+            "Global Health" alone overflowed and was cut to "Global Heal…". */}
+        <p className="min-w-0 font-display text-[17px] font-bold leading-[1.15] text-primary">
+          Global Health
+          <br />
+          Mentorships
+        </p>
       </div>
 
       <nav aria-label="Primary" className="flex flex-1 flex-col gap-2">

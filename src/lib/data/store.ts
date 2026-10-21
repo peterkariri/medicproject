@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from '../supabase';
 import * as seed from '../seed';
 import { wmwInstitution, wmwMentorships, wmwPeople, wmwProgramme, wmwWorkspaces } from './wmw-seed';
 import type {
+  Application,
   ArchiveEntry,
   CallSession,
   Campaign,
@@ -11,8 +12,10 @@ import type {
   Conference,
   Goal,
   Grant,
+  Inquiry,
   Insight,
   Institution,
+  Invite,
   Meeting,
   Mentorship,
   Message,
@@ -21,12 +24,11 @@ import type {
   NetworkEvent,
   Notification,
   Person,
-  Programme,
-  Invite,
-  Application,
   Post,
+  Programme,
   Publication,
   ResearchProject,
+  SiteEvent,
   SupportArticle,
   SupportTicket,
   Workspace,
@@ -63,6 +65,8 @@ export interface Store {
   invites: Invite[];
   applications: Application[];
   posts: Post[];
+  inquiries: Inquiry[];
+  siteEvents: SiteEvent[];
   people: Person[];
   mentorships: Mentorship[];
   meetings: Meeting[];
@@ -95,6 +99,8 @@ export function createStore(): Store {
     invites: [],
     applications: [],
     posts: [],
+    inquiries: [],
+    siteEvents: [],
     people: [...seed.people, ...seed.generatedPeople, ...wmwPeople],
     mentorships: [...seed.mentorships, ...seed.generatedMentorships, ...wmwMentorships],
     meetings: [...seed.meetings],
@@ -154,6 +160,8 @@ function emptyStore(): Store {
     invites: [],
     applications: [],
     posts: [],
+    inquiries: [],
+    siteEvents: [],
     people: [],
     mentorships: [],
     meetings: [],
