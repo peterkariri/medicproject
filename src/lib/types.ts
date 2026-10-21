@@ -4,17 +4,21 @@ export type Role = 'mentee' | 'mentor' | 'coordinator' | 'institution' | 'admin'
 
 export const ROLES: Role[] = ['mentee', 'mentor', 'coordinator', 'institution', 'admin'];
 
-export type Specialty =
-  | 'Internal Medicine'
-  | 'Cardiology'
-  | 'Neurology'
-  | 'Oncology'
-  | 'Surgery'
-  | 'Pediatric Surgery'
-  | 'Pediatrics'
-  | 'Emergency Medicine'
-  | 'Psychiatry'
-  | 'Global Health';
+/** Every specialty, as a value — what profile edits are validated against. */
+export const SPECIALTIES = [
+  'Internal Medicine',
+  'Cardiology',
+  'Neurology',
+  'Oncology',
+  'Surgery',
+  'Pediatric Surgery',
+  'Pediatrics',
+  'Emergency Medicine',
+  'Psychiatry',
+  'Global Health',
+] as const;
+
+export type Specialty = (typeof SPECIALTIES)[number];
 
 /**
  * A mentorship programme — the tenant boundary of the platform.

@@ -12,6 +12,7 @@ import { getSessionsForUser } from '@/lib/auth/store';
 import { getInstitution } from '@/lib/db';
 import { requireAuth } from '@/lib/auth/session';
 import { ROLE_LABELS } from '@/lib/roles';
+import { ProfileForm } from '@/components/settings/ProfileForm';
 
 export const metadata: Metadata = { title: 'Account settings' };
 
@@ -82,6 +83,29 @@ export default async function SettingsPage() {
             >
               View public profile
             </LinkButton>
+          </Card>
+
+          <Card>
+            <CardHeader size="sm" icon="edit" title="Edit your profile" />
+            {auth.impersonating ? (
+              <p className="text-label-md text-on-surface-variant">
+                You&apos;re previewing another console. Leave the preview to edit your own profile.
+              </p>
+            ) : (
+              <ProfileForm
+                isMentor={account.role === 'mentor'}
+                initial={{
+                  title: user.title,
+                  specialty: user.specialty,
+                  stage: user.stage,
+                  location: user.location,
+                  timezoneOffset: user.timezoneOffset ?? null,
+                  languages: user.languages,
+                  interests: user.interests,
+                  capacity: user.capacity,
+                }}
+              />
+            )}
           </Card>
 
           <Card tone="glass">

@@ -76,6 +76,8 @@ export const LIMITS = {
    * string of follow-ups never notices.
    */
   assistant: { limit: 20, windowMs: 10 * 60_000 },
+  /** Self-service profile edits — generous for a person, useless for a script. */
+  profile: { limit: 30, windowMs: 10 * 60_000 },
   /** Client-side crash reports — public and unauthenticated, so capped against being turned into a webhook flood. */
   clientError: { limit: 10, windowMs: 15 * 60_000 },
 } satisfies Record<string, Limit>;

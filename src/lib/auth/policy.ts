@@ -20,6 +20,7 @@ export type Permission =
   | 'goals.submit'
   | 'workspace.participate'
   | 'research.manage'
+  | 'roster.import'
   | 'impersonate';
 
 const PERMISSIONS: Record<Role, Permission[]> = {
@@ -35,6 +36,7 @@ const PERMISSIONS: Record<Role, Permission[]> = {
     'programme.intervene',
     'matching.view',
     'matching.approve',
+    'roster.import',
     'workspace.participate',
   ],
   // Institutions oversee outcomes, not the matching mechanics.
@@ -50,6 +52,7 @@ const PERMISSIONS: Record<Role, Permission[]> = {
     'research.manage',
     'roadmap.edit',
     'goals.decide',
+    'roster.import',
     'impersonate',
   ],
 };

@@ -202,7 +202,11 @@ describe('registration profiles', () => {
       email: 'n@example.org',
     });
 
-    expect(person.stage).toBe('PGY-1');
+    // Neutral defaults, not a hospital residency's: an SYP is not a "PGY-1
+    // clinician", and an unknown institution is none, not the first one.
+    expect(person.stage).toBe('—');
+    expect(person.title).toBe('Student or young professional');
+    expect(person.institutionId).toBe('');
     expect(person.capacity).toBeUndefined();
   });
 });

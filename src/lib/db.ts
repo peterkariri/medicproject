@@ -11,6 +11,7 @@ import {
   persistUpdate,
   persistUpdateMany,
 } from './data/persist';
+import type { ProfilePatch } from './profile';
 import { TABLES } from './supabase';
 import type {
   ActionItem,
@@ -92,6 +93,14 @@ export function requirePerson(id: string): Person {
 }
 
 /** Creates the domain profile that backs a newly registered account. */
+const DEFAULT_TITLE: Record<Role, string> = {
+  mentor: 'Mentor',
+  mentee: 'Student or young professional',
+  coordinator: 'Programme coordinator',
+  institution: 'Partner institution',
+  admin: 'Administrator',
+};
+
 export async function createPerson(input: {
   name: string;
   role: Role;
@@ -117,10 +126,17 @@ export async function createPerson(input: {
     name: input.name,
     role: input.role,
     programmeId: input.programmeId,
-    title: input.title?.trim() || (input.role === 'mentor' ? 'Attending Physician' : 'Clinician'),
-    specialty: input.specialty ?? 'Internal Medicine',
-    stage: input.stage?.trim() || (input.role === 'mentee' ? 'PGY-1' : '—'),
-    institutionId: input.institutionId ?? store.institutions[0]!.id,
+    // Neutral defaults for a field the application form didn't ask. These
+    // were "Attending Physician", "Clinician", "Internal Medicine" and
+    // "PGY-1" — a hospital residency's vocabulary, which labelled every
+    // imported public-health student a clinician in their first residency
+    // year. The person can correct theirs from Settings → Profile.
+    title: input.title?.trim() || DEFAULT_TITLE[input.role],
+    specialty: input.specialty ?? 'Global Health',
+    stage: input.stage?.trim() || '—',
+    // None rather than whichever institution happens to be first: that
+    // filed real people under a seeded hospital they have nothing to do with.
+    institutionId: input.institutionId ?? '',
     location: input.location?.trim() || 'Remote',
     languages: input.languages?.length ? input.languages : ['English'],
     interests: input.interests ?? [],
@@ -163,6 +179,19 @@ export function getIdentityFor(role: Role): Person {
     getPeopleByRole(ALL_PROGRAMMES, role)[0] ??
     requirePerson(seed.roleIdentity[role])
   );
+}
+
+/**
+ * A person editing their own profile, already validated by
+ * `parseProfilePatch` (lib/profile.ts). Written to the store and to Postgres
+ * together, so the change survives the request and the next one reads it.
+ */
+export async function updateProfile(id: string, patch: ProfilePatch): Promise<Person | null> {
+  const person = store.people.find((p) => p.id === id);
+  if (!person) return null;
+  await persistUpdate(TABLES.people, { id }, patch);
+  Object.assign(person, patch);
+  return person;
 }
 
 /**

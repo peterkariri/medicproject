@@ -254,21 +254,26 @@ export function processApplicantRows(
     const name =
       row['name'] || row['full name'] || row[`${role} name`] || row['applicant name'] || row['clinician'] || '';
     const email = row['email'] || row['email address'] || row['contact email'] || '';
+    // Defaults for a question the sheet didn't ask are neutral, not invented.
+    // They were a hospital's ("Attending Physician", "PGY-1", "Internal
+    // Medicine") and, worse, a real institution: every imported person was
+    // filed under Johns Hopkins. No institution is better than a false one.
     const specialtyRaw =
-      row['specialty'] || row['clinical specialty'] || row['department'] || row['area of interest'] || 'Internal Medicine';
+      row['specialty'] || row['clinical specialty'] || row['department'] || row['area of interest'] || 'Global Health';
     const title =
       row['title'] ||
       row['role/title'] ||
       row['position'] ||
-      (role === 'mentor' ? 'Attending Physician' : 'Medical Student');
-    const stage =
-      row['stage'] ||
-      row['level'] ||
-      row['year'] ||
-      row['training level'] ||
-      (role === 'mentor' ? 'Attending' : 'PGY-1');
-    const institutionId = row['institutionid'] || row['institution'] || row['institution id'] || 'inst-jhu';
-    const location = row['location'] || row['city/country'] || row['region'] || 'Global';
+      (role === 'mentor' ? 'Mentor' : 'Student or young professional');
+    const stage = row['stage'] || row['level'] || row['year'] || row['training level'] || '—';
+    const institutionId = row['institutionid'] || row['institution'] || row['institution id'] || '';
+    const location =
+      row['location'] ||
+      row['country'] ||
+      row['country of residence'] ||
+      row['city/country'] ||
+      row['region'] ||
+      'Not given';
     const capacityRaw = row['capacity'] || row['max mentees'] || '4';
     const interestsRaw =
       row['interests'] || row['research interests'] || row['focus areas'] || row['mentoring goals'] || '';

@@ -15,9 +15,15 @@ const isStatus = (v: unknown): v is PostStatus => v === 'draft' || v === 'publis
  * once instead of when the cache happens to expire.
  */
 function refreshPublicBlog() {
-  revalidatePath('/blog');
-  revalidatePath('/blog/[slug]', 'page');
-  revalidatePath('/sitemap.xml');
+  // Best effort: the post is already saved, and a failed refresh only means
+  // the cached pages catch up on their own five-minute timer.
+  try {
+    revalidatePath('/blog');
+    revalidatePath('/blog/[slug]', 'page');
+    revalidatePath('/sitemap.xml');
+  } catch (error) {
+    console.warn('[posts] could not refresh the cached blog:', error);
+  }
 }
 
 /** GET /api/admin/posts — every post, drafts included. */
