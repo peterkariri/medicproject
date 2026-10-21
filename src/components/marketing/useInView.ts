@@ -2,68 +2,112 @@
 
 import { useEffect, useState, type RefObject } from 'react';
 
+/** Where an element is relative to the viewport. */
+export type ViewPosition = 'in' | 'above' | 'below';
+
 /**
- * True from the first time the element scrolls into view, and for good.
- *
- * An entrance animation must never be the reason content stays invisible, so
- * three things can trigger it: the element already being on screen at mount,
- * an IntersectionObserver, and a passive scroll/resize listener as a backstop
- * for environments where observer callbacks don't fire (hidden or throttled
- * tabs). The two delayed checks cover deep links to an anchor, where the
- * browser scrolls after mount without necessarily emitting a scroll event.
- *
- * Reduced motion, or a viewport that can't be measured (hidden tab, print,
- * embedded frame), skips straight to shown.
+ * One scroll listener for every animated element on the page, as a backstop
+ * to the observers: in throttled or occluded tabs IntersectionObserver and
+ * requestAnimationFrame can both go quiet while timers still run, and an
+ * entrance must never be what keeps content invisible. Throttled with a
+ * timer (not a frame, for the same reason) to one pass per 80ms.
  */
-export function useInView(ref: RefObject<HTMLElement | null>): boolean {
-  const [shown, setShown] = useState(false);
+const measures = new Set<() => void>();
+let queued = false;
+const measureAll = () => {
+  queued = false;
+  measures.forEach((m) => m());
+};
+const onScroll = () => {
+  if (queued) return;
+  queued = true;
+  window.setTimeout(measureAll, 80);
+};
+function track(measure: () => void) {
+  if (measures.size === 0) {
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+  }
+  measures.add(measure);
+  return () => {
+    measures.delete(measure);
+    if (measures.size === 0) {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    }
+  };
+}
+
+/**
+ * Tracks whether an element is on screen, and if not, which side it left by —
+ * so an entrance can replay every time it comes back into view, from the
+ * direction it comes from: rising from below as you scroll down, settling
+ * from above as you scroll back up.
+ *
+ * Two observers give it hysteresis. An element counts as arrived once it is
+ * 8% of the viewport inside the bottom edge, but only as gone once it is
+ * entirely off screen — so it can't flicker while it sits on the boundary.
+ *
+ * It must never be the reason content stays invisible: besides the
+ * observers there is the shared scroll backstop above, a measurement on the
+ * next frame and after 300ms and 900ms (deep links to an anchor scroll after
+ * mount without a scroll event), and another whenever the tab becomes
+ * visible. Reduced motion, or a viewport that can't be measured, means 'in'
+ * from the start, and nothing ever hides.
+ */
+export function useInView(ref: RefObject<HTMLElement | null>): ViewPosition {
+  const [position, setPosition] = useState<ViewPosition>('below');
 
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.innerHeight === 0) {
-      setShown(true);
+      setPosition('in');
       return;
     }
 
-    let done = false;
-    const reveal = () => {
-      if (done) return;
-      done = true;
-      setShown(true);
-      observer?.disconnect();
-      window.removeEventListener('scroll', check);
-      window.removeEventListener('resize', check);
-    };
-
-    const check = () => {
+    const measure = () => {
       const { top, bottom } = node.getBoundingClientRect();
-      if (top < window.innerHeight - 60 && bottom > 0) reveal();
+      const vh = window.innerHeight;
+      setPosition((current) => {
+        if (top < vh * 0.92 && bottom > 0) return 'in';
+        if (bottom <= 0) return 'above';
+        if (top >= vh) return 'below';
+        return current; // in the band between "arrived" and "gone": hold
+      });
     };
 
-    const observer =
-      typeof IntersectionObserver === 'undefined'
-        ? null
-        : new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && reveal(), {
-            threshold: 0.15,
-            rootMargin: '0px 0px -60px 0px',
-          });
+    const untrack = track(measure);
+    const arrive = typeof IntersectionObserver === 'undefined'
+      ? null
+      : new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setPosition('in'), {
+          rootMargin: '0px 0px -8% 0px',
+        });
+    const leave = typeof IntersectionObserver === 'undefined'
+      ? null
+      : new IntersectionObserver((entries) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) setPosition(e.boundingClientRect.top < 0 ? 'above' : 'below');
+          }
+        });
+    arrive?.observe(node);
+    leave?.observe(node);
 
-    observer?.observe(node);
-    window.addEventListener('scroll', check, { passive: true });
-    window.addEventListener('resize', check, { passive: true });
-    const frame = requestAnimationFrame(check);
-    const timers = [window.setTimeout(check, 300), window.setTimeout(check, 900)];
+    const onVisible = () => document.visibilityState === 'visible' && measure();
+    document.addEventListener('visibilitychange', onVisible);
+    const frame = requestAnimationFrame(measure);
+    const timers = [window.setTimeout(measure, 300), window.setTimeout(measure, 900)];
 
     return () => {
       cancelAnimationFrame(frame);
       timers.forEach(window.clearTimeout);
-      observer?.disconnect();
-      window.removeEventListener('scroll', check);
-      window.removeEventListener('resize', check);
+      arrive?.disconnect();
+      leave?.disconnect();
+      document.removeEventListener('visibilitychange', onVisible);
+      untrack();
     };
   }, [ref]);
 
-  return shown;
+  return position;
 }

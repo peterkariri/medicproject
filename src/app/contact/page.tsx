@@ -1,17 +1,20 @@
 import type { Metadata } from 'next';
 import { ContactForm } from '@/components/marketing/ContactForm';
-import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { Icon } from '@/components/ui/Icon';
 import { PHOTOS } from '@/lib/photos';
 import { SITE } from '@/lib/site';
+import { PageHero } from '@/components/marketing/PageHero';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: 'Contact us',
-  description: 'Get in touch with the Global Health Mentorships team.',
-};
+  description:
+    'Contact the Global Health Mentorships team about applying as a mentor or SYP, partnering with the programme, or anything else.',
+  path: '/contact',
+});
 
 /** Static and CDN-cached; hourly so the header's cohort stage can't lag further. */
 export const revalidate = 3600;
@@ -28,20 +31,11 @@ export default async function ContactPage() {
     <div className="min-h-screen bg-surface">
       <SiteHeader />
 
-      <section className="relative overflow-hidden border-b border-outline-variant/30">
-        <PhotoBand photo={PHOTOS.authStudent} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
-        <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
-          <Reveal>
-            <h1 className="max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
-              Question, idea, or want to partner with us?
-            </h1>
-            <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
-              Whether you&rsquo;re a prospective mentor, an SYP with a question about applying, or an
-              organisation interested in partnering — write to us directly.
-            </p>
-          </Reveal>
-        </div>
-      </section>
+      <PageHero
+        title="Question, idea, or want to partner with us?"
+        intro={<>Whether you&rsquo;re a prospective mentor, an SYP with a question about applying, or an organisation interested in partnering — write to us directly.</>}
+        photo={PHOTOS.authStudent}
+      />
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="grid gap-12 lg:grid-cols-[1fr_1.3fr]">

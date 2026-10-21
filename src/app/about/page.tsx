@@ -2,22 +2,23 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { KineticText } from '@/components/marketing/KineticText';
-import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { PhotoReveal } from '@/components/marketing/PhotoReveal';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { LinkButton } from '@/components/ui/Button';
-import { Icon } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
 import { PHOTOS } from '@/lib/photos';
 import { VALUES, TIMELINE } from '@/content/about';
+import { PageHero } from '@/components/marketing/PageHero';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: 'About us',
   description:
-    'How Global Health Mentorships started, what it does, and the volunteer-run nonprofit behind the programme.',
-};
+    'How Global Health Mentorships began in 2015, what its five-month online programme involves, and the volunteer-run nonprofit in Copenhagen behind it.',
+  path: '/about',
+});
 
 /** Static and CDN-cached; hourly so the header's cohort stage can't lag further. */
 export const revalidate = 3600;
@@ -28,31 +29,20 @@ export default async function AboutPage() {
     <div className="min-h-screen bg-surface">
       <SiteHeader />
 
-      <section className="relative overflow-hidden border-b border-outline-variant/30">
-        <PhotoBand photo={PHOTOS.authClinic} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
-        <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
-          <Reveal>
-            <h1 className="max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
-              Mentoring made structured, not left to chance
-            </h1>
-            <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
-              Global Health Mentorships pairs students and young professionals with experienced
-              global health practitioners for a facilitated, five-month mentoring relationship —
-              built so that a good mentor is something you can apply for, not something you have
-              to already know the right people to find.
-            </p>
-          </Reveal>
-
-          <Reveal delay={100} className="mt-10 inline-flex">
-            <div className="flex items-center gap-4 rounded-2xl border border-outline-variant/30 bg-surface/90 px-6 py-4 shadow-ambient backdrop-blur">
-              <p className="font-display text-[36px] font-bold leading-none text-primary">11</p>
-              <p className="max-w-[9rem] text-label-sm text-on-surface-variant">
-                years coordinating global health mentorships, since 2015
-              </p>
-            </div>
-          </Reveal>
+      <PageHero
+        title="Mentoring made structured, not left to chance"
+        intro={<>Global Health Mentorships pairs students and young professionals with experienced global health practitioners for a facilitated, five-month mentoring relationship — built so that a good mentor is something you can apply for, not something you have to already know the right people to find.</>}
+        photo={PHOTOS.capabilityMatching}
+      >
+        <div className="mt-10 inline-flex">
+          <div className="flex items-center gap-4 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest px-6 py-4">
+          <p className="font-display text-[36px] font-bold leading-none text-primary">11</p>
+          <p className="max-w-[9rem] text-label-sm text-on-surface-variant">
+          years coordinating global health mentorships, since 2015
+          </p>
+          </div>
         </div>
-      </section>
+      </PageHero>
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="grid items-center gap-10 md:grid-cols-2">
@@ -92,15 +82,9 @@ export default async function AboutPage() {
         <div className="mt-14 grid gap-x-8 gap-y-10 sm:grid-cols-3">
           {VALUES.map((value, index) => (
             <Reveal key={value.title} delay={index * 90} className="h-full">
-              <div className="group lift flex h-full flex-col border-t-2 border-primary/20 pt-6 transition-colors hover:border-primary/60">
-                <span className="font-display text-[40px] font-bold leading-none text-primary/25 transition-colors duration-300 group-hover:text-primary/40">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <div className="mt-3 mb-4 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
-                  <Icon name={value.icon} size={18} />
-                </div>
-                <h3 className="font-display text-body-lg font-bold text-primary">{value.title}</h3>
-                <p className="mt-2 text-label-md leading-relaxed text-on-surface-variant">
+              <div className="flex h-full flex-col border-t-2 border-primary/25 pt-6">
+                <h3 className="font-display text-[20px] font-bold text-primary">{value.title}</h3>
+                <p className="mt-3 text-label-md leading-relaxed text-on-surface-variant">
                   {value.body}
                 </p>
               </div>
@@ -182,49 +166,30 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
-        <div className="grid gap-8 md:grid-cols-3">
-          <Reveal className="h-full">
-            <div className="h-full rounded-3xl bg-surface-container-lowest border border-outline-variant/30 p-8">
-              <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <Icon name="visibility" size={22} />
-              </div>
-              <h3 className="font-display text-[22px] font-bold text-primary">Our vision</h3>
-              <p className="mt-3 text-body-md leading-relaxed text-on-surface-variant">
-                To become the leading platform ensuring the global health workforce of today and
-                tomorrow has access to equitable mentorship and education — harnessing the power
-                of digital technology, research and partnerships.
+      {/* The mission leads, as the section's statement; vision and philosophy
+          follow as two ruled columns. Three identical icon cards made the
+          organisation's reason for existing look like a feature list. */}
+      <section className="mx-auto max-w-content px-gutter py-20 md:px-container-margin">
+        <Reveal>
+          <h2 className="text-label-lg font-bold text-secondary">Our mission</h2>
+          <p className="mt-4 max-w-4xl font-display text-[26px] font-semibold leading-[1.25] tracking-[-0.01em] text-primary md:text-[34px]">
+            To equip the global health workforce of today and tomorrow with the knowledge and skills they need to address the global health issues they face in their work, through mutually beneficial SYP–mentor relationships and collaborative partnerships.
+          </p>
+        </Reveal>
+        <div className="mt-14 grid gap-10 md:grid-cols-2 md:gap-16">
+          <Reveal>
+            <div className="border-t border-outline-variant/50 pt-6">
+              <h3 className="font-display text-[20px] font-bold text-primary">Our vision</h3>
+              <p className="mt-3 max-w-[60ch] text-body-md leading-relaxed text-on-surface-variant">
+                To become the leading platform ensuring the global health workforce of today and tomorrow has access to equitable mentorship and education — harnessing the power of digital technology, research and partnerships.
               </p>
             </div>
           </Reveal>
-          <Reveal className="h-full">
-            <div className="h-full rounded-3xl bg-surface-container-lowest border border-outline-variant/30 p-8">
-              <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
-                <Icon name="rocket_launch" size={22} />
-              </div>
-              <h3 className="font-display text-[22px] font-bold text-primary">Our mission</h3>
-              <p className="mt-3 text-body-md leading-relaxed text-on-surface-variant">
-                To equip the global health workforce of today and tomorrow with the knowledge and
-                skills they need to address the global health issues they face in their work,
-                through mutually beneficial SYP–mentor relationships and collaborative
-                partnerships.
-              </p>
-            </div>
-          </Reveal>
-          <Reveal className="h-full">
-            <div className="h-full rounded-3xl bg-surface-container-lowest border border-outline-variant/30 p-8">
-              <div className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <Icon name="diversity_3" size={22} />
-              </div>
-              <h3 className="font-display text-[22px] font-bold text-primary">Our philosophy</h3>
-              <p className="mt-3 text-body-md leading-relaxed text-on-surface-variant">
-                Online mentorship increases access to — and engagement between — students and
-                young professionals who otherwise wouldn&rsquo;t have a mentor, giving them an
-                edge to advance their careers and build the connections to tackle the challenges
-                they face themselves. Against a backdrop of workforce brain drain, we believe a
-                digital global health education platform, spanning nursing, midwifery, medicine
-                and allied professions, is a tool that can help produce more nurses, midwives and
-                doctors worldwide.
+          <Reveal delay={120}>
+            <div className="border-t border-outline-variant/50 pt-6">
+              <h3 className="font-display text-[20px] font-bold text-primary">Our philosophy</h3>
+              <p className="mt-3 max-w-[60ch] text-body-md leading-relaxed text-on-surface-variant">
+                Online mentorship increases access to — and engagement between — students and young professionals who otherwise wouldn&rsquo;t have a mentor, giving them an edge to advance their careers and build the connections to tackle the challenges they face themselves. Against a backdrop of workforce brain drain, we believe a digital global health education platform, spanning nursing, midwifery, medicine and allied professions, is a tool that can help produce more nurses, midwives and doctors worldwide.
               </p>
             </div>
           </Reveal>
@@ -264,7 +229,7 @@ export default async function AboutPage() {
           {/* Capped at 560px at every width: the screenshot is 775px wide,
               and stretched any further its name labels go soft. */}
           <figure className="w-full max-w-[560px]">
-            <PhotoReveal className="rounded-2xl shadow-ambient-lg ring-1 ring-on-primary/20">
+            <PhotoReveal drift={false} className="rounded-2xl shadow-ambient-lg ring-1 ring-on-primary/20">
               <Image
                 src={PHOTOS.cohortCall.src}
                 alt={PHOTOS.cohortCall.alt}

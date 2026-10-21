@@ -1,23 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { listPosts } from '@/lib/posts';
-
-/**
- * The canonical origin.
- *
- * Read from the environment because this moved host once already — the
- * hard-coded Netlify URL it used to carry now points at a site that no longer
- * exists, which is worse than no sitemap: it hands search engines a list of
- * dead links. Netlify sets URL to the site's canonical address on every
- * build; SITE_URL overrides it once a custom domain is the canonical one.
- */
-function siteUrl(): string {
-  const explicit = process.env.SITE_URL?.trim();
-  if (explicit) return explicit.replace(/\/$/, '');
-  // Netlify's own build-time variable — the production site URL.
-  const netlify = process.env.URL?.trim();
-  if (netlify) return netlify.replace(/\/$/, '');
-  return 'https://www.ghmentorships.org';
-}
+import { siteUrl } from '@/lib/site';
 
 /** The public, unauthenticated pages worth a search engine's time. */
 const PUBLIC_PATHS: { path: string; priority: number }[] = [

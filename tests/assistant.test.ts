@@ -10,7 +10,7 @@ import { SITE } from '@/lib/site';
  * The public site assistant. Everything here runs without an API key: the
  * model call itself is the one part that can't be tested offline, so these
  * pin down what surrounds it — what the model is told, what it is never asked,
- * and how the route behaves when it can't or shouldn't call the model.
+ * and how the route answers when it can't or shouldn't call the model.
  */
 
 describe('assistant corpus', () => {
@@ -45,12 +45,16 @@ const ask = (messages: unknown) =>
 
 /** The route's NDJSON stream, as the text a visitor would see. */
 async function answerOf(res: Response) {
+  return (await eventsOf(res)).filter((e) => e.t === 'delta').map((e) => e.v).join('');
+}
+
+async function eventsOf(res: Response) {
   const events = (await res.text())
     .split('\n')
     .filter(Boolean)
-    .map((l) => JSON.parse(l) as { t: string; v?: string });
+    .map((l) => JSON.parse(l) as { t: string; v?: string | string[] });
   expect(events.at(-1)?.t).toBe('done');
-  return events.filter((e) => e.t === 'delta').map((e) => e.v).join('');
+  return events;
 }
 
 describe('assistant route', () => {
@@ -66,11 +70,14 @@ describe('assistant route', () => {
     else process.env.ANTHROPIC_API_KEY = key;
   });
 
-  it('signposts the FAQ with a 503 when no API key is configured', async () => {
+  it('answers from the site itself when no API key is configured, with follow-ups', async () => {
     const res = await ask([{ role: 'user', content: 'When do applications open?' }]);
-    expect(res.status).toBe(503);
+    expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('ndjson');
-    expect(await answerOf(res)).toContain('/faq');
+    const events = await eventsOf(res);
+    expect(events.filter((e) => e.t === 'delta').map((e) => e.v).join('')).toContain('31 October 2026');
+    const suggest = events.find((e) => e.t === 'suggest');
+    expect(Array.isArray(suggest?.v) && suggest.v.length).toBeTruthy();
   });
 
   it('answers an emergency with where to get help, before any model call', async () => {
@@ -79,12 +86,12 @@ describe('assistant route', () => {
     expect(await answerOf(res)).toContain('emergency');
   });
 
-  it('does not block global health vocabulary that a regex would mistake for advice', async () => {
-    // Reaching the key check (503) proves the question went past the
-    // pre-check; the members' coach would have refused it outright.
+  it('does not treat global health vocabulary as a request for medical advice', async () => {
+    // The members' coach would have refused both outright.
     for (const content of ['Do you have mentors in TB diagnosis?', 'I work on drug policy. Can I take part?']) {
-      const res = await ask([{ role: 'user', content }]);
-      expect(res.status).toBe(503);
+      const text = await answerOf(await ask([{ role: 'user', content }]));
+      expect(text).not.toContain('qualified health professional');
+      expect(text).not.toContain('emergency');
     }
   });
 
@@ -109,12 +116,13 @@ describe('assistant route', () => {
       { role: 'assistant', content: 'y'.repeat(10_000) },
       { role: 'user', content: 'And the dates?' },
     ]);
-    expect(res.status).toBe(503);
+    expect(res.status).toBe(200);
+    expect(await answerOf(res)).toContain('2 January 2027');
   });
 
   it('rate-limits a single visitor', async () => {
     for (let i = 0; i < LIMITS.assistant.limit; i++) {
-      expect((await ask([{ role: 'user', content: 'hi' }])).status).toBe(503);
+      expect((await ask([{ role: 'user', content: 'hi' }])).status).toBe(200);
     }
     expect((await ask([{ role: 'user', content: 'hi' }])).status).toBe(429);
   });

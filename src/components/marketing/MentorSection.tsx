@@ -7,6 +7,7 @@ import { Reveal } from './Reveal';
 import { Icon } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
 import { PHOTOS, type Photo } from '@/lib/photos';
+import { COHORT, longDate } from '@/lib/site';
 
 interface PathwayStep {
   title: string;
@@ -14,20 +15,66 @@ interface PathwayStep {
   photo: Photo;
 }
 
+/*
+ * The real cohort calendar, read from COHORT — not a generic funnel. These
+ * steps used to include an interview and "two onboarding sessions" the
+ * programme doesn't run, and said matching uses time zone, which the engine
+ * gives no weight.
+ */
 const MENTOR_STEPS: PathwayStep[] = [
-  { title: 'Apply', caption: 'Share your background and a short motivation statement.', photo: PHOTOS.capabilityRoadmap },
-  { title: 'Interview', caption: 'A brief conversation to align on expectations and focus.', photo: PHOTOS.consoleClinicians },
-  { title: 'Match', caption: 'Our algorithm pairs you by specialty, goals and timezone.', photo: PHOTOS.capabilityMatching },
-  { title: 'Train', caption: 'Two short onboarding sessions before your cohort starts.', photo: PHOTOS.capabilityWorkspace },
-  { title: 'Mentor', caption: 'Guide 2–4 SYPs through a facilitated 5-month cycle.', photo: PHOTOS.communityCare },
+  {
+    title: 'Apply',
+    caption: `Answer the call for applications, open from ${longDate(COHORT.mentorCallOpens)}.`,
+    photo: PHOTOS.capabilityRoadmap,
+  },
+  {
+    title: 'Selection',
+    caption: `The team reviews applications against its criteria in ${COHORT.matchingMonth}.`,
+    photo: PHOTOS.consoleClinicians,
+  },
+  {
+    title: 'Match',
+    caption: 'Paired with SYPs in other countries by specialty, interests and language — never more than you offered to take.',
+    photo: PHOTOS.capabilityMatching,
+  },
+  {
+    title: 'Orientation',
+    caption: 'A mentors’ orientation mixer on 28 December, before the cohort begins.',
+    photo: PHOTOS.capabilityWorkspace,
+  },
+  {
+    title: 'Mentor',
+    caption: `Guide 2–4 SYPs for five months, ${longDate(COHORT.starts)} to ${longDate(COHORT.ends)}.`,
+    photo: PHOTOS.communityCare,
+  },
 ];
 
 const SYP_STEPS: PathwayStep[] = [
-  { title: 'Apply', caption: 'Choose the General programme or Women Mentoring Women.', photo: PHOTOS.authStudent },
-  { title: 'Match', caption: 'Matched to a mentor by interests, timezone and goals.', photo: PHOTOS.capabilityMatching },
-  { title: 'Meet', caption: 'Regular sessions with your mentor and peer group.', photo: PHOTOS.consoleProgrammes },
-  { title: 'Grow', caption: 'Career advice from someone who has walked the path.', photo: PHOTOS.voiceCoordinator },
-  { title: 'Impact', caption: 'Launch a project, publish research, build a network.', photo: PHOTOS.ctaTheatre },
+  {
+    title: 'Apply',
+    caption: `Answer the call for applications from ${longDate(COHORT.menteeCallOpens)} — the general programme or Women Mentoring Women.`,
+    photo: PHOTOS.authStudent,
+  },
+  {
+    title: 'Selection',
+    caption: 'Accepted SYPs receive an acceptance letter and commitment agreement by 15 December.',
+    photo: PHOTOS.consoleProgrammes,
+  },
+  {
+    title: 'Match',
+    caption: 'Paired with a mentor in another country by specialty, interests and language.',
+    photo: PHOTOS.capabilityMatching,
+  },
+  {
+    title: 'Orientation',
+    caption: 'The SYPs’ orientation mixer on 29 December, the day after the mentors’.',
+    photo: PHOTOS.voiceCoordinator,
+  },
+  {
+    title: 'Grow',
+    caption: 'Five months of sessions with your mentor and group, a module each month, and a certificate on 2 June.',
+    photo: PHOTOS.ctaTheatre,
+  },
 ];
 
 const MENTOR_FAQ = [
@@ -37,7 +84,7 @@ const MENTOR_FAQ = [
   },
   {
     q: 'What are the requirements?',
-    a: 'At least 5 years of global health experience, strong communication, and roughly 8 hours a month for the cycle.',
+    a: 'At least 5 years of global health work experience, comfort working across cultures and disciplines, and roughly 8 hours a month for the cycle.',
   },
 ];
 

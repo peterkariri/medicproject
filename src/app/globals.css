@@ -396,6 +396,83 @@
   font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 
+/* Homepage hero. The photo settles in on load, a slow push-in. Where the
+   browser supports scroll-driven animations, the photo also drifts slower
+   than the page and the globe pulls back as the hero scrolls away — depth
+   with no scroll listener. Everything is still for reduced motion. */
+.hero-drift {
+  animation: hero-drift 9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hero-drift {
+  from {
+    transform: scale(1.1);
+    opacity: 0.35;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .hero-parallax {
+    animation: hero-parallax linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100vh;
+  }
+
+  .hero-globe {
+    animation: hero-globe linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 90vh;
+  }
+}
+
+/* 9% of a layer that overhangs the frame by 12% top and bottom: it never
+   drifts far enough to show an edge. */
+@keyframes hero-parallax {
+  to {
+    transform: translateY(9%);
+  }
+}
+
+@keyframes hero-globe {
+  to {
+    transform: scale(0.9) translateY(4%);
+    opacity: 0.55;
+  }
+}
+
+/* Photos inside a frame drift gently through it as they cross the screen,
+   in either scroll direction. Scaled 10% so the ±4% drift never shows an
+   edge; the frame clips the rest. */
+@supports (animation-timeline: view()) {
+  .photo-drift {
+    animation: photo-drift linear both;
+    animation-timeline: view();
+    animation-range: cover;
+  }
+}
+
+@keyframes photo-drift {
+  from {
+    transform: translateY(-4%) scale(1.1);
+  }
+  to {
+    transform: translateY(4%) scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-drift,
+  .hero-parallax,
+  .hero-globe,
+  .photo-drift {
+    animation: none;
+  }
+}
+
 /* The site assistant's panel opening out of its launcher, bottom right. */
 @keyframes assistant-in {
   from {

@@ -22,14 +22,6 @@ export interface TeamMember {
  * for text of unknown length.
  */
 /**
- * The site's own corner language, borrowed from the Women Mentoring Women page
- * (`rounded-[3rem_1rem_3rem_1rem]` and its mirror). Alternating the two across
- * the grid gives the row a rhythm that a column of identical circles does not.
- *
- * Both strings are written out in full because Tailwind's JIT scans source for
- * literal class names — it cannot see a value assembled at runtime.
- */
-/**
  * The site's own corner language, taken verbatim from the Women Mentoring
  * Women page. Alternating the two across the grid gives the row a rhythm a
  * column of identical rectangles does not.
@@ -47,38 +39,49 @@ export function TeamMemberCard({ member, index = 0 }: { member: TeamMember; inde
     <li
       className={`lift group flex h-full flex-col overflow-hidden border border-outline-variant/30 bg-surface-container-lowest text-center transition-colors hover:border-primary/40 hover:shadow-ambient ${shape}`}
     >
-      {/* The photo is the card, not an avatar sitting on one — at this size the
-          faces actually read. 3:4 is the portrait ratio these were shot at. */}
-      <div className="relative aspect-[3/4] w-full overflow-hidden">
-        {member.photo ? (
-          <>
-            <Image
-              src={member.photo}
-              alt={member.name}
-              fill
-              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-              /* `object-cover` centres on the image, not the face, so portraits
-                 shot at different distances sit at different heights. Biasing
-                 to the upper third puts every face at roughly eye level. */
-              className="object-cover object-[50%_30%] transition-transform duration-500 group-hover:scale-105"
-            />
-            {/* These photos come from different cameras, rooms and times of day.
-                One tonal wash pulls that range together without touching the
-                originals. */}
-            <div className="pointer-events-none absolute inset-0 bg-primary-container/15 mix-blend-multiply" />
-          </>
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-surface-container-high">
-            <Avatar name={member.name} id={member.name} size="3xl" />
-          </div>
-        )}
+      {/* From sm up the photo is the card, not an avatar sitting on one — at
+          that size the faces actually read. 3:4 is the portrait ratio these
+          were shot at. On a phone a full-width 3:4 card stretched the smaller
+          originals (one is 400px square) past their resolution, so there the
+          photo sits beside the name instead, at a size every original fills. */}
+      <div className="flex items-stretch sm:block">
+        <div className="relative aspect-[3/4] w-[38%] shrink-0 overflow-hidden sm:w-full">
+          {member.photo ? (
+            <>
+              <Image
+                src={member.photo}
+                alt={member.name}
+                fill
+                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 40vw"
+                /* `object-cover` centres on the image, not the face, so portraits
+                   shot at different distances sit at different heights. Biasing
+                   to the upper third puts every face at roughly eye level. */
+                className="object-cover object-[50%_30%] transition-transform duration-500 group-hover:scale-105"
+              />
+              {/* These photos come from different cameras, rooms and times of day.
+                  One tonal wash pulls that range together without touching the
+                  originals. */}
+              <div className="pointer-events-none absolute inset-0 bg-primary-container/15 mix-blend-multiply" />
+            </>
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-surface-container-high">
+              <Avatar name={member.name} id={member.name} size="3xl" />
+            </div>
+          )}
 
-        {/* Name and role sit on the photo so the image keeps the full card
-            width. The scrim is what makes them legible over any crop. */}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/55 to-transparent px-4 pb-4 pt-10 text-left">
-          <p className="text-label-lg font-bold leading-tight text-white">{member.name}</p>
-          <p className="mt-1 text-label-sm leading-snug text-white/80">{member.role}</p>
-          {member.country && <p className="mt-0.5 text-label-sm text-white/60">{member.country}</p>}
+          {/* From sm up, name and role sit on the photo so the image keeps the
+              full card width. The scrim is what makes them legible over any crop. */}
+          <div className="absolute inset-x-0 bottom-0 hidden bg-gradient-to-t from-black/85 via-black/55 to-transparent px-4 pb-4 pt-10 text-left sm:block">
+            <p className="text-label-lg font-bold leading-tight text-white">{member.name}</p>
+            <p className="mt-1 text-label-sm leading-snug text-white/80">{member.role}</p>
+            {member.country && <p className="mt-0.5 text-label-sm text-white/60">{member.country}</p>}
+          </div>
+        </div>
+        {/* On a phone, beside the photo. */}
+        <div className="flex min-w-0 flex-1 flex-col justify-center px-4 py-3 text-left sm:hidden">
+          <p className="text-label-lg font-bold leading-tight text-primary">{member.name}</p>
+          <p className="mt-1 text-label-sm leading-snug text-on-surface-variant">{member.role}</p>
+          {member.country && <p className="mt-0.5 text-label-sm text-outline">{member.country}</p>}
         </div>
       </div>
 

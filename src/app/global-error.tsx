@@ -49,9 +49,8 @@ export default function GlobalError({
         }}
       >
         <title>{`Something went wrong — ${SITE.name}`}</title>
-        <span style={{ fontSize: '3.75rem' }} aria-hidden>
-          🩺
-        </span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/globe-mark.svg" alt="" width={64} height={64} style={{ opacity: 0.85 }} />
         <div style={{ maxWidth: '28rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 700, margin: 0 }}>This page didn&apos;t load</h1>
           <p style={{ color: 'rgba(243, 247, 247, 0.75)', margin: 0, lineHeight: 1.5 }}>

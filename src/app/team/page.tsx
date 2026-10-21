@@ -1,19 +1,22 @@
 import type { Metadata } from 'next';
-import { AuroraGlow } from '@/components/marketing/AuroraGlow';
-import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { TeamMemberCard, type TeamMember } from '@/components/marketing/TeamMemberCard';
 import { LinkButton } from '@/components/ui/Button';
-import { PHOTOS } from '@/lib/photos';
 import { SITE } from '@/lib/site';
 import { GROUPS } from '@/content/team';
+import { PageHero } from '@/components/marketing/PageHero';
+import { TeamFaces } from '@/components/marketing/TeamFaces';
+import { Arcs } from '@/components/marketing/Arcs';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: 'Our team',
-  description: 'The volunteer team running Global Health Mentorships, based across the world.',
-};
+  description:
+    'Meet the volunteers who run Global Health Mentorships: the directors and programme facilitators, based across the countries the programme serves.',
+  path: '/team',
+});
 
 /** Static and CDN-cached; hourly so the header's cohort stage can't lag further. */
 export const revalidate = 3600;
@@ -24,21 +27,11 @@ export default async function TeamPage() {
     <div className="min-h-screen bg-surface">
       <SiteHeader />
 
-      <section className="relative overflow-hidden border-b border-outline-variant/30">
-        <PhotoBand photo={PHOTOS.consoleProgrammes} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
-        <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
-          <Reveal>
-            <h1 className="max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
-              A volunteer team spread across the world
-            </h1>
-            <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
-              Nobody on this team is paid to be here. Directors, facilitators, evaluators and
-              writers run the programme alongside their own careers in global health — the same
-              kind of experience the mentors they recruit bring to it.
-            </p>
-          </Reveal>
-        </div>
-      </section>
+      <PageHero
+        title="A volunteer team spread across the world"
+        intro={<>Nobody on this team is paid to be here. Directors, facilitators, evaluators and writers run the programme alongside their own careers in global health — the same kind of experience the mentors they recruit bring to it.</>}
+        aside={<TeamFaces members={GROUPS.flatMap((g) => g.members)} />}
+      />
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <div className="flex flex-col gap-14">
@@ -70,23 +63,22 @@ export default async function TeamPage() {
         </div>
       </section>
 
-      <section className="relative overflow-hidden bg-primary py-16 text-on-primary">
-        <PhotoBand photo={PHOTOS.authClinic} overlayClassName="bg-primary/45" />
-        <AuroraGlow />
-        <div className="relative mx-auto max-w-content px-gutter text-center md:px-container-margin">
+      <section className="relative overflow-hidden bg-primary py-16 text-on-primary md:py-20">
+        <Arcs />
+        <div className="relative mx-auto max-w-content px-gutter md:px-container-margin">
           <Reveal>
-            <h2 className="mx-auto max-w-lg font-display text-[28px] font-bold leading-tight md:text-[36px]">
+            <h2 className="max-w-lg font-display text-[28px] font-bold leading-tight md:text-[36px]">
               Want to join this international team?
             </h2>
-            <p className="mx-auto mt-4 max-w-md text-body-md opacity-85">
+            <p className="mt-4 max-w-md text-body-md opacity-85">
               We open applications for team vacancies whenever a role on the team opens up.
             </p>
             <div className="mt-8">
               <LinkButton
                 href={`mailto:${SITE.contactEmail}`}
-                size="lg"
+                size="md"
                 variant="inverse"
-                className="rounded-full px-7"
+                className="w-full whitespace-nowrap rounded-full py-3 sm:w-auto sm:px-7"
               >
                 Get in touch
               </LinkButton>

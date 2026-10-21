@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { hydrate } from '@/lib/data/hydrate';
 import Link from 'next/link';
@@ -7,6 +8,9 @@ import { BrandMark } from '@/components/marketing/BrandMark';
 import { ThemeSwitch } from '@/components/marketing/ThemeSwitch';
 import { readAuth } from '@/lib/auth/session';
 import { ROLE_HOME } from '@/lib/roles';
+
+/** Behind a session or a one-time link: nothing here belongs in a search index. */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 /**
  * Split sign-in shell: the form on the left, the product's own vocabulary on

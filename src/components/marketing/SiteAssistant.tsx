@@ -6,8 +6,18 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BrandMark } from './BrandMark';
 import { SITE } from '@/lib/site';
 
-/** `failed` turns are shown but never sent back as conversation history. */
-type Turn = { role: 'user' | 'assistant'; content: string; failed?: boolean };
+/**
+ * `failed` turns are shown but never sent back as conversation history;
+ * `suggestions` are the follow-up questions offered under an answer.
+ */
+type Turn = { role: 'user' | 'assistant'; content: string; failed?: boolean; suggestions?: string[] };
+
+/**
+ * Window event that opens the assistant with a question already asked —
+ * `window.dispatchEvent(new CustomEvent(ASK_EVENT, { detail: 'question' }))`.
+ * The FAQ's question box uses it.
+ */
+export const ASK_EVENT = 'ghme:ask';
 
 const STARTERS = [
   'When can I apply as a mentee?',
@@ -102,6 +112,20 @@ export function SiteAssistant() {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [turns]);
 
+  // Questions asked from elsewhere on the page (see ASK_EVENT). Kept in a
+  // ref so the listener always calls the current `ask`, with current turns.
+  const askRef = useRef<(q: string) => void>(() => {});
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail;
+      if (typeof q !== 'string' || !q.trim()) return;
+      setOpen(true);
+      askRef.current(q);
+    };
+    window.addEventListener(ASK_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_EVENT, onAsk);
+  }, []);
+
   if (!isPublic(pathname)) return null;
 
   // On a phone the panel covers the page, so following a link closes it.
@@ -129,9 +153,10 @@ export function SiteAssistant() {
     setAnnounce('');
 
     let answer = '';
+    let suggestions: string[] = [];
     const write = (content: string, failed = false) => {
       answer = content;
-      setTurns((ts) => [...ts.slice(0, -1), { role: 'assistant', content, failed }]);
+      setTurns((ts) => [...ts.slice(0, -1), { role: 'assistant', content, failed, suggestions }]);
     };
 
     try {
@@ -165,10 +190,13 @@ export function SiteAssistant() {
           const raw = buffer.slice(0, nl);
           buffer = buffer.slice(nl + 1);
           if (!raw) continue;
-          const ev = JSON.parse(raw) as { t: string; v?: string };
-          if (ev.t === 'delta') write(answer + (ev.v ?? ''));
+          const ev = JSON.parse(raw) as { t: string; v?: string | string[] };
+          if (ev.t === 'delta' && typeof ev.v === 'string') write(answer + ev.v);
           else if (ev.t === 'reset') write('');
-          else if (ev.t === 'error') write(ev.v ?? 'Something went wrong. Try again.', true);
+          else if (ev.t === 'suggest' && Array.isArray(ev.v)) {
+            suggestions = ev.v.filter((q): q is string => typeof q === 'string').slice(0, 3);
+            write(answer);
+          } else if (ev.t === 'error') write(typeof ev.v === 'string' ? ev.v : 'Something went wrong. Try again.', true);
         }
       }
       // A 503 means the assistant is switched off: its signpost is an answer
@@ -183,6 +211,8 @@ export function SiteAssistant() {
       inputRef.current?.focus();
     }
   }
+
+  askRef.current = ask;
 
   return (
     <>
@@ -247,39 +277,58 @@ export function SiteAssistant() {
                 </ul>
               </div>
             ) : (
-              turns.map((t, i) => (
-                <div key={i} className={t.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
-                  {t.role === 'user' ? (
-                    <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 text-label-md text-on-primary">
-                      {t.content}
-                    </p>
-                  ) : (
-                    <p
-                      className={
-                        t.failed
-                          ? 'max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-bl-md border border-outline-variant/60 px-3.5 py-2.5 text-label-md leading-relaxed text-on-surface-variant'
-                          : 'max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-bl-md bg-surface-container px-3.5 py-2.5 text-label-md leading-relaxed text-on-surface'
-                      }
-                    >
-                      {t.content ? (
-                        linkify(t.content, onFollow)
-                      ) : (
-                        <span className="inline-flex gap-1 py-1.5">
-                          <span className="sr-only">Writing an answer</span>
-                          {[0, 1, 2].map((d) => (
-                            <span
-                              key={d}
-                              aria-hidden
-                              className="h-1.5 w-1.5 animate-pulse rounded-full bg-on-surface-variant/60 motion-reduce:animate-none"
-                              style={{ animationDelay: `${d * 160}ms` }}
-                            />
-                          ))}
-                        </span>
-                      )}
-                    </p>
-                  )}
-                </div>
-              ))
+              <>
+                {turns.map((t, i) => (
+                  <div key={i} className={t.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
+                    {t.role === 'user' ? (
+                      <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 text-label-md text-on-primary">
+                        {t.content}
+                      </p>
+                    ) : (
+                      <p
+                        className={
+                          t.failed
+                            ? 'max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-bl-md border border-outline-variant/60 px-3.5 py-2.5 text-label-md leading-relaxed text-on-surface-variant'
+                            : 'max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-bl-md bg-surface-container px-3.5 py-2.5 text-label-md leading-relaxed text-on-surface'
+                        }
+                      >
+                        {t.content ? (
+                          linkify(t.content, onFollow)
+                        ) : (
+                          <span className="inline-flex gap-1 py-1.5">
+                            <span className="sr-only">Writing an answer</span>
+                            {[0, 1, 2].map((d) => (
+                              <span
+                                key={d}
+                                aria-hidden
+                                className="h-1.5 w-1.5 animate-pulse rounded-full bg-on-surface-variant/60 motion-reduce:animate-none"
+                                style={{ animationDelay: `${d * 160}ms` }}
+                              />
+                            ))}
+                          </span>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                ))}
+                {/* Where to go next, under the latest answer only — so the
+                    conversation always has an obvious next step. */}
+                {!busy && (turns.at(-1)?.suggestions?.length ?? 0) > 0 && (
+                  <ul aria-label="Suggested questions" className="flex flex-wrap gap-2 pt-1">
+                    {turns.at(-1)!.suggestions!.map((q) => (
+                      <li key={q}>
+                        <button
+                          type="button"
+                          onClick={() => ask(q)}
+                          className="rounded-full border border-secondary/40 px-3 py-1.5 text-left text-label-sm font-semibold text-secondary transition-colors hover:border-secondary hover:bg-secondary/10"
+                        >
+                          {q}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
             )}
           </div>
 

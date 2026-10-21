@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { hydrate } from '@/lib/data/hydrate';
 import { AppChrome } from '@/components/layout/AppChrome';
@@ -6,6 +7,9 @@ import { nudgeFor } from '@/lib/ai-coach';
 import { getNotifications, getPeopleByRole, ALL_PROGRAMMES } from '@/lib/db';
 import { getSession } from '@/lib/session';
 import { ROLES } from '@/lib/types';
+
+/** Behind a session or a one-time link: nothing here belongs in a search index. */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 /** Every authenticated screen renders inside the application frame. */
 /** Reads cookies and live programme data, so it is always rendered per request. */

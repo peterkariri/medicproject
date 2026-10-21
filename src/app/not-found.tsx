@@ -1,3 +1,4 @@
+import { BrandMark } from '@/components/marketing/BrandMark';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { LinkButton } from '@/components/ui/Button';
@@ -9,9 +10,9 @@ export const metadata = { title: 'Page not found' };
  * a dead link still has the whole site one click away, not just two buttons.
  * (Inside the signed-in app, (app)/not-found.tsx keeps the sidebar instead.)
  *
- * The globe keeps turning — slowly, and not at all for anyone who has asked
- * their system for reduced motion, since a perpetual rotation is exactly what
- * that setting exists for.
+ * The globe keeps turning — the brand's own mark rather than an emoji —
+ * slowly, and not at all for anyone who has asked their system for reduced
+ * motion, since a perpetual rotation is exactly what that setting exists for.
  */
 export default function NotFound() {
   return (
@@ -19,9 +20,9 @@ export default function NotFound() {
       <SiteHeader />
 
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-24 text-center">
-        <span className="animate-[spin_6s_linear_infinite] text-6xl motion-reduce:animate-none" aria-hidden>
-          🌍
-        </span>
+        {/* The brand's own globe, turning slowly — not an emoji, and still
+            for anyone who has asked their system for reduced motion. */}
+        <BrandMark className="h-20 w-20 animate-[spin_12s_linear_infinite] motion-reduce:animate-none" />
 
         <div className="flex max-w-md flex-col gap-2">
           <p className="text-label-lg font-bold text-secondary">404</p>

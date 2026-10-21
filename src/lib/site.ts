@@ -41,6 +41,28 @@ export const COHORT = {
   ends: '2027-06-02',
 } as const;
 
+/**
+ * The canonical origin, for the sitemap, robots.txt, canonical links, share
+ * cards and structured data — one answer everywhere. SITE_URL wins (set it
+ * once a custom domain is canonical); otherwise Netlify's build-time URL,
+ * which is the production address. The fallback is the live Netlify site,
+ * not the old Wix domain: pointing search engines at a site that has moved
+ * on is worse than pointing them nowhere.
+ */
+export function siteUrl(): string {
+  const explicit = process.env.SITE_URL?.trim() || process.env.URL?.trim();
+  return (explicit || 'https://globalhealthworld.netlify.app').replace(/\/$/, '');
+}
+
+/** "2026-09-30" → "30 September 2026", for dates read from COHORT. */
+export const longDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
 export type CohortStage = { headline: string; detail: string };
 
 /** Where the cohort year is on `today`, phrased for a prospective applicant. */

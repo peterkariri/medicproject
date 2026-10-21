@@ -8,6 +8,8 @@ import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { Icon } from '@/components/ui/Icon';
 import { getPostBySlug } from '@/lib/posts';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { siteUrl } from '@/lib/site';
 
 /**
  * CDN-cached. Publishing, editing or deleting a post revalidates the blog at
@@ -42,13 +44,17 @@ export async function generateMetadata({
   return {
     title: `${post.title}`,
     description: post.excerpt,
+    alternates: { canonical: `/blog/${post.slug}` },
     openGraph: {
       title: post.title,
       description: post.excerpt,
       type: 'article',
+      url: `/blog/${post.slug}`,
       publishedTime: post.publishedAt ?? undefined,
+      authors: [post.authorName],
       ...(post.coverImage ? { images: [post.coverImage] } : {}),
     },
+    twitter: { card: 'summary_large_image', title: post.title, description: post.excerpt },
   };
 }
 
@@ -60,6 +66,19 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   return (
     <div className="min-h-screen bg-surface">
       <SiteHeader />
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: post.title,
+          description: post.excerpt,
+          datePublished: post.publishedAt ?? undefined,
+          author: { '@type': 'Person', name: post.authorName },
+          publisher: { '@id': `${siteUrl()}/#organization` },
+          mainEntityOfPage: `${siteUrl()}/blog/${post.slug}`,
+          ...(post.coverImage ? { image: post.coverImage } : {}),
+        }}
+      />
 
       <article className="mx-auto max-w-3xl px-gutter py-14 md:px-container-margin md:py-20">
         <Reveal>

@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { PairingGlobe } from '@/components/marketing/PairingGlobe';
 import { MatchDemo } from '@/components/marketing/MatchDemo';
+import { MATCH_WEIGHTS } from '@/lib/matching';
 import MentorSection from '@/components/marketing/MentorSection';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -16,14 +17,15 @@ import { compactNumber } from '@/lib/format';
 import { FACES, PHOTOS, type Photo } from '@/lib/photos';
 import { cohortStage } from '@/lib/site';
 import { PARTNERS } from '@/content/partnerships';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  // Absolute: the homepage names the organisation itself, so the
-  // "— Global Health Mentorships" template would only repeat it.
-  title: { absolute: 'Global Health Mentorships — Mentorship across borders' },
+export const metadata: Metadata = pageMeta({
+  title: 'Global Health Mentorships — Mentorship across borders',
+  absoluteTitle: true,
   description:
-    'We provide an online mentorship program which facilitates focused engagement between students and young professionals and experienced global health professionals.',
-};
+    'Online global health mentorship since 2015: students and young professionals paired with experienced mentors in other countries, in a five-month programme.',
+  path: '/',
+});
 
 const CONSOLES: { photo: Photo; eyebrow: string; title: string; points: string[] }[] = [
   {
@@ -80,28 +82,64 @@ export default async function LandingPage() {
           headline is static so it is the largest contentful paint, never
           waiting on the canvas. */}
       <section className="relative isolate overflow-hidden bg-[rgb(var(--brand-night))] text-white">
-        <div className="mx-auto grid max-w-content items-center gap-6 px-gutter pb-16 pt-12 md:px-container-margin lg:min-h-[720px] lg:grid-cols-[1fr_1.05fr] lg:gap-0 lg:pb-24 lg:pt-20">
-          <div className="relative z-10 max-w-xl">
+        {/* The people, on the left, inside a curve that answers the globe's:
+            a mentor working through something with a younger colleague. The
+            curve bulges right on wide screens and sweeps across the bottom on
+            phones; a thin teal rim traces it. The headline sits low, over the
+            darkened lower part, so the faces above it stay clear. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[460px] bg-[rgb(var(--brand-blue)/0.55)] [clip-path:ellipse(151%_101%_at_0%_0%)] sm:h-[520px] lg:inset-y-0 lg:right-auto lg:h-auto lg:w-[58%] lg:[clip-path:ellipse(100.35%_86%_at_0%_50%)]"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[460px] overflow-hidden [clip-path:ellipse(150%_100%_at_0%_0%)] sm:h-[520px] lg:inset-y-0 lg:right-auto lg:h-auto lg:w-[58%] lg:[clip-path:ellipse(100%_85.6%_at_0%_50%)]"
+        >
+          <div className="hero-parallax absolute inset-x-0 -bottom-[12%] -top-[12%]">
+            <div className="hero-drift absolute inset-0">
+              <Image
+                src={PHOTOS.heroCollaboration.src}
+                alt=""
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 58vw"
+                className="object-cover object-[62%_0%]"
+              />
+            </div>
+          </div>
+          {/* Night washes: heavy where the text sits, light where the faces are. */}
+          <div className="absolute inset-0 bg-gradient-to-t from-[rgb(var(--brand-night))] via-[rgb(var(--brand-night)/0.55)] to-[rgb(var(--brand-night)/0.05)]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[rgb(var(--brand-night)/0.6)] to-transparent" />
+        </div>
+
+        <div className="mx-auto grid max-w-content items-center gap-6 px-gutter pb-16 pt-60 sm:pt-72 md:px-container-margin lg:min-h-[760px] lg:grid-cols-[1fr_1.05fr] lg:gap-0 lg:pb-20 lg:pt-20">
+          <div className="relative z-10 max-w-xl lg:self-end">
             <h1 className="font-display text-[44px] font-extrabold leading-[1.02] tracking-[-0.035em] sm:text-[56px] lg:text-[76px]">
               Mentorship across borders
             </h1>
-            <p className="mt-6 max-w-[38ch] text-body-lg leading-relaxed text-white/80">
+            <p className="mt-6 max-w-[38ch] text-body-lg leading-relaxed text-white/85">
               Since 2015, Global Health Mentorships has paired students and young professionals in
               global health with experienced mentors in other countries — online, through a
               five-month programme run entirely by volunteers.
             </p>
 
             {/* The same for everyone, so the page can be cached; members
-                reach their dashboard from the header. */}
-            <div className="mt-9 flex flex-wrap gap-3">
-              <LinkButton href="/contact" variant="accent" size="lg" className="rounded-full px-7">
+                reach their dashboard from the header. Side by side at every
+                width: on a phone, two equal halves rather than a stack. */}
+            <div className="mt-9 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
+              <LinkButton
+                href="/contact"
+                variant="accent"
+                size="md"
+                className="w-full whitespace-nowrap rounded-full py-3 sm:w-auto sm:px-7"
+              >
                 How to apply
               </LinkButton>
               <LinkButton
                 href="/team"
-                size="lg"
+                size="md"
                 variant="outline"
-                className="rounded-full border-white/30 px-7 text-white hover:bg-white/10"
+                className="w-full whitespace-nowrap rounded-full border-white/40 py-3 text-white hover:bg-white/10 sm:w-auto sm:px-7"
               >
                 Meet the team
               </LinkButton>
@@ -121,7 +159,7 @@ export default async function LandingPage() {
           {/* Bleeds off the right edge on large screens: the globe is bigger
               than the frame, which is what makes it feel like a camera move
               rather than an illustration in a box. */}
-          <div className="relative -mx-gutter aspect-square lg:-mr-[28%] lg:ml-0">
+          <div className="hero-globe relative -mx-gutter aspect-square lg:-mr-[28%] lg:ml-0">
             <PairingGlobe className="h-full w-full" />
           </div>
         </div>
@@ -157,7 +195,7 @@ export default async function LandingPage() {
           </h2>
         </Reveal>
         <Reveal className="mt-10">
-          <MatchDemo />
+          <MatchDemo weights={MATCH_WEIGHTS} />
         </Reveal>
       </section>
 

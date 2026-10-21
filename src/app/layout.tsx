@@ -4,6 +4,9 @@ import { ICON_NAMES } from '@/components/ui/Icon';
 import { ThemeProvider } from '@/components/layout/ThemeProvider';
 import { SiteAssistant } from '@/components/marketing/SiteAssistant';
 import { ToastProvider } from '@/components/ui/Toast';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { organisationLd } from '@/lib/seo';
+import { siteUrl } from '@/lib/site';
 import { THEME_STORAGE_KEY } from '@/lib/theme';
 import './globals.css';
 
@@ -43,6 +46,9 @@ const ICON_FONT_HREF =
 const THEME_BOOTSTRAP = `(function(){try{var s=localStorage.getItem('${THEME_STORAGE_KEY}');var d=s==='dark'||(!s&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}})();`;
 
 export const metadata: Metadata = {
+  // Makes every relative URL in metadata — canonicals, share images —
+  // absolute, as search engines and link previews require.
+  metadataBase: new URL(siteUrl()),
   title: {
     default: 'Global Health Mentorships',
     template: '%s — Global Health Mentorships',
@@ -50,6 +56,9 @@ export const metadata: Metadata = {
   description:
     'Global Health Mentorships pairs students and young professionals in global health with experienced mentors in other countries, in a five-month online programme.',
   applicationName: 'Global Health Mentorships',
+  openGraph: { type: 'website', siteName: 'Global Health Mentorships', locale: 'en_GB' },
+  twitter: { card: 'summary_large_image', site: '@GHMentorships' },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
@@ -76,6 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
       </head>
       <body className="font-sans antialiased">
+        <JsonLd data={organisationLd()} />
         <ThemeProvider>
           <ToastProvider>
             {children}

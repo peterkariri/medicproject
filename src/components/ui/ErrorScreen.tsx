@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { BrandMark } from '@/components/marketing/BrandMark';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { reportClientError } from '@/lib/report-client-error';
@@ -33,9 +34,7 @@ export function ErrorScreen({
 
   return (
     <div className={cn('flex flex-col items-center justify-center gap-6 px-6 py-16 text-center', className)}>
-      <span className="text-6xl" aria-hidden>
-        🩺
-      </span>
+      <BrandMark className="h-16 w-16 opacity-80" />
       <div className="flex max-w-md flex-col gap-3">
         <h1 className="text-headline-md">This page didn&apos;t load</h1>
         <p className="text-body-md text-on-surface-variant">

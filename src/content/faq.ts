@@ -1,8 +1,21 @@
+import { MATCH_FACTORS } from '@/content/programs';
+import { COHORT, longDate } from '@/lib/site';
+
 /**
  * Content for the faq page, kept out of the page file so the site
  * assistant reads exactly what the page renders — one source, so the
  * two can never disagree.
+ *
+ * Dates and matching factors are read from the cohort calendar and the
+ * matching engine rather than typed out. Typed out, they went stale: this
+ * page said applications opened "at the end of April", that the cycle ran
+ * May to September, and that matching weighed geography — none of which
+ * was true of the 2026–27 cohort.
  */
+
+const factors = MATCH_FACTORS.map((f) => `${f.label.charAt(0).toLowerCase()}${f.label.slice(1)} (${f.weight})`);
+const factorList = `${factors.slice(0, -1).join(', ')} and ${factors.at(-1)}`;
+
 export const FAQS: { q: string; a: string }[] = [
   {
     q: 'What does GHMe stand for?',
@@ -14,11 +27,11 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'When can I apply, as an SYP or a mentor?',
-    a: 'Applications open at the end of April each year. Create an account now and you will be ready the moment the next window opens.',
+    a: `For the ${COHORT.label} cohort, mentor applications open on ${longDate(COHORT.mentorCallOpens)} and SYP applications on ${longDate(COHORT.menteeCallOpens)}, through the call for applications. There is no sign-up form on this site: the team selects applicants in ${COHORT.matchingMonth} and emails the people selected a link to set up their account.`,
   },
   {
     q: 'When does the programme start, and how long does it run?',
-    a: 'The cycle starts in May and ends in September — five months. Many pairs stay in touch well beyond that on their own.',
+    a: `The ${COHORT.label} cohort runs for five months, from ${longDate(COHORT.starts)} to ${longDate(COHORT.ends)}, after orientation mixers at the end of December. Many pairs stay in touch well beyond that on their own.`,
   },
   {
     q: 'Where is GHMe based?',
@@ -26,11 +39,11 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Do I qualify as a mentor?',
-    a: 'Generally, if you have at least five years of global health work experience.',
+    a: 'Generally, if you have at least five years of global health work experience, are comfortable working across cultural contexts and disciplines, and can give roughly eight hours a month over the five-month cycle.',
   },
   {
     q: 'How are mentors and SYPs matched?',
-    a: 'By professional interests, mentoring goals, skills, geography and time zone, language, and personality fit — the same weighted approach this platform makes visible on every match it produces.',
+    a: `By a scoring engine that shows its reasoning on every match. It weighs ${factorList}, and never gives a mentor more SYPs than they offered to take. Where you live carries no weight: the programme pairs people across borders on purpose.`,
   },
   {
     q: 'How can I join the team?',

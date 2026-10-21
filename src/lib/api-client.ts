@@ -17,7 +17,7 @@ export class ApiError extends Error {
  * them just says "this is broken" without saying what to do about it.
  */
 const FRIENDLY_FALLBACK =
-  "🩺 Something's not working right on our end. We're on it — please try again in a moment.";
+  'Something went wrong on our side, not yours. Try again in a moment.';
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   let response: Response;

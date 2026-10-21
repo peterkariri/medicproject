@@ -686,7 +686,7 @@ export function nudgeFor(user: Person, role: Role): string {
     const atRisk = pairs.filter(p => computeHealth(p).score < 43);
     
     if (atRisk.length > 0) {
-      return `⚠️ Reminder: ${atRisk.length} of your mentees are experiencing low engagement. Reach out to schedule a Google Meet session!`;
+      return `Reminder: ${atRisk.length} of your mentees are experiencing low engagement. Reach out to schedule a Google Meet session!`;
     }
     if (pending.length) {
       return `Motivation: You are shaping the future of medicine! You have ${pending.length} goal${pending.length === 1 ? '' : 's'} waiting on your review.`;
@@ -701,7 +701,7 @@ export function nudgeFor(user: Person, role: Role): string {
     if (pair) {
       const health = computeHealth(pair);
       if (health.score < 50) {
-        return `⚠️ Reminder: It's been a while since you connected with your mentor. A quick check-in goes a long way! Stay motivated on your career roadmap.`;
+        return `Reminder: It's been a while since you connected with your mentor. A quick check-in goes a long way! Stay motivated on your career roadmap.`;
       }
       const ws = getWorkspace(pair.id);
       const due = ws?.actionItems.find((a) => !a.done);

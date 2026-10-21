@@ -1,18 +1,21 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { Icon } from '@/components/ui/Icon';
 import { PHOTOS } from '@/lib/photos';
 import { listPosts } from '@/lib/posts';
+import { PageHero } from '@/components/marketing/PageHero';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: 'Blog',
-  description: 'Writing from the Global Health Mentorships team on mentorship, equity and global health careers.',
-};
+  description:
+    'Writing from mentors, SYPs and the Global Health Mentorships team on mentorship, equity and careers in global health.',
+  path: '/blog',
+});
 
 /**
  * CDN-cached. Publishing, editing or deleting a post revalidates the blog at
@@ -34,23 +37,11 @@ export default async function BlogIndexPage() {
     <div className="min-h-screen bg-surface">
       <SiteHeader />
 
-      <section className="relative overflow-hidden border-b border-outline-variant/30">
-        <PhotoBand
-          photo={PHOTOS.communityCare}
-          overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent"
-          priority
-        />
-        <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
-          <Reveal>
-            <h1 className="max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
-              Notes from the programme
-            </h1>
-            <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
-              Writing from mentors, mentees and the team running Global Health Mentorships.
-            </p>
-          </Reveal>
-        </div>
-      </section>
+      <PageHero
+        title="Notes from the programme"
+        intro={<>Writing from mentors, mentees and the team running Global Health Mentorships.</>}
+        photo={PHOTOS.capabilityWorkspace}
+      />
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         {posts.length === 0 ? (

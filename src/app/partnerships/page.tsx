@@ -1,19 +1,21 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AuroraGlow } from '@/components/marketing/AuroraGlow';
-import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { LinkButton } from '@/components/ui/Button';
-import { Icon } from '@/components/ui/Icon';
 import { PHOTOS } from '@/lib/photos';
 import { PARTNERS, type Partner } from '@/content/partnerships';
+import { PageHero } from '@/components/marketing/PageHero';
+import { Arcs } from '@/components/marketing/Arcs';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: 'Partnerships',
-  description: 'The organisations Global Health Mentorships partners and cooperates with.',
-};
+  description:
+    'The networks and organisations Global Health Mentorships works with, from its two 2015 co-founders to UN SDSN Youth and Women in Global Health.',
+  path: '/partnerships',
+});
 
 /** Static and CDN-cached; hourly so the header's cohort stage can't lag further. */
 export const revalidate = 3600;
@@ -24,29 +26,17 @@ export default async function PartnershipsPage() {
     <div className="min-h-screen bg-surface">
       <SiteHeader />
 
-      <section className="relative overflow-hidden border-b border-outline-variant/30">
-        <PhotoBand photo={PHOTOS.capabilityMatching} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
-        <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
-          <Reveal>
-            <h1 className="max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
-              Built alongside the global health community, not apart from it
-            </h1>
-            <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
-              From the two networks that founded the programme in 2015 to the chapters running
-              Women Mentoring Women today, these are the organisations we cooperate with directly.
-            </p>
-          </Reveal>
-        </div>
-      </section>
+      <PageHero
+        title="Built alongside the global health community, not apart from it"
+        intro={<>From the two networks that founded the programme in 2015 to the chapters running Women Mentoring Women today, these are the organisations we cooperate with directly.</>}
+        photo={PHOTOS.consoleProgrammes}
+      />
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         <ul className="grid gap-6 [perspective:1200px] md:grid-cols-2">
           {PARTNERS.map((partner, index) => (
             <Reveal key={partner.name} delay={index * 60} className="h-full">
-              <li className="lift group h-full rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-7 hover:border-primary/40 hover:shadow-ambient">
-                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
-                  <Icon name="handshake" size={22} />
-                </div>
+              <li className="h-full border-t-2 border-primary/25 pt-6">
                 <h2 className="font-display text-body-lg font-bold text-primary">
                   {partner.name}
                 </h2>
@@ -64,25 +54,24 @@ export default async function PartnershipsPage() {
         </ul>
       </section>
 
-      <section className="relative overflow-hidden bg-primary py-16 text-on-primary">
-        <PhotoBand photo={PHOTOS.consoleClinicians} overlayClassName="bg-primary/45" />
-        <AuroraGlow />
-        <div className="relative mx-auto max-w-content px-gutter text-center md:px-container-margin">
+      <section className="relative overflow-hidden bg-primary py-16 text-on-primary md:py-20">
+        <Arcs />
+        <div className="relative mx-auto max-w-content px-gutter md:px-container-margin">
           <Reveal>
-            <h2 className="mx-auto max-w-lg font-display text-[28px] font-bold leading-tight md:text-[36px]">
+            <h2 className="max-w-lg font-display text-[28px] font-bold leading-tight md:text-[36px]">
               Interested in partnering with us?
             </h2>
-            <p className="mx-auto mt-4 max-w-md text-body-md opacity-85">
+            <p className="mt-4 max-w-md text-body-md opacity-85">
               We&rsquo;re always open to working with organisations sharing this mission — reach
               out and tell us how you&rsquo;d like to work together.
             </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/contact" size="lg" variant="inverse" className="rounded-full px-7">
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
+              <LinkButton href="/contact" size="md" variant="inverse" className="w-full whitespace-nowrap rounded-full py-3 sm:w-auto sm:px-7">
                 Get in touch
               </LinkButton>
               <Link
                 href="/about"
-                className="inline-flex items-center gap-2 rounded-full border border-on-primary/40 px-7 py-3 text-label-md text-on-primary transition-colors hover:bg-on-primary/10"
+                className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-on-primary/40 px-4 py-3 text-label-md text-on-primary sm:w-auto sm:px-7 transition-colors hover:bg-on-primary/10"
               >
                 About the programme
               </Link>

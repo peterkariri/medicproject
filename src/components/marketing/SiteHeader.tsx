@@ -78,7 +78,9 @@ export function SiteHeader() {
             <span className="hidden whitespace-nowrap font-display text-body-lg font-bold tracking-tight text-primary sm:block">
               Global Health Mentorships
             </span>
-            <span className="font-display text-body-lg font-bold tracking-tight text-primary sm:hidden">
+            {/* Below 360px the mark alone, so the bar still fits the theme
+                switch, "How to apply" and the menu on one line. */}
+            <span className="font-display text-body-lg font-bold tracking-tight text-primary max-[359px]:hidden sm:hidden">
               GHMe
             </span>
           </Link>
@@ -108,7 +110,7 @@ export function SiteHeader() {
           <div className="ml-auto flex items-center gap-2">
             <ThemeSwitch />
             {signedIn ? (
-              <LinkButton href={home} size="sm" className="rounded-full px-5">
+              <LinkButton href={home} size="sm" className="whitespace-nowrap rounded-full px-4 sm:px-5">
                 Open dashboard
               </LinkButton>
             ) : (
@@ -121,7 +123,7 @@ export function SiteHeader() {
                 >
                   Sign in
                 </LinkButton>
-                <LinkButton href="/contact" variant="accent" size="sm" className="rounded-full px-5">
+                <LinkButton href="/contact" variant="accent" size="sm" className="whitespace-nowrap rounded-full px-4 sm:px-5">
                   How to apply
                 </LinkButton>
               </>

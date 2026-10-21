@@ -1,10 +1,8 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { AuroraGlow } from '@/components/marketing/AuroraGlow';
 import { PhotoReveal } from '@/components/marketing/PhotoReveal';
 import { KineticText } from '@/components/marketing/KineticText';
-import { PhotoBand } from '@/components/marketing/PhotoBand';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
@@ -13,11 +11,16 @@ import { Icon } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
 import { PHOTOS } from '@/lib/photos';
 import { MENTOR_POINTS, MENTOR_REQUIREMENTS, SYP_POINTS, MODULES, MATCH_FACTORS } from '@/content/programs';
+import { PageHero } from '@/components/marketing/PageHero';
+import { Arcs } from '@/components/marketing/Arcs';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: 'Get involved',
-  description: 'Apply as a mentor or as a student / young professional (SYP) for the five-month mentoring programme.',
-};
+  description:
+    'Apply as a mentor or as a student or young professional (SYP): a five-month online mentorship cycle with monthly modules and cross-border matching.',
+  path: '/programs',
+});
 
 /** Static and CDN-cached; hourly so the header's cohort stage can't lag further. */
 export const revalidate = 3600;
@@ -33,21 +36,11 @@ export default async function ProgramsPage() {
     <div className="min-h-screen bg-surface">
       <SiteHeader />
 
-      <section className="relative overflow-hidden border-b border-outline-variant/30">
-        <PhotoBand photo={PHOTOS.capabilityRoadmap} overlayClassName="bg-gradient-to-r from-surface/90 via-surface/45 to-transparent" priority />
-        <div className="relative mx-auto max-w-content px-gutter py-16 md:px-container-margin md:py-20">
-          <Reveal>
-            <h1 className="max-w-2xl font-display text-[36px] font-bold leading-tight text-primary md:text-[48px]">
-              Two ways in: mentor, or SYP
-            </h1>
-            <p className="mt-5 max-w-xl text-body-lg text-on-surface-variant">
-              Every cohort runs the same five-month cycle for both sides of the pairing —
-              structured groups, monthly modules, and a facilitation team supporting the
-              relationship throughout, not just at the introduction.
-            </p>
-          </Reveal>
-        </div>
-      </section>
+      <PageHero
+        title="Two ways in: mentor, or SYP"
+        intro={<>Every cohort runs the same five-month cycle for both sides of the pairing — structured groups, monthly modules, and a facilitation team supporting the relationship throughout, not just at the introduction.</>}
+        photo={PHOTOS.capabilityRoadmap}
+      />
 
       {/* The five modules */}
       <section className="border-b border-outline-variant/30 bg-surface-container-low py-14">
@@ -235,25 +228,24 @@ export default async function ProgramsPage() {
         </ul>
       </section>
 
-      <section className="relative overflow-hidden bg-primary py-16 text-on-primary">
-        <PhotoBand photo={PHOTOS.ctaTheatre} overlayClassName="bg-primary/45" />
-        <AuroraGlow />
-        <div className="relative mx-auto max-w-content px-gutter text-center md:px-container-margin">
+      <section className="relative overflow-hidden bg-primary py-16 text-on-primary md:py-20">
+        <Arcs />
+        <div className="relative mx-auto max-w-content px-gutter md:px-container-margin">
           <Reveal>
-            <h2 className="mx-auto max-w-lg font-display text-[28px] font-bold leading-tight md:text-[36px]">
+            <h2 className="max-w-lg font-display text-[28px] font-bold leading-tight md:text-[36px]">
               Applications open every year in late April
             </h2>
-            <p className="mx-auto mt-4 max-w-md text-body-md opacity-85">
+            <p className="mt-4 max-w-md text-body-md opacity-85">
               The cycle itself runs May to September. Get in touch now and we&rsquo;ll let you
               know the moment the next one opens.
             </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <LinkButton href="/contact" size="lg" variant="inverse" className="rounded-full px-7">
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
+              <LinkButton href="/contact" size="md" variant="inverse" className="w-full whitespace-nowrap rounded-full py-3 sm:w-auto sm:px-7">
                 Apply now
               </LinkButton>
               <Link
                 href="/faq"
-                className="inline-flex items-center gap-2 rounded-full border border-on-primary/40 px-7 py-3 text-label-md text-on-primary transition-colors hover:bg-on-primary/10"
+                className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-on-primary/40 px-4 py-3 text-label-md text-on-primary sm:w-auto sm:px-7 transition-colors hover:bg-on-primary/10"
               >
                 Read the FAQ
               </Link>

@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { badRequest, readJson } from '@/lib/api';
 import { safetyCheck } from '@/lib/ai-safety';
 import { getCorpus } from '@/lib/assistant/corpus';
+import { localAnswer, suggestionsFor } from '@/lib/assistant/local';
 import { LIMITS, rateLimit } from '@/lib/auth/rate-limit';
 import { cohortStage } from '@/lib/site';
 
@@ -14,12 +15,13 @@ import { cohortStage } from '@/lib/site';
  *   {"t":"delta","v":"text"}   append text
  *   {"t":"reset"}              discard what was streamed so far (the answer
  *                              was declined, so the partial isn't one)
+ *   {"t":"suggest","v":["…"]}  questions worth asking next, offered as buttons
  *   {"t":"done"}               finished
- *   {"t":"error","v":"…"}      shown to the visitor as-is
  *
  * The API key is read here and only here — ANTHROPIC_API_KEY, server-side,
- * never NEXT_PUBLIC_*. Without it the route answers 503 with a pointer to the
- * FAQ, so the widget degrades into a signpost rather than an error.
+ * never NEXT_PUBLIC_*. Without it, or when a model call fails, answers come
+ * from the built-in engine (lib/assistant/local.ts), which matches questions
+ * against the same site content. Either way the visitor gets an answer.
  */
 
 export const runtime = 'nodejs';
@@ -63,9 +65,10 @@ function validTurns(raw: unknown): Turn[] | null {
 
 const line = (o: object) => `${JSON.stringify(o)}\n`;
 
-function oneShot(text: string, status = 200) {
-  return new Response(line({ t: 'delta', v: text }) + line({ t: 'done' }), {
-    status,
+function oneShot(text: string, suggestions: string[] = []) {
+  const body =
+    line({ t: 'delta', v: text }) + (suggestions.length ? line({ t: 'suggest', v: suggestions }) : '') + line({ t: 'done' });
+  return new Response(body, {
     headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 }
@@ -90,10 +93,8 @@ export async function POST(request: Request) {
   }
 
   if (!process.env.ANTHROPIC_API_KEY?.trim()) {
-    return oneShot(
-      "The assistant isn't switched on yet. Most questions are answered on /faq and /programs, and the team reads every message sent through /contact.",
-      503,
-    );
+    const local = await localAnswer(turns);
+    return oneShot(local.text, local.suggestions);
   }
 
   const client = new Anthropic();
@@ -139,6 +140,7 @@ export async function POST(request: Request) {
       const send = (o: object) => {
         if (!gone) controller.enqueue(encoder.encode(line(o)));
       };
+      let streamed = false;
       try {
         // Only text is forwarded. If the model declines mid-answer, the
         // fallback model continues from the text already sent rather than
@@ -146,6 +148,7 @@ export async function POST(request: Request) {
         for await (const event of stream) {
           if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
             send({ t: 'delta', v: event.delta.text });
+            streamed = true;
           }
         }
         const final = await stream.finalMessage();
@@ -157,17 +160,18 @@ export async function POST(request: Request) {
             v: "I can't help with that one. For anything about the programme, /faq and /contact are the best places to go.",
           });
         }
+        send({ t: 'suggest', v: suggestionsFor(turns) });
         send({ t: 'done' });
       } catch (error) {
         if (gone || error instanceof Anthropic.APIUserAbortError) return;
-        console.error('[assistant] stream failed:', error);
-        const message =
-          error instanceof Anthropic.RateLimitError
-            ? 'The assistant is busy right now. Try again in a minute.'
-            : error instanceof Anthropic.AuthenticationError
-              ? "The assistant isn't configured correctly. The team can be reached through /contact."
-              : 'Something went wrong while answering. Try again, or see /faq.';
-        send({ t: 'error', v: message });
+        // A rate limit, an outage or a bad key: the visitor still gets an
+        // answer, from the built-in engine, instead of an error.
+        console.error('[assistant] model call failed, answering locally:', error);
+        if (streamed) send({ t: 'reset' });
+        const local = await localAnswer(turns);
+        send({ t: 'delta', v: local.text });
+        send({ t: 'suggest', v: local.suggestions });
+        send({ t: 'done' });
       } finally {
         if (!gone) controller.close();
       }

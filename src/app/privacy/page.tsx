@@ -2,11 +2,14 @@ import type { Metadata } from 'next';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { SITE } from '@/lib/site';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: 'Privacy policy',
-  description: 'What data Global Health Mentorships collects, why, and how to have yours removed.',
-};
+  description:
+    'What data Global Health Mentorships collects, why, and how to have yours removed.',
+  path: '/privacy',
+});
 
 /** Static and CDN-cached; hourly so the header's cohort stage can't lag further. */
 export const revalidate = 3600;

@@ -2,11 +2,14 @@ import type { Metadata } from 'next';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { SITE } from '@/lib/site';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: 'Terms of service',
-  description: 'The terms covering use of the Global Health Mentorships platform.',
-};
+  description:
+    'The terms covering use of the Global Health Mentorships platform.',
+  path: '/terms',
+});
 
 /** Static and CDN-cached; hourly so the header's cohort stage can't lag further. */
 export const revalidate = 3600;

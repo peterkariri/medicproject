@@ -1,6 +1,5 @@
 import type { MetadataRoute } from 'next';
-
-const SITE_URL = 'https://globalhealthworld.netlify.app';
+import { siteUrl } from '@/lib/site';
 
 /**
  * Everything behind a session cookie gets no benefit from being crawled and
@@ -38,6 +37,7 @@ export default function robots(): MetadataRoute.Robots {
         '/people',
       ],
     },
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: `${siteUrl()}/sitemap.xml`,
+    host: siteUrl(),
   };
 }
