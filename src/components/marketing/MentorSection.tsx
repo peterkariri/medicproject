@@ -25,22 +25,22 @@ const MENTOR_STEPS: PathwayStep[] = [
   {
     title: 'Apply',
     caption: `Answer the call for applications, open from ${longDate(COHORT.mentorCallOpens)}.`,
-    photo: PHOTOS.capabilityRoadmap,
+    photo: PHOTOS.capabilityHealth,
   },
   {
     title: 'Selection',
     caption: `The team reviews applications against its criteria in ${COHORT.matchingMonth}.`,
-    photo: PHOTOS.consoleClinicians,
+    photo: PHOTOS.capabilityWorkspace,
   },
   {
     title: 'Match',
     caption: 'Paired with SYPs in other countries by specialty, interests and language — never more than you offered to take.',
-    photo: PHOTOS.capabilityMatching,
+    photo: PHOTOS.worldClinicTindouf,
   },
   {
     title: 'Orientation',
     caption: 'A mentors’ orientation mixer on 28 December, before the cohort begins.',
-    photo: PHOTOS.capabilityWorkspace,
+    photo: PHOTOS.cohortCall,
   },
   {
     title: 'Mentor',
@@ -53,12 +53,12 @@ const SYP_STEPS: PathwayStep[] = [
   {
     title: 'Apply',
     caption: `Answer the call for applications from ${longDate(COHORT.menteeCallOpens)} — the general programme or Women Mentoring Women.`,
-    photo: PHOTOS.authStudent,
+    photo: PHOTOS.worldYoungDoctor,
   },
   {
     title: 'Selection',
     caption: 'Accepted SYPs receive an acceptance letter and commitment agreement by 15 December.',
-    photo: PHOTOS.consoleProgrammes,
+    photo: PHOTOS.capabilityRoadmap,
   },
   {
     title: 'Match',

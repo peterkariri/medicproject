@@ -40,7 +40,7 @@ export default async function BlogIndexPage() {
       <PageHero
         title="Notes from the programme"
         intro={<>Writing from mentors, mentees and the team running Global Health Mentorships.</>}
-        photo={PHOTOS.capabilityWorkspace}
+        photo={PHOTOS.worldNurseReading}
       />
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">

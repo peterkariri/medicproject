@@ -34,12 +34,15 @@ export default async function ContactPage() {
       <PageHero
         title="Question, idea, or want to partner with us?"
         intro={<>Whether you&rsquo;re a prospective mentor, an SYP with a question about applying, or an organisation interested in partnering — write to us directly.</>}
-        photo={PHOTOS.authStudent}
+        photo={PHOTOS.worldDoctorDesk}
       />
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
+        {/* min-w-0 on both columns and anywhere-breaks on the values: the
+            email address is one unbreakable word, and on a phone it used to
+            push the cards 40px past the edge of the screen, cutting it off. */}
         <div className="grid gap-12 lg:grid-cols-[1fr_1.3fr]">
-          <Reveal>
+          <Reveal className="min-w-0">
             <ul className="flex flex-col gap-5">
               {CHANNELS.map((channel) => (
                 <li
@@ -56,12 +59,12 @@ export default async function ContactPage() {
                     {channel.href ? (
                       <a
                         href={channel.href}
-                        className="text-body-md font-semibold text-primary hover:underline"
+                        className="text-body-md font-semibold text-primary [overflow-wrap:anywhere] hover:underline"
                       >
                         {channel.value}
                       </a>
                     ) : (
-                      <p className="text-body-md font-semibold text-primary">{channel.value}</p>
+                      <p className="text-body-md font-semibold text-primary [overflow-wrap:anywhere]">{channel.value}</p>
                     )}
                   </div>
                 </li>
@@ -69,7 +72,7 @@ export default async function ContactPage() {
             </ul>
           </Reveal>
 
-          <Reveal>
+          <Reveal className="min-w-0">
             <ContactForm />
           </Reveal>
         </div>

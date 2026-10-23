@@ -39,7 +39,7 @@ export default async function ProgramsPage() {
       <PageHero
         title="Two ways in: mentor, or SYP"
         intro={<>Every cohort runs the same five-month cycle for both sides of the pairing — structured groups, monthly modules, and a facilitation team supporting the relationship throughout, not just at the introduction.</>}
-        photo={PHOTOS.capabilityRoadmap}
+        photo={PHOTOS.worldHealthOfficer}
       />
 
       {/* The five modules */}
@@ -95,12 +95,12 @@ export default async function ProgramsPage() {
           <Reveal>
             <div className="overflow-hidden rounded-3xl border border-outline-variant/30 bg-surface-container-lowest">
               <Image
-                src={PHOTOS.consoleClinicians.src}
-                alt={PHOTOS.consoleClinicians.alt}
-                width={PHOTOS.consoleClinicians.width}
-                height={PHOTOS.consoleClinicians.height}
+                src={PHOTOS.worldDoctorWeinstadt.src}
+                alt={PHOTOS.worldDoctorWeinstadt.alt}
+                width={PHOTOS.worldDoctorWeinstadt.width}
+                height={PHOTOS.worldDoctorWeinstadt.height}
                 sizes="(max-width: 1024px) 100vw, 40vw"
-                className={cn('aspect-[16/9] w-full object-cover', PHOTOS.consoleClinicians.focal ?? 'object-center')}
+                className={cn('aspect-[16/9] w-full object-cover', PHOTOS.worldDoctorWeinstadt.focal ?? 'object-center')}
               />
               <div className="p-7">
                 <h3 className="font-display text-body-lg font-bold text-primary">What we look for</h3>
@@ -154,12 +154,12 @@ export default async function ProgramsPage() {
             <Reveal className="lg:order-1">
               <div className="overflow-hidden rounded-3xl bg-surface shadow-sm">
                 <Image
-                  src={PHOTOS.voiceCoordinator.src}
-                  alt={PHOTOS.voiceCoordinator.alt}
-                  width={PHOTOS.voiceCoordinator.width}
-                  height={PHOTOS.voiceCoordinator.height}
+                  src={PHOTOS.worldDoctorXray.src}
+                  alt={PHOTOS.worldDoctorXray.alt}
+                  width={PHOTOS.worldDoctorXray.width}
+                  height={PHOTOS.worldDoctorXray.height}
                   sizes="(max-width: 1024px) 100vw, 40vw"
-                  className={cn('aspect-[16/9] w-full object-cover', PHOTOS.voiceCoordinator.focal ?? 'object-top')}
+                  className={cn('aspect-[16/9] w-full object-cover', PHOTOS.worldDoctorXray.focal ?? 'object-top')}
                 />
                 <div className="p-7">
                   <h3 className="font-display text-body-lg font-bold text-primary">

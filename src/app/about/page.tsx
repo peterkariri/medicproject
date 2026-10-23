@@ -32,7 +32,7 @@ export default async function AboutPage() {
       <PageHero
         title="Mentoring made structured, not left to chance"
         intro={<>Global Health Mentorships pairs students and young professionals with experienced global health practitioners for a facilitated, five-month mentoring relationship — built so that a good mentor is something you can apply for, not something you have to already know the right people to find.</>}
-        photo={PHOTOS.capabilityMatching}
+        photo={PHOTOS.worldClinicTindouf}
       >
         <div className="mt-10 inline-flex">
           <div className="flex items-center gap-4 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest px-6 py-4">

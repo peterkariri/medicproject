@@ -29,7 +29,7 @@ export default async function PartnershipsPage() {
       <PageHero
         title="Built alongside the global health community, not apart from it"
         intro={<>From the two networks that founded the programme in 2015 to the chapters running Women Mentoring Women today, these are the organisations we cooperate with directly.</>}
-        photo={PHOTOS.consoleProgrammes}
+        photo={PHOTOS.worldOutreachKaduna}
       />
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">

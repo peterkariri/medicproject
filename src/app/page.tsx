@@ -10,11 +10,12 @@ import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { StatsRoad } from '@/components/marketing/StatsRoad';
+import { WorldPortraits } from '@/components/marketing/WorldPortraits';
 import { LinkButton } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { analytics } from '@/lib/db';
 import { compactNumber } from '@/lib/format';
-import { FACES, PHOTOS, type Photo } from '@/lib/photos';
+import { PHOTOS, type Photo } from '@/lib/photos';
 import { cohortStage } from '@/lib/site';
 import { PARTNERS } from '@/content/partnerships';
 import { pageMeta } from '@/lib/seo';
@@ -187,6 +188,28 @@ export default async function LandingPage() {
         />
       </div>
 
+      {/* Who the programme reaches, shown as well as told: health workers on
+          four continents, strung along the globe's own arc. Licensed
+          photographs, so nobody in them is captioned as a member. The figures
+          are the programme's own, from /about. */}
+      <section className="mx-auto max-w-content px-gutter pt-20 md:px-container-margin md:pt-24">
+        <div className="grid gap-5 lg:grid-cols-2 lg:items-end lg:gap-16">
+          <Reveal>
+            <h2 className="max-w-[15ch] font-display text-[32px] font-bold leading-tight text-primary md:text-[42px]">
+              Every pairing crosses a border
+            </h2>
+          </Reveal>
+          <Reveal delay={80}>
+            <p className="max-w-[46ch] text-body-lg leading-relaxed text-on-surface-variant">
+              The programme&rsquo;s second call drew 321 applications from 65 countries; by 2023 there
+              were 966 SYP applications for 120 places. Each pairing matches an SYP with a mentor in
+              another country.
+            </p>
+          </Reveal>
+        </div>
+        <WorldPortraits className="mt-14 lg:mt-20" />
+      </section>
+
       {/* Try the matching engine --------------------------------------------- */}
       <section id="platform" className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin">
         <Reveal>
@@ -277,51 +300,25 @@ export default async function LandingPage() {
         </ul>
       </section>
 
-      {/* Voice -------------------------------------------------------------- */}
-      <section className="border-y border-outline-variant/30 bg-surface-container-low py-16">
-        <div className="mx-auto w-[99%] max-w-none px-gutter md:px-container-margin">
-          <Reveal>
-            <figure className="mx-auto grid max-w-4xl items-center gap-8 sm:grid-cols-[auto_1fr]">
-              <Image
-                src={PHOTOS.voiceCoordinator.src}
-                alt={PHOTOS.voiceCoordinator.alt}
-                width={PHOTOS.voiceCoordinator.width}
-                height={PHOTOS.voiceCoordinator.height}
-                sizes="176px"
-                className="mx-auto h-40 w-40 rounded-[1.75rem] object-cover shadow-ambient sm:h-44 sm:w-44"
-              />
-              <div>
-                <blockquote className="font-display text-headline-md font-semibold leading-snug text-primary md:text-[28px]">
-                  “The score turned a vague worry into a scheduled conversation the same
-                  afternoon.”
-                </blockquote>
-                <figcaption className="mt-5 text-label-md text-on-surface-variant">
-                  Programme coordinator
-                  <span aria-hidden className="mx-2 text-outline">
-                    ·
-                  </span>
-                  teaching hospital, Nairobi
-                </figcaption>
-              </div>
-            </figure>
-          </Reveal>
-        </div>
-      </section>
-
       {/* CTA ---------------------------------------------------------------- */}
       <section id="start" className="mx-auto w-[99%] max-w-none px-gutter py-16 md:px-container-margin">
         <Reveal>
           <div className="relative overflow-hidden rounded-[2rem]">
             <Image
-              src={PHOTOS.ctaTheatre.src}
-              alt={PHOTOS.ctaTheatre.alt}
-              width={PHOTOS.ctaTheatre.width}
-              height={PHOTOS.ctaTheatre.height}
+              src={PHOTOS.worldNursesBaguio.src}
+              alt={PHOTOS.worldNursesBaguio.alt}
+              width={PHOTOS.worldNursesBaguio.width}
+              height={PHOTOS.worldNursesBaguio.height}
               sizes="(max-width: 1400px) 100vw, 1400px"
-              className="absolute inset-0 h-full w-full object-cover"
+              className={cn('absolute inset-0 h-full w-full object-cover', PHOTOS.worldNursesBaguio.focal)}
             />
-            {/* A lighter navy wash: the photograph should still read as itself, not just texture. */}
-            <div className="absolute inset-0 bg-primary/45" aria-hidden />
+            {/* A navy wash, deepest behind the words and lightest at the edges:
+                a whole team fills this photograph, so an even veil light enough
+                to show them left the heading over their faces unreadable. */}
+            <div
+              className="absolute inset-0 bg-[radial-gradient(ellipse_60%_75%_at_50%_50%,rgb(var(--primary)/0.86),rgb(var(--primary)/0.55)_70%,rgb(var(--primary)/0.4))]"
+              aria-hidden
+            />
             <div className="relative px-8 py-16 text-center text-on-primary [perspective:1200px] md:py-20">
               <Reveal>
                 <h2 className="mx-auto max-w-2xl font-display text-[32px] font-bold leading-tight md:text-[42px]">
@@ -350,38 +347,5 @@ export default async function LandingPage() {
 
       <SiteFooter />
     </div>
-  );
-}
-
-/**
- * A six-bar sparkline for the hero's match-rate card.
- *
- * Drawn inline rather than pulled from an icon set: it is a shape, not a
- * symbol, and at this size a chart component would be more machinery than the
- * decoration is worth.
- */
-function Sparkline({ className }: { className?: string }) {
-  const bars = [40, 55, 48, 70, 82, 100];
-  return (
-    <svg
-      viewBox="0 0 72 24"
-      width={72}
-      height={24}
-      aria-hidden
-      className={className}
-      fill="currentColor"
-    >
-      {bars.map((height, index) => (
-        <rect
-          key={index}
-          x={index * 13}
-          y={24 - (height / 100) * 24}
-          width={7}
-          height={(height / 100) * 24}
-          rx={2}
-          opacity={0.35 + (index / (bars.length - 1)) * 0.65}
-        />
-      ))}
-    </svg>
   );
 }
