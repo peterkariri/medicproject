@@ -15,7 +15,7 @@ multi-megabyte original.
 | `hero-collaboration.jpg` | [5452224](https://www.pexels.com/photo/5452224/) | Homepage hero |
 | `capability-health.jpg` | [7580257](https://www.pexels.com/photo/7580257/) | Homepage steps (mentor: apply); Programmes — matching; Women Mentoring Women |
 | `capability-matching.jpg` | [5452190](https://www.pexels.com/photo/5452190/) | Homepage steps (SYP: match); Women Mentoring Women |
-| `capability-workspace.jpg` | [19963124](https://www.pexels.com/photo/19963124/) | Homepage steps (mentor: selection); About |
+| `capability-workspace.jpg` | [19963124](https://www.pexels.com/photo/19963124/) | Homepage steps (mentor: selection) |
 | `capability-roadmap.jpg` | [35531445](https://www.pexels.com/photo/35531445/) | Homepage steps (SYP: selection) |
 | `community-care.jpg` | [8248433](https://www.pexels.com/photo/8248433/) | Homepage steps (mentor: mentor) |
 | `console-clinicians.jpg` | [4989148](https://www.pexels.com/photo/4989148/) | Homepage — "Built for both sides of the pairing" |
@@ -35,13 +35,13 @@ programme's own photographs. Places are given only where Pexels records them.
 
 | File | Pexels photo | Where Pexels places it | Used on |
 | --- | --- | --- | --- |
-| `world-doctor-weinstadt.jpg` | [36064753](https://www.pexels.com/photo/36064753/) | Weinstadt, Germany | Homepage arc; Programmes — mentor track |
+| `world-doctor-weinstadt.jpg` | [36064753](https://www.pexels.com/photo/36064753/) | Weinstadt, Germany | Homepage arc; About — how the programme runs |
 | `world-doctor-glasses.jpg` | [5722163](https://www.pexels.com/photo/5722163/) | — | Homepage arc |
 | `world-doctor-corridor.jpg` | [32428850](https://www.pexels.com/photo/32428850/) | — | Homepage arc |
 | `world-health-officer.jpg` | [38451634](https://www.pexels.com/photo/38451634/) | — | Homepage arc; Programmes opening |
 | `world-nurse-reading.jpg` | [32205055](https://www.pexels.com/photo/32205055/) | — | Homepage arc (wide screens); Blog opening |
 | `world-doctor-desk.jpg` | [8376281](https://www.pexels.com/photo/8376281/) | — | Homepage arc; Contact opening |
-| `world-senior-doctor.jpg` | [8460094](https://www.pexels.com/photo/8460094/) | — | Homepage arc |
+| `world-senior-doctor.jpg` | [8460094](https://www.pexels.com/photo/8460094/) | — | Homepage arc; Programmes — mentor track |
 | `world-young-doctor.jpg` | [10695742](https://www.pexels.com/photo/10695742/) | — | Homepage steps (SYP: apply) |
 | `world-doctor-xray.jpg` | [32251892](https://www.pexels.com/photo/32251892/) | — | Programmes — SYP track |
 | `world-clinic-tindouf.jpg` | [30313899](https://www.pexels.com/photo/30313899/) | Tindouf, Algeria | About opening; homepage steps (mentor: match) |

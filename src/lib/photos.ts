@@ -45,6 +45,21 @@ const photo = (
   focal?: string,
 ): Photo => ({ src: `/images/photos/${file}.jpg`, alt, width, height, focal });
 
+/**
+ * How many times wider than its frame a photo renders when it is cropped to
+ * fill it (`object-cover`), for working out `sizes`.
+ *
+ * A photo wider than its frame is scaled to the frame's height, so it is drawn
+ * wider than the frame itself. `sizes` describes the frame, so without this the
+ * browser fetches too few pixels: a landscape photo in a tall 4:5 frame came out
+ * nearly half as sharp as it should on a retina screen.
+ *
+ * @param frameAspect the frame's width divided by its height
+ */
+export function coverWidth(photo: Photo, frameAspect: number): number {
+  return Math.max(1, photo.width / photo.height / frameAspect);
+}
+
 export const PHOTOS = {
   heroCollaboration: photo(
     'hero-collaboration',
@@ -136,8 +151,8 @@ export const PHOTOS = {
   worldDoctorWeinstadt: photo(
     'world-doctor-weinstadt',
     'A doctor in a white coat, stethoscope around her neck, resting her chin on her clasped hands',
+    2400,
     1600,
-    1067,
     'object-[51%_30%]',
   ),
   worldDoctorGlasses: photo(

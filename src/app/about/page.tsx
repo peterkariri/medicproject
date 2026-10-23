@@ -8,7 +8,7 @@ import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { LinkButton } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
-import { PHOTOS } from '@/lib/photos';
+import { coverWidth, PHOTOS } from '@/lib/photos';
 import { VALUES, TIMELINE } from '@/content/about';
 import { PageHero } from '@/components/marketing/PageHero';
 import { pageMeta } from '@/lib/seo';
@@ -64,15 +64,15 @@ export default async function AboutPage() {
                 className="absolute -right-6 -top-8 -z-10 h-40 w-40 rounded-full bg-secondary/20 blur-3xl"
               />
               <Image
-                src={PHOTOS.capabilityWorkspace.src}
-                alt={PHOTOS.capabilityWorkspace.alt}
-                width={PHOTOS.capabilityWorkspace.width}
-                height={PHOTOS.capabilityWorkspace.height}
-                sizes="(max-width: 768px) 100vw, 45vw"
+                src={PHOTOS.worldDoctorWeinstadt.src}
+                alt={PHOTOS.worldDoctorWeinstadt.alt}
+                width={PHOTOS.worldDoctorWeinstadt.width}
+                height={PHOTOS.worldDoctorWeinstadt.height}
+                sizes={`(max-width: 768px) ${Math.round(100 * coverWidth(PHOTOS.worldDoctorWeinstadt, 4 / 5))}vw, ${Math.round(46 * coverWidth(PHOTOS.worldDoctorWeinstadt, 4 / 5))}vw`}
                 className={cn(
                   'aspect-[4/5] w-full object-cover shadow-ambient-lg',
                   'rounded-tl-[4rem] rounded-tr-lg rounded-br-[4rem] rounded-bl-lg',
-                  PHOTOS.capabilityWorkspace.focal ?? 'object-center',
+                  PHOTOS.worldDoctorWeinstadt.focal ?? 'object-center',
                 )}
               />
             </div>

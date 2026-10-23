@@ -95,12 +95,12 @@ export default async function ProgramsPage() {
           <Reveal>
             <div className="overflow-hidden rounded-3xl border border-outline-variant/30 bg-surface-container-lowest">
               <Image
-                src={PHOTOS.worldDoctorWeinstadt.src}
-                alt={PHOTOS.worldDoctorWeinstadt.alt}
-                width={PHOTOS.worldDoctorWeinstadt.width}
-                height={PHOTOS.worldDoctorWeinstadt.height}
+                src={PHOTOS.worldSeniorDoctor.src}
+                alt={PHOTOS.worldSeniorDoctor.alt}
+                width={PHOTOS.worldSeniorDoctor.width}
+                height={PHOTOS.worldSeniorDoctor.height}
                 sizes="(max-width: 1024px) 100vw, 40vw"
-                className={cn('aspect-[16/9] w-full object-cover', PHOTOS.worldDoctorWeinstadt.focal ?? 'object-center')}
+                className={cn('aspect-[16/9] w-full object-cover', PHOTOS.worldSeniorDoctor.focal ?? 'object-center')}
               />
               <div className="p-7">
                 <h3 className="font-display text-body-lg font-bold text-primary">What we look for</h3>

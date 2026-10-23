@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useRef, type CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
-import { PHOTOS, type Photo } from '@/lib/photos';
+import { coverWidth, PHOTOS, type Photo } from '@/lib/photos';
 import { useInView, type ViewPosition } from './useInView';
 
 /**
@@ -50,6 +50,15 @@ const PORTRAITS: Portrait[] = [
 ];
 
 const CENTRE = (PORTRAITS.length - 1) / 2;
+
+/**
+ * At least 1.4 frame-widths, enough for the push-ins; more for a landscape
+ * photo, which is cropped to the oval and drawn wider than it.
+ */
+function sizesFor(photo: Photo) {
+  const k = Math.max(1.4, coverWidth(photo, 3 / 4));
+  return `(min-width: 1024px) ${Math.round(13 * k)}vw, ${Math.round(30 * k)}vw`;
+}
 
 /** Hidden states sit on the side the row will arrive from, as in Reveal. */
 const STATE: Record<ViewPosition, string> = {
@@ -125,7 +134,7 @@ export function WorldPortraits({ className }: { className?: string }) {
                   src={p.photo.src}
                   alt=""
                   fill
-                  sizes="(min-width: 1024px) 18vw, 40vw"
+                  sizes={sizesFor(p.photo)}
                   className={cn('object-cover', p.photo.focal ?? 'object-center', p.zoom)}
                 />
               </div>

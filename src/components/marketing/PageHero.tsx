@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import type { Photo } from '@/lib/photos';
+import { coverWidth, type Photo } from '@/lib/photos';
 import { Reveal } from './Reveal';
 
 /**
@@ -62,6 +62,9 @@ function CurvedPhoto({ photo }: { photo: Photo }) {
   // what shows between them is a thin rim tracing the edge.
   const frame =
     'relative -mx-gutter h-[min(72vw,360px)] md:mx-0 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[44%]';
+  // The panel is roughly 1.08:1 on wide screens and 1.39:1 on phones, so a
+  // landscape photo is drawn wider than either and needs more pixels.
+  const sizes = `(min-width: 1024px) ${Math.round(44 * coverWidth(photo, 1.08))}vw, ${Math.round(100 * coverWidth(photo, 1.39))}vw`;
   return (
     <div aria-hidden={!photo.alt} className={cn(frame, 'mt-10 lg:mt-0')}>
       <div className="absolute inset-0 bg-[rgb(var(--brand-blue)/0.55)] [clip-path:ellipse(86%_101%_at_50%_100%)] lg:[clip-path:ellipse(100.4%_90.4%_at_100%_50%)]" />
@@ -72,7 +75,7 @@ function CurvedPhoto({ photo }: { photo: Photo }) {
             alt={photo.alt}
             fill
             priority
-            sizes="(min-width: 1024px) 44vw, 100vw"
+            sizes={sizes}
             className={cn('object-cover', photo.focal ?? 'object-center')}
           />
         </div>
