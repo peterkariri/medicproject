@@ -150,9 +150,10 @@ export async function createPerson(input: {
     title: input.title?.trim() || DEFAULT_TITLE[input.role],
     specialty: input.specialty ?? 'Global Health',
     stage: input.stage?.trim() || '—',
-    // None rather than whichever institution happens to be first: that
-    // filed real people under a seeded hospital they have nothing to do with.
-    institutionId: input.institutionId ?? '',
+    // Only a real institution on the platform; otherwise none. A spreadsheet's
+    // institution column holds a name, not an id, and the database refuses an
+    // id that isn't in its institutions table — which made every upload fail.
+    institutionId: resolveInstitutionId(input.institutionId),
     location: input.location?.trim() || 'Remote',
     languages: input.languages?.length ? input.languages : ['English'],
     interests: input.interests ?? [],
@@ -173,14 +174,44 @@ export async function createPerson(input: {
   };
   store.people.push(person);
   try {
-    const { dropped } = await persistInsertTolerant(TABLES.people, person, ['programmeId', 'cohorts', 'category']);
+    // No institution is stored as null, which the foreign key allows.
+    const row = { ...person, institutionId: person.institutionId || null };
+    const { dropped } = await persistInsertTolerant(TABLES.people, row, ['programmeId', 'cohorts', 'category']);
     if (dropped.length) {
       console.warn('[db] people: dropped columns on insert:', dropped.join(', '));
     }
   } catch (err) {
-    console.error('[db] failed to persist person, continuing with in-memory store:', err);
+    // This used to be logged and ignored, so an import reported people as
+    // added who were never saved — they vanished on the next page load, and
+    // their invites failed for want of a person to point at. Now it fails.
+    store.people.splice(store.people.indexOf(person), 1);
+    console.error('[db] failed to save person:', err);
+    throw new PersonNotSavedError(err);
   }
   return person;
+}
+
+/** A person the database refused to store; the message says what to do. */
+export class PersonNotSavedError extends Error {
+  constructor(cause: unknown) {
+    const detail = cause instanceof Error ? cause.message : String(cause);
+    super(
+      /institutionId|null value/i.test(detail)
+        ? 'The database still requires an institution for every person. Run supabase/migrations/20261219170000_people_institution_optional.sql in the Supabase SQL editor, then try again.'
+        : `The database refused this person: ${detail}`,
+    );
+    this.name = 'PersonNotSavedError';
+  }
+}
+
+/** The id of an institution on the platform matching an id or name, or '' for none. */
+function resolveInstitutionId(value: string | undefined): string {
+  const wanted = value?.trim().toLowerCase();
+  if (!wanted) return '';
+  const match = store.institutions.find(
+    (i) => i.id.toLowerCase() === wanted || i.name.toLowerCase() === wanted || i.shortName.toLowerCase() === wanted,
+  );
+  return match?.id ?? '';
 }
 
 /**

@@ -193,7 +193,12 @@ export async function hydrate(collections: Collection[] = ALL_COLLECTIONS): Prom
       ({ data, error } = await runQuery());
     }
     assertOk(loader.table, error);
-    setCollection(loader.key, (data ?? []) as Store[typeof loader.key]);
+    let rows = (data ?? []) as Store[typeof loader.key];
+    // A person with no institution is stored as null; the app reads it as ''.
+    if (loader.key === 'people') {
+      rows = (rows as Store['people']).map((p) => (p.institutionId == null ? { ...p, institutionId: '' } : p)) as typeof rows;
+    }
+    setCollection(loader.key, rows);
   });
 
   // One flaky table read used to take the whole page down with a 500, because

@@ -16,6 +16,8 @@ interface ImportResponse {
   category: PersonCategory;
   categoryLabel: string;
   importedCount: number;
+  /** People the database refused — not imported, no invite. */
+  notSaved?: { name: string; email: string; error: string }[];
   returningCount: number;
   errorCount: number;
   errors: { row: number; error: string }[];
@@ -335,6 +337,11 @@ export function ApplicantImportModal({
                   {result.importedCount} {result.categoryLabel} {copy.pluralNoun} imported & distributed across coordinators
                   {result.cohort ? ` into ${result.cohort}` : ''}.
                 </p>
+                {(result.notSaved?.length ?? 0) > 0 && (
+                  <p role="alert" className="mt-2 text-label-sm font-semibold text-error">
+                    {result.notSaved!.length} could not be saved and were not imported: {result.notSaved![0].error}
+                  </p>
+                )}
                 {result.returningCount > 0 && (
                   <p className="text-label-sm text-on-surface-variant">
                     {result.returningCount} already had an account from an earlier year and were added to{' '}

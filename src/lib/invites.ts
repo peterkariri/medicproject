@@ -34,6 +34,8 @@ export interface CreateInviteResult {
   invite: Invite;
   /** False when the write to Postgres failed — the invite exists only for this request. */
   persisted: boolean;
+  /** Why it wasn't saved, when it wasn't. */
+  error?: string;
 }
 
 /**
@@ -72,7 +74,7 @@ export async function createInvite(input: CreateInviteInput): Promise<CreateInvi
       `[invites] failed to persist invite for ${invite.email} — the claim link will not survive past this request:`,
       err,
     );
-    return { invite, persisted: false };
+    return { invite, persisted: false, error: err instanceof Error ? err.message : String(err) };
   }
 }
 

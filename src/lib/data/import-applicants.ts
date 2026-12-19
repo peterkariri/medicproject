@@ -201,16 +201,27 @@ export async function importApplicants(
 
   const plan = distributeEqually(fresh, auth.user.programmeId);
 
-  const createdPeople = await Promise.all(
-    plan.map((p) =>
-      createPerson({
-        ...p.item,
-        assignedCoordinatorId: p.coordinatorId,
-        ...(cohort ? { cohorts: [cohort] } : {}),
-        category,
-      }),
-    ),
-  );
+  // One at a time, and each failure kept: a person the database refused is
+  // reported as not saved, never counted as imported.
+  const createdPeople: Awaited<ReturnType<typeof createPerson>>[] = [];
+  const notSaved: { name: string; email: string; error: string }[] = [];
+  for (const p of plan) {
+    try {
+      createdPeople.push(
+        await createPerson({
+          ...p.item,
+          assignedCoordinatorId: p.coordinatorId,
+          ...(cohort ? { cohorts: [cohort] } : {}),
+          category,
+        }),
+      );
+    } catch (err) {
+      notSaved.push({ name: p.item.name, email: p.item.email, error: err instanceof Error ? err.message : String(err) });
+    }
+  }
+  if (createdPeople.length === 0 && notSaved.length > 0 && returning.length === 0) {
+    return badRequest(`Nobody was saved. ${notSaved[0].error}`);
+  }
 
   // A bulk import is the *only* way this role gets a login (see roles.ts —
   // there is no self-service sign-up), so every row created above also gets
@@ -220,7 +231,7 @@ export async function importApplicants(
   const origin = new URL(request.url).origin;
   const invites = await Promise.all(
     createdPeople.map(async (person) => {
-      const { invite, persisted } = await createInvite({
+      const { invite, persisted, error: inviteError } = await createInvite({
         personId: person.id,
         programmeId: person.programmeId,
         email: person.email,
@@ -233,7 +244,7 @@ export async function importApplicants(
           name: person.name,
           email: person.email,
           delivered: false,
-          error: 'Could not save the invite record — apply the latest database migration and resend from the profile.',
+          error: `Could not save the invite record (${inviteError ?? 'unknown error'}). Resend it from the person's profile once that is fixed.`,
         };
       }
 
@@ -258,11 +269,12 @@ export async function importApplicants(
     category,
     categoryLabel: categoryLabel(category),
     importedCount: createdPeople.length,
+    notSaved,
     returningCount: returning.length,
     returning,
     errorCount: errors.length,
     errors,
-    assignments: plan.map((p) => ({
+    assignments: plan.filter((p) => !notSaved.some((n) => n.email === p.item.email)).map((p) => ({
       name: p.item.name,
       email: p.item.email,
       assignedCoordinatorName: p.coordinatorName,

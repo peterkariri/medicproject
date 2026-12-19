@@ -50,7 +50,8 @@ create table people (
   title               text not null,
   specialty           text not null,
   stage               text not null,
-  "institutionId"     text not null references institutions(id) on delete restrict,
+  -- Optional: imported people often have no institution on the platform (migration 20261219170000).
+  "institutionId"     text references institutions(id) on delete restrict,
   location            text not null,
   languages           text[] not null default '{}',
   interests           text[] not null default '{}',
