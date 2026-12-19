@@ -11,3 +11,9 @@ coverage/
 # Local Claude Code settings
 .claude/settings.local.json
 netlify-env.txt
+
+# VPS deploy: side build folders and the server's own settings (never commit keys)
+.next-build/
+.next-previous/
+.next-served/
+.env.production

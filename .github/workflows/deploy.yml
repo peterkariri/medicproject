@@ -1,0 +1,53 @@
+name: Deploy to VPS
+
+# After CI passes on a push to main, the VPS deploys the commit CI tested:
+# it pulls, builds beside the live site, swaps the build in and restarts
+# (scripts/deploy-vps.sh). A failed CI run deploys nothing.
+#
+# Needs three repository secrets (Settings → Secrets and variables → Actions):
+#   VPS_HOST         the server's address
+#   VPS_SSH_KEY      a private key the server accepts only for running the deploy script
+#   VPS_KNOWN_HOSTS  the server's host key line, from `ssh-keyscan`
+# Until they are set, this workflow says so and does nothing.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time, and never cut one off halfway.
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Deploy over SSH
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$SSH_KEY" ] || [ -z "$KNOWN_HOSTS" ]; then
+            echo "::warning::VPS_HOST, VPS_SSH_KEY or VPS_KNOWN_HOSTS is not set, so nothing was deployed."
+            exit 0
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # The key may only run the deploy script on the server; this names the commit.
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+            "root@$HOST" "deploy $COMMIT"

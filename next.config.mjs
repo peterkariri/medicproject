@@ -50,6 +50,9 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The VPS deploy builds into a side folder while the live site keeps
+  // serving, then swaps it in (scripts/deploy-vps.sh). Unset everywhere else.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   reactStrictMode: true,
   poweredByHeader: false,
   // Hides the floating dev-mode badge in the corner of the viewport.
