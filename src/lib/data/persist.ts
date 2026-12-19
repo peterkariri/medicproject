@@ -35,24 +35,35 @@ export async function persistInsertTolerant<T extends object>(
 ): Promise<{ inserted: true; dropped: (keyof T)[] }> {
   if (!supabase) return { inserted: true, dropped: [] };
 
-  const { error } = await supabase.from(table).insert(row);
-  if (!error) return { inserted: true, dropped: [] };
-
-  if (!isUnknownColumn(error.message) || optional.length === 0) {
-    assertOk(table, error);
+  // Drop only the column the database says it lacks, one at a time. This used
+  // to drop every optional column at once, so one missing column (say
+  // `category`) also threw away the cohort year, and people uploaded into
+  // 2027 were saved with no year and vanished from the 2027 view.
+  const reduced = { ...row };
+  const dropped: (keyof T)[] = [];
+  for (;;) {
+    const { error } = await supabase.from(table).insert(reduced);
+    if (!error) break;
+    const missing = /could not find the '(.+?)' column/i.exec(error.message)?.[1] as keyof T | undefined;
+    const droppable =
+      missing !== undefined && optional.includes(missing) && !dropped.includes(missing)
+        ? missing
+        : // PGRST204 without a column name: fall back to the next optional one present.
+          isUnknownColumn(error.message)
+          ? optional.find((k) => k in reduced && !dropped.includes(k))
+          : undefined;
+    if (droppable === undefined) assertOk(table, error);
+    delete reduced[droppable!];
+    dropped.push(droppable!);
   }
 
-  const reduced = { ...row };
-  optional.forEach((key) => delete reduced[key]);
-
-  const retry = await supabase.from(table).insert(reduced);
-  assertOk(table, retry.error);
-
-  console.warn(
-    `[persist] ${table}: dropped ${optional.map(String).join(', ')} — the database has not been ` +
-      'migrated for those columns yet. Apply supabase/migrations to keep the value.',
-  );
-  return { inserted: true, dropped: optional };
+  if (dropped.length) {
+    console.warn(
+      `[persist] ${table}: saved without ${dropped.map(String).join(', ')} — the database has not been ` +
+        'migrated for those columns yet. Apply supabase/migrations to keep the value.',
+    );
+  }
+  return { inserted: true, dropped };
 }
 
 export async function persistUpsert<T extends object>(table: TableName, row: T): Promise<void> {

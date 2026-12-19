@@ -17,16 +17,17 @@ export function distributeEqually<T>(
 ): DistributionAssignment<T>[] {
   if (items.length === 0) return [];
 
-  // Get all active coordinators in scope
+  // Only real coordinators in scope. With none, people are left unassigned:
+  // this used to fall back to the demo coordinator 'p-priya-raman', who
+  // doesn't exist on a real database, so every imported person was refused
+  // by the people_assignedCoordinatorId_fkey foreign key.
   const coordinators = getPeopleByRole(scope, 'coordinator');
-  
-  // Fallback if no coordinator is registered yet — assign to primary demo coordinator
-  const coordinatorList = coordinators.length > 0
-    ? coordinators
-    : [{ id: 'p-priya-raman', name: 'Priya Raman' }];
+  if (coordinators.length === 0) {
+    return items.map((item) => ({ item, coordinatorId: '', coordinatorName: 'No coordinator yet' }));
+  }
 
   return items.map((item, index) => {
-    const assignedCoordinator = coordinatorList[index % coordinatorList.length]!;
+    const assignedCoordinator = coordinators[index % coordinators.length]!;
     return {
       item,
       coordinatorId: assignedCoordinator.id,

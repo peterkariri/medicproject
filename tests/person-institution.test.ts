@@ -28,3 +28,14 @@ describe('a new person’s institution', () => {
     expect(p.institutionId).toBe('');
   });
 });
+
+describe('uploading when the programme has no coordinators', () => {
+  it('leaves people unassigned instead of pointing at a demo coordinator', async () => {
+    const { distributeEqually } = await import('@/lib/distribution');
+    store.people = store.people.filter((p) => p.role !== 'coordinator');
+    const plan = distributeEqually([{ n: 1 }, { n: 2 }]);
+    expect(plan.map((p) => p.coordinatorId)).toEqual(['', '']);
+    const person = await createPerson({ name: 'D', role: 'mentee', programmeId: 'prog-demo', email: 'd@ex.org', assignedCoordinatorId: plan[0].coordinatorId });
+    expect(person.assignedCoordinatorId).toBeUndefined();
+  });
+});

@@ -117,9 +117,11 @@ describe('distributeEqually', () => {
     expect(perCoordinator.has(second.id)).toBe(true);
   });
 
-  it('falls back to the seeded coordinator when a programme has none registered', () => {
+  it('leaves people unassigned when a programme has no coordinators', () => {
+    // It used to fall back to the demo coordinator, who doesn't exist on a
+    // real database — every imported person was refused by its foreign key.
     const plan = distributeEqually([{ id: 1 }], 'prog-with-no-coordinators');
-    expect(plan[0]!.coordinatorId).toBe('p-priya-raman');
+    expect(plan[0]!.coordinatorId).toBe('');
   });
 });
 
