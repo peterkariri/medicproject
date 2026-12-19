@@ -24,12 +24,16 @@ interface PathwayStep {
 const MENTOR_STEPS: PathwayStep[] = [
   {
     title: 'Apply',
-    caption: `Answer the call for applications, open from ${longDate(COHORT.mentorCallOpens)}.`,
+    get caption() {
+      return `Answer the call for applications, open from ${longDate(COHORT.mentorCallOpens)}.`;
+    },
     photo: PHOTOS.capabilityHealth,
   },
   {
     title: 'Selection',
-    caption: `The team reviews applications against its criteria in ${COHORT.matchingMonth}.`,
+    get caption() {
+      return `The team reviews applications against its criteria in ${COHORT.matchingMonth}.`;
+    },
     photo: PHOTOS.capabilityWorkspace,
   },
   {
@@ -44,7 +48,9 @@ const MENTOR_STEPS: PathwayStep[] = [
   },
   {
     title: 'Mentor',
-    caption: `Guide 2–4 SYPs for five months, ${longDate(COHORT.starts)} to ${longDate(COHORT.ends)}.`,
+    get caption() {
+      return `Guide 2–4 SYPs for five months, ${longDate(COHORT.starts)} to ${longDate(COHORT.ends)}.`;
+    },
     photo: PHOTOS.communityCare,
   },
 ];
@@ -52,7 +58,9 @@ const MENTOR_STEPS: PathwayStep[] = [
 const SYP_STEPS: PathwayStep[] = [
   {
     title: 'Apply',
-    caption: `Answer the call for applications from ${longDate(COHORT.menteeCallOpens)} — the general programme or Women Mentoring Women.`,
+    get caption() {
+      return `Answer the call for applications from ${longDate(COHORT.menteeCallOpens)} — the general programme or Women Mentoring Women.`;
+    },
     photo: PHOTOS.worldYoungDoctor,
   },
   {
@@ -72,7 +80,9 @@ const SYP_STEPS: PathwayStep[] = [
   },
   {
     title: 'Grow',
-    caption: 'Five months of sessions with your mentor and group, a module each month, and a certificate on 2 June.',
+    get caption() {
+      return `Sessions with your mentor and group, a module each month, and a certificate at the closure on ${longDate(COHORT.ends)}.`;
+    },
     photo: PHOTOS.ctaTheatre,
   },
 ];

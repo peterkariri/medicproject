@@ -7,7 +7,8 @@ import { COHORT, longDate } from '@/lib/site';
  * two can never disagree.
  *
  * Dates and matching factors are read from the cohort calendar and the
- * matching engine rather than typed out. Typed out, they went stale: this
+ * matching engine rather than typed out. Answers with dates are getters, so
+ * they read the calendar as the admin last saved it, not as it was at startup. Typed out, they went stale: this
  * page said applications opened "at the end of April", that the cycle ran
  * May to September, and that matching weighed geography — none of which
  * was true of the 2026–27 cohort.
@@ -27,11 +28,15 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'When can I apply, as an SYP or a mentor?',
-    a: `For the ${COHORT.label} cohort, mentor applications open on ${longDate(COHORT.mentorCallOpens)} and SYP applications on ${longDate(COHORT.menteeCallOpens)}, through the call for applications. There is no sign-up form on this site: the team selects applicants in ${COHORT.matchingMonth} and emails the people selected a link to set up their account.`,
+    get a() {
+      return `For the ${COHORT.label} cohort, mentor applications open on ${longDate(COHORT.mentorCallOpens)} and SYP applications on ${longDate(COHORT.menteeCallOpens)}, through the call for applications — the forms are on the Contact page, one each for mentors and SYPs in the general programme and in Women Mentoring Women. There is no sign-up form on this site: the team selects applicants in ${COHORT.matchingMonth} and emails the people selected a link to set up their account. The mentorship runs from ${longDate(COHORT.starts)} to ${longDate(COHORT.ends)}, with programme meetings at ${COHORT.meetingTime} — every date is on the Get involved page.`;
+    },
   },
   {
     q: 'When does the programme start, and how long does it run?',
-    a: `The ${COHORT.label} cohort runs for five months, from ${longDate(COHORT.starts)} to ${longDate(COHORT.ends)}, after orientation mixers at the end of December. Many pairs stay in touch well beyond that on their own.`,
+    get a() {
+      return `The ${COHORT.label} cohort runs for five months, from ${longDate(COHORT.starts)} to ${longDate(COHORT.ends)}, after orientation mixers at the end of December. Many pairs stay in touch well beyond that on their own.`;
+    },
   },
   {
     q: 'Where is GHMe based?',

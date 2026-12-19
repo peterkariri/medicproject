@@ -277,8 +277,28 @@ export function rankMentors(
     .filter((m) => m.role === 'mentor')
     .map((mentor) => scoreMatch(mentee, mentor, mentorships, policy))
     .filter((result) => result.capacityUsed < result.capacityTotal)
-    .sort((a, b) => b.score - a.score)
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        // Equal scores used to go to whichever mentor the database listed
+        // first, so one mentor filled up while equally good ones waited. A
+        // tie now goes to the mentor with the lighter load, so work spreads…
+        a.capacityUsed / a.capacityTotal - b.capacityUsed / b.capacityTotal ||
+        // …and a tie on that too is broken by a fixed draw per pairing:
+        // repeatable, but unrelated to list order, name or institution.
+        tieDraw(mentee.id, a.mentorId) - tieDraw(mentee.id, b.mentorId),
+    )
     .slice(0, limit);
+}
+
+/** A repeatable number in [0, 1) for one mentee–mentor pair (FNV-1a), used only to break exact ties. */
+export function tieDraw(menteeId: string, mentorId: string): number {
+  let h = 0x811c9dc5;
+  for (const ch of `${menteeId}|${mentorId}`) {
+    h ^= ch.codePointAt(0)!;
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0) / 2 ** 32;
 }
 
 /**

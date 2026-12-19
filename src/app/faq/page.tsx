@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { loadSiteSettings } from '@/lib/site-settings';
 import Link from 'next/link';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -23,6 +24,7 @@ export const metadata: Metadata = pageMeta({
 export const revalidate = 3600;
 
 export default async function FaqPage() {
+  await loadSiteSettings();
 
   return (
     <div className="min-h-screen bg-surface">

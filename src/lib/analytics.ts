@@ -1,4 +1,5 @@
 import { store } from './data/store';
+import { mentorshipInCohort, personInCohort } from './cohorts';
 import type { Institution, Person, Role, SeriesPoint } from './types';
 
 /**
@@ -170,8 +171,8 @@ export interface DistributionRow {
  * — the shortage the coordinator console is there to surface.
  */
 export function specialtyDistribution(limit = 5): DistributionRow[] {
-  const mentors = store.people.filter((p) => p.role === 'mentor');
-  const mentees = store.people.filter((p) => p.role === 'mentee');
+  const mentors = store.people.filter((p) => p.role === 'mentor' && personInCohort(p));
+  const mentees = store.people.filter((p) => p.role === 'mentee' && personInCohort(p));
   if (!mentors.length) return [];
 
   const share = (rows: Person[], specialty: string) =>
@@ -237,18 +238,21 @@ export function platformStats() {
  */
 export function programmeStats(programmeId?: string) {
   const inScope = (id: string) => programmeId === undefined || id === programmeId;
-  const active = store.mentorships.filter((m) => m.status === 'active' && inScope(m.programmeId));
+  const active = store.mentorships.filter(
+    (m) => m.status === 'active' && inScope(m.programmeId) && mentorshipInCohort(m),
+  );
   const now = Date.now();
   const engaged = active.filter((m) => now - at(m.lastActivityAt) <= WINDOW_DAYS * DAY_MS).length;
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
 
   return {
-    totalMentors: store.people.filter((p) => p.role === 'mentor' && inScope(p.programmeId)).length,
+    totalMentors: store.people.filter((p) => p.role === 'mentor' && inScope(p.programmeId) && personInCohort(p))
+      .length,
     activeMentorships: active.length,
     /** Share of active pairs with any activity inside the last 30 days. */
     engagementRate: active.length ? Math.round((engaged / active.length) * 100) : 0,
     startedThisMonth: store.mentorships.filter(
-      (m) => at(m.startedAt) >= monthStart && inScope(m.programmeId),
+      (m) => at(m.startedAt) >= monthStart && inScope(m.programmeId) && mentorshipInCohort(m),
     ).length,
   };
 }

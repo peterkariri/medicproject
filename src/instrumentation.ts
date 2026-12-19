@@ -1,7 +1,13 @@
 import type { Instrumentation } from 'next';
 
-/** Required by Next's instrumentation contract even when there's nothing to set up on boot. */
-export async function register() {}
+/** Runs once when the server starts. */
+export async function register() {
+  // Load the admin's calendar and form links before the first page is served.
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { loadSiteSettings } = await import('./lib/site-settings');
+    await loadSiteSettings();
+  }
+}
 
 /**
  * Next's single hook for every uncaught error on the server — a route

@@ -4,6 +4,7 @@ import { computeHealth } from './health';
 import { safeJoinUrl } from './meeting-links';
 import { DEFAULT_POLICY, activeLoad, recommendationRank, scoreMatch } from './matching';
 import { nextId, store, resetStore } from './data/store';
+import { UNTAGGED, cohortView, mentorshipCohort, mentorshipInCohort, personInCohort } from './cohorts';
 import {
   persistDelete,
   persistInsert,
@@ -76,15 +77,25 @@ const inScope = (scope: ProgrammeScope, programmeId: string) =>
 export const scopeOf = (viewer: { role: Role; programmeId: string }): ProgrammeScope =>
   viewer.role === 'admin' ? ALL_PROGRAMMES : viewer.programmeId;
 
+/*
+ * Roster getters show the cohort the viewer is looking at (see
+ * `@/lib/cohorts`); `getPerson` and the per-person getters do not, so someone
+ * from an earlier year can still open their own pairing.
+ */
 export const getPeople = (scope: ProgrammeScope) =>
-  store.people.filter((p) => inScope(scope, p.programmeId));
+  store.people.filter((p) => inScope(scope, p.programmeId) && personInCohort(p));
 export const getPerson = (id: string) => store.people.find((p) => p.id === id);
 export const getPeopleByRole = (scope: ProgrammeScope, role: Role) =>
-  store.people.filter((p) => p.role === role && inScope(scope, p.programmeId));
+  store.people.filter((p) => p.role === role && inScope(scope, p.programmeId) && personInCohort(p));
+
+/** Whether anyone holds this role, in any programme or cohort. */
+export const roleHasPeople = (role: Role) => store.people.some((p) => p.role === role);
 
 /** Records a distribution step assigned to this coordinator — ownership, not a visibility filter. */
 export const getPeopleAssignedTo = (scope: ProgrammeScope, coordinatorId: string) =>
-  store.people.filter((p) => p.assignedCoordinatorId === coordinatorId && inScope(scope, p.programmeId));
+  store.people.filter(
+    (p) => p.assignedCoordinatorId === coordinatorId && inScope(scope, p.programmeId) && personInCohort(p),
+  );
 
 export function requirePerson(id: string): Person {
   const person = getPerson(id);
@@ -120,6 +131,8 @@ export async function createPerson(input: {
   capacity?: number;
   impactScore?: number;
   mentorshipHoursYtd?: number;
+  /** Cohort years — see `Person.cohorts`. */
+  cohorts?: string[];
 }): Promise<Person> {
   const person: Person = {
     id: nextId('p'),
@@ -142,6 +155,7 @@ export async function createPerson(input: {
     interests: input.interests ?? [],
     email: input.email,
     appliedAt: new Date().toISOString(),
+    ...(input.cohorts?.length ? { cohorts: input.cohorts } : {}),
     ...(input.assignedCoordinatorId ? { assignedCoordinatorId: input.assignedCoordinatorId } : {}),
     // A caller-supplied value (e.g. a CSV row's parsed capacity) always wins;
     // these are fallbacks for the signup path, which never sets them.
@@ -155,7 +169,7 @@ export async function createPerson(input: {
   };
   store.people.push(person);
   try {
-    const { dropped } = await persistInsertTolerant(TABLES.people, person, ['programmeId']);
+    const { dropped } = await persistInsertTolerant(TABLES.people, person, ['programmeId', 'cohorts']);
     if (dropped.length) {
       console.warn('[db] people: dropped columns on insert:', dropped.join(', '));
     }
@@ -176,7 +190,8 @@ export async function createPerson(input: {
 export function getIdentityFor(role: Role): Person {
   return (
     getPerson(seed.roleIdentity[role]) ??
-    getPeopleByRole(ALL_PROGRAMMES, role)[0] ??
+    // Any cohort: previewing a role must not depend on which year is shown.
+    store.people.find((p) => p.role === role) ??
     requirePerson(seed.roleIdentity[role])
   );
 }
@@ -217,12 +232,23 @@ export async function anonymizePerson(id: string): Promise<void> {
 /* -------------------------------------------------------------------------- */
 
 export const getMentorships = (scope: ProgrammeScope) =>
-  store.mentorships.filter((m) => inScope(scope, m.programmeId));
+  store.mentorships.filter((m) => inScope(scope, m.programmeId) && mentorshipInCohort(m));
 export const getMentorship = (id: string) => store.mentorships.find((m) => m.id === id);
 export const getMentorshipsForMentor = (mentorId: string) =>
   store.mentorships.filter((m) => m.mentorId === mentorId && m.status === 'active');
 export const getMentorshipsForMentee = (menteeId: string) =>
   store.mentorships.filter((m) => m.menteeId === menteeId && m.status === 'active');
+
+/**
+ * The SYP's active pairing in the cohort being shown — what matching asks.
+ * Unlike `getPrimaryMentorship`, a pairing from an earlier year doesn't count,
+ * so a returning SYP is matched again in their new year.
+ */
+export function getCurrentMentorshipForMentee(menteeId: string): Mentorship | undefined {
+  return getMentorshipsForMentee(menteeId)
+    .filter((m) => mentorshipInCohort(m))
+    .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())[0];
+}
 
 /** The mentee's primary (most recently started) active mentorship. */
 export function getPrimaryMentorship(menteeId: string): Mentorship | undefined {
@@ -234,7 +260,7 @@ export function getPrimaryMentorship(menteeId: string): Mentorship | undefined {
 /** Every active pair below the risk threshold, worst first. */
 export function getAtRiskMentorships(scope: ProgrammeScope) {
   return store.mentorships
-    .filter((m) => m.status === 'active' && inScope(scope, m.programmeId))
+    .filter((m) => m.status === 'active' && inScope(scope, m.programmeId) && mentorshipInCohort(m))
     .map((m) => ({ mentorship: m, health: computeHealth(m) }))
     .filter((row) => row.health.band === 'at-risk')
     .sort((a, b) => a.health.score - b.health.score);
@@ -706,24 +732,36 @@ export async function approveMatch(
   // follow it. Refuse rather than repair after the fact.
   if (mentee.programmeId !== mentor.programmeId) return { ok: false, reason: 'cross-programme' };
 
+  // The year this pairing belongs to: the one being viewed if the SYP is in
+  // it, otherwise the SYP's latest. A returning mentor's load and an SYP's
+  // existing pairing are counted within that year only, so last year's
+  // pairings neither fill this year's capacity nor block a new match.
+  const view = cohortView();
+  const cohort =
+    view && view !== UNTAGGED && mentee.cohorts?.includes(view) ? view : (mentee.cohorts?.at(-1) ?? null);
+  const sameYear = (m: Mentorship) => !cohort || mentorshipCohort(m) === cohort;
+  const yearMentorships = store.mentorships.filter(sameYear);
+
   const capacityTotal = mentor.capacity ?? 4;
-  const capacityUsed = activeLoad(mentorId, store.mentorships);
+  const capacityUsed = activeLoad(mentorId, yearMentorships);
   if (capacityUsed >= capacityTotal) {
     return { ok: false, reason: 'mentor-at-capacity', capacityUsed, capacityTotal };
   }
 
-  const existing = getPrimaryMentorship(menteeId);
+  const existing = getMentorshipsForMentee(menteeId)
+    .filter(sameYear)
+    .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())[0];
   if (existing && existing.id !== provenance.reassignFromMentorshipId) {
     return { ok: false, reason: 'mentee-already-paired', existingMentorshipId: existing.id };
   }
 
   const policy = provenance.policy ?? DEFAULT_POLICY;
-  const scored = scoreMatch(mentee, mentor, store.mentorships, policy);
+  const scored = scoreMatch(mentee, mentor, yearMentorships, policy);
   const rank = recommendationRank(
     mentee,
     mentorId,
     getPeopleByRole(mentee.programmeId, 'mentor'),
-    store.mentorships,
+    yearMentorships,
     policy,
   );
 
@@ -766,6 +804,7 @@ export async function approveMatch(
     flags: [],
     clinicalHealth: 70,
     researchProgress: 50,
+    cohort,
   };
   store.mentorships.push(mentorship);
 
@@ -786,7 +825,7 @@ export async function approveMatch(
   // is applied, insert it tolerantly rather than failing the whole approval —
   // confirmed necessary directly: without this, every approval 500'd against
   // the live database, because the column genuinely did not exist yet.
-  await persistInsertTolerant(TABLES.mentorships, mentorship, ['programmeId']);
+  await persistInsertTolerant(TABLES.mentorships, mentorship, ['programmeId', 'cohort']);
 
   if (existing) {
     existing.status = 'completed';
@@ -1066,7 +1105,7 @@ export function search(query: string, scope: ProgrammeScope, limit = 24): Search
   const hit = (value: string | undefined) => Boolean(value && value.toLowerCase().includes(q));
   const hits: SearchHit[] = [];
 
-  store.people.filter((p) => inScope(scope, p.programmeId)).forEach((person) => {
+  store.people.filter((p) => inScope(scope, p.programmeId) && personInCohort(p)).forEach((person) => {
     if (
       hit(person.name) ||
       hit(person.specialty) ||
@@ -1084,7 +1123,7 @@ export function search(query: string, scope: ProgrammeScope, limit = 24): Search
     }
   });
 
-  store.mentorships.filter((m) => inScope(scope, m.programmeId)).forEach((m) => {
+  store.mentorships.filter((m) => inScope(scope, m.programmeId) && mentorshipInCohort(m)).forEach((m) => {
     const mentor = getPerson(m.mentorId);
     const mentee = getPerson(m.menteeId);
     if (hit(m.track) || hit(mentor?.name) || hit(mentee?.name)) {
@@ -1207,12 +1246,12 @@ export const analytics = {
 /** Live counts derived from the store rather than hard-coded. */
 export function programmeSnapshot(scope: ProgrammeScope) {
   const active = store.mentorships.filter(
-    (m) => m.status === 'active' && inScope(scope, m.programmeId),
+    (m) => m.status === 'active' && inScope(scope, m.programmeId) && mentorshipInCohort(m),
   );
   const scored = active.map((m) => computeHealth(m).score);
   const atRisk = scored.filter((s) => s < 43).length;
   const healthy = scored.filter((s) => s >= 80).length;
-  const people = store.people.filter((p) => inScope(scope, p.programmeId));
+  const people = store.people.filter((p) => inScope(scope, p.programmeId) && personInCohort(p));
   return {
     activePairs: active.length,
     atRisk,

@@ -3,6 +3,10 @@ import type { AuthContext } from '@/lib/auth/session';
 import { inviteEmail, sendMail } from '@/lib/auth/mailer';
 import { createInvite } from '@/lib/invites';
 import { createPerson } from '@/lib/db';
+import { activeCohort, normaliseCohortLabel } from '@/lib/cohorts';
+import { store } from '@/lib/data/store';
+import { persistUpdate } from '@/lib/data/persist';
+import { TABLES } from '@/lib/supabase';
 import { distributeEqually } from '@/lib/distribution';
 import {
   applyMapping,
@@ -42,7 +46,22 @@ export async function importApplicants(
     mapping?: ColumnMapping;
     /** Parse and report only — write nothing. */
     preview?: boolean;
+    /**
+     * The cohort year these people join. Defaults to the current cohort.
+     * Must name a cohort the admin has created.
+     */
+    cohort?: string;
   }>(request);
+
+  let cohort: string | null = null;
+  if (body?.cohort !== undefined && body.cohort !== '') {
+    const label = normaliseCohortLabel(body.cohort);
+    const known = label ? store.cohorts.find((c) => c.label.toLowerCase() === label.toLowerCase()) : undefined;
+    if (!known) return badRequest('Choose a cohort year that exists — create it in the admin console first.');
+    cohort = known.label;
+  } else {
+    cohort = activeCohort()?.label ?? null;
+  }
 
   let rawCsv = body?.csvContent ?? '';
 
@@ -107,8 +126,11 @@ export async function importApplicants(
     // Previewed under the exact mapping the real import will use, so a dry run
     // that looks clean imports clean.
     const sample = processApplicantRows(parsedRows.slice(0, 10), role, auth.user.programmeId);
+    const all = processApplicantRows(parsedRows, role, auth.user.programmeId);
     return ok({
       preview: true,
+      cohort,
+      returningCount: all.valid.filter((p) => findReturning(p.email, role, auth.user.programmeId)).length,
       headers,
       rowCount: parsedRows.length,
       suggestedMapping: mapping,
@@ -135,10 +157,39 @@ export async function importApplicants(
   // fact and only shown once in the response, which meant it was never
   // actually stored anywhere and every coordinator's console still showed
   // the whole programme regardless of who it was "assigned" to.
-  const plan = distributeEqually(valid, auth.user.programmeId);
+  // Someone already on the roster in this role — a mentor coming back for a
+  // second year — keeps their record and their login, and gains this cohort.
+  // Creating a second person would split their history in two, and their
+  // claim link would fail anyway: an email can hold only one account.
+  const returning: { name: string; email: string }[] = [];
+  const fresh: typeof valid = [];
+  const seen = new Set<string>();
+  for (const row of valid) {
+    if (seen.has(row.email)) continue;
+    seen.add(row.email);
+    const existing = findReturning(row.email, role, auth.user.programmeId);
+    if (!existing) {
+      fresh.push(row);
+      continue;
+    }
+    if (cohort && !(existing.cohorts ?? []).includes(cohort)) {
+      const cohorts = [...(existing.cohorts ?? []), cohort];
+      await persistUpdate(TABLES.people, { id: existing.id }, { cohorts });
+      existing.cohorts = cohorts;
+    }
+    returning.push({ name: existing.name, email: existing.email });
+  }
+
+  const plan = distributeEqually(fresh, auth.user.programmeId);
 
   const createdPeople = await Promise.all(
-    plan.map((p) => createPerson({ ...p.item, assignedCoordinatorId: p.coordinatorId })),
+    plan.map((p) =>
+      createPerson({
+        ...p.item,
+        assignedCoordinatorId: p.coordinatorId,
+        ...(cohort ? { cohorts: [cohort] } : {}),
+      }),
+    ),
   );
 
   // A bulk import is the *only* way this role gets a login (see roles.ts —
@@ -183,7 +234,10 @@ export async function importApplicants(
   );
 
   return ok({
+    cohort,
     importedCount: createdPeople.length,
+    returningCount: returning.length,
+    returning,
     errorCount: errors.length,
     errors,
     assignments: plan.map((p) => ({
@@ -193,4 +247,12 @@ export async function importApplicants(
     })),
     invites,
   });
+}
+
+/** An existing person with this email and role in the programme, from any cohort. */
+function findReturning(email: string, role: ApplicantRole, programmeId: string) {
+  const address = email.trim().toLowerCase();
+  return store.people.find(
+    (p) => p.role === role && p.programmeId === programmeId && p.email.trim().toLowerCase() === address,
+  );
 }

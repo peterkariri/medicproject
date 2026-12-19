@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { loadSiteSettings } from '@/lib/site-settings';
 import { hydrate } from '@/lib/data/hydrate';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -61,6 +62,7 @@ const CONSOLES: { photo: Photo; eyebrow: string; title: string; points: string[]
 export const revalidate = 3600;
 
 export default async function LandingPage() {
+  await loadSiteSettings();
   try {
     // The one table the page reads: people, for the community count.
     // Non-fatal — a database blip drops that one figure, never the page.

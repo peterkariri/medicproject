@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { loadSiteSettings } from '@/lib/site-settings';
+import { ApplyForms } from '@/components/marketing/ApplyForms';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PhotoReveal } from '@/components/marketing/PhotoReveal';
@@ -6,7 +8,6 @@ import { KineticText } from '@/components/marketing/KineticText';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
-import { LinkButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
 import { PHOTOS } from '@/lib/photos';
@@ -25,6 +26,7 @@ export const metadata: Metadata = pageMeta({
 export const revalidate = 3600;
 
 export default async function WomenMentoringWomenPage() {
+  await loadSiteSettings();
 
   return (
     <div className="min-h-screen bg-surface">
@@ -146,13 +148,10 @@ export default async function WomenMentoringWomenPage() {
               Apply to the next Women Mentoring Women cohort
             </h2>
             <p className="mt-4 max-w-md text-body-md opacity-85">
-              Get in touch and note your interest in the Women Mentoring Women track when the
-              next application window opens.
+              Women Mentoring Women has its own application forms, for mentors and for SYPs.
             </p>
+            <ApplyForms tracks={['wmw']} tone="dark" className="mt-8 max-w-xl" />
             <div className="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-              <LinkButton href="/contact" size="md" variant="inverse" className="w-full whitespace-nowrap rounded-full py-3 sm:w-auto sm:px-7">
-                Apply now
-              </LinkButton>
               <Link
                 href="/programs"
                 className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-on-primary/40 px-4 py-3 text-label-md text-on-primary sm:w-auto sm:px-7 transition-colors hover:bg-on-primary/10"

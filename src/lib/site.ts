@@ -26,20 +26,15 @@ export const SITE = {
 /** Where contact-form messages are delivered. Server-only override. */
 export const contactInbox = () => process.env.CONTACT_INBOX?.trim() || SITE.contactEmail;
 
-/**
- * The 2026–27 cohort calendar, from the programme committee's timeline deck.
- * The homepage reads where the year currently is from this, so the hero says
- * "SYP applications open 31 October" until they do, and then says they are
- * open — rather than carrying a date that goes stale the day after it passes.
- */
-export const COHORT = {
-  label: '2026–27',
-  mentorCallOpens: '2026-09-30',
-  menteeCallOpens: '2026-10-31',
-  matchingMonth: 'November 2026',
-  starts: '2027-01-02',
-  ends: '2027-06-02',
-} as const;
+// The cohort calendar and application forms live in ./calendar, where the
+// admin's edits are applied over the defaults.
+export {
+  APPLICATION_FORMS,
+  COHORT,
+  cohortStage,
+  longDate,
+  type CohortStage,
+} from './calendar';
 
 /**
  * The canonical origin, for the sitemap, robots.txt, canonical links, share
@@ -73,48 +68,3 @@ export const PUBLIC_PAGES = [
 
 export const isPublicPath = (path: string) =>
   path === '/' || PUBLIC_PAGES.some((p) => path === p || path.startsWith(`${p}/`));
-
-/** "2026-09-30" → "30 September 2026", for dates read from COHORT. */
-export const longDate = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-
-export type CohortStage = { headline: string; detail: string };
-
-/** Where the cohort year is on `today`, phrased for a prospective applicant. */
-export function cohortStage(today = new Date()): CohortStage {
-  const at = (iso: string) => new Date(`${iso}T00:00:00Z`).getTime();
-  const t = today.getTime();
-  if (t < at(COHORT.mentorCallOpens)) {
-    return {
-      headline: 'Applications for the 2026–27 cohort open soon',
-      detail: 'Mentor applications open on 30 September; SYP applications follow on 31 October.',
-    };
-  }
-  if (t < at(COHORT.menteeCallOpens)) {
-    return {
-      headline: 'Mentor applications are open',
-      detail: 'SYP applications open on 31 October. Mentorship runs from 2 January to 2 June 2027.',
-    };
-  }
-  if (t < at(COHORT.starts)) {
-    return {
-      headline: 'SYP applications are open',
-      detail: `Selection and matching happen in ${COHORT.matchingMonth}; the cohort begins on 2 January 2027.`,
-    };
-  }
-  if (t <= at(COHORT.ends)) {
-    return {
-      headline: 'The 2026–27 cohort is underway',
-      detail: 'Mentorship runs until 2 June 2027. The next call for applications opens in the autumn.',
-    };
-  }
-  return {
-    headline: 'The 2026–27 cohort has finished',
-    detail: 'The next call for mentors and SYPs opens in the autumn.',
-  };
-}

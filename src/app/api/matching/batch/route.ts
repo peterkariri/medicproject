@@ -6,7 +6,7 @@ import {
   approveMatch,
   getMentorships,
   getPeopleByRole,
-  getPrimaryMentorship,
+  getCurrentMentorshipForMentee,
   getPerson,
 } from '@/lib/db';
 import { rankMentors, sortByApplicationOrder } from '@/lib/matching';
@@ -24,7 +24,7 @@ export const POST = withStore(async (request: Request) => {
 
   // Unpaired mentees, in strict application-queue order — see
   // `sortByApplicationOrder()` for why this can't just be array/query order.
-  const unpairedMentees = sortByApplicationOrder(allMentees.filter((m) => !getPrimaryMentorship(m.id)));
+  const unpairedMentees = sortByApplicationOrder(allMentees.filter((m) => !getCurrentMentorshipForMentee(m.id)));
 
   // An empty queue is a normal outcome, not a client error — surfacing it as
   // a 400 forced the UI to render "nothing to match" as a red error toast.

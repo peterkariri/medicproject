@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
 import { Input, Textarea } from '@/components/ui/Field';
@@ -11,7 +11,9 @@ import { api, ApiError } from '@/lib/api-client';
 export type ApplicantRole = 'mentor' | 'mentee';
 
 interface ImportResponse {
+  cohort: string | null;
   importedCount: number;
+  returningCount: number;
   errorCount: number;
   errors: { row: number; error: string }[];
   assignments: { name: string; email: string; assignedCoordinatorName: string }[];
@@ -20,6 +22,8 @@ interface ImportResponse {
 
 interface PreviewResponse {
   preview: true;
+  cohort: string | null;
+  returningCount: number;
   headers: string[];
   rowCount: number;
   suggestedMapping: Record<string, string>;
@@ -106,6 +110,27 @@ export function ApplicantImportModal({
   const [preview, setPreview] = useState<PreviewResponse | null>(null);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const { push } = useToast();
+  // The cohort year these people join; starts on the current cohort.
+  const [cohorts, setCohorts] = useState<string[]>([]);
+  const [cohort, setCohort] = useState('');
+
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    api
+      .get<{ labels: string[]; current: string | null }>('/api/cohorts')
+      .then((res) => {
+        if (!live) return;
+        setCohorts(res.labels);
+        setCohort((c) => c || res.current || res.labels[0] || '');
+      })
+      .catch(() => {
+        // No cohorts yet, or the migration isn't applied: import untagged.
+      });
+    return () => {
+      live = false;
+    };
+  }, [open]);
 
   function reset() {
     setResult(null);
@@ -201,6 +226,7 @@ export function ApplicantImportModal({
       const res = await api.post<PreviewResponse>(copy.endpoint, {
         ...sourcePayload(),
         preview: true,
+        ...(cohort ? { cohort } : {}),
         ...(overrideMapping ? { mapping: overrideMapping } : {}),
       });
       setPreview(res);
@@ -221,10 +247,16 @@ export function ApplicantImportModal({
       const res = await api.post<ImportResponse>(copy.endpoint, {
         ...sourcePayload(),
         mapping: chosen,
+        ...(cohort ? { cohort } : {}),
       });
       setResult(res);
       setPreview(null);
-      push(`Imported ${res.importedCount} ${copy.pluralNoun}.`, 'success');
+      push(
+        `Imported ${res.importedCount} ${copy.pluralNoun}${res.cohort ? ` into ${res.cohort}` : ''}${
+          res.returningCount ? `; ${res.returningCount} returning` : ''
+        }.`,
+        'success',
+      );
       if (onImportComplete) onImportComplete();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : `Failed to import ${copy.pluralNoun}.`);
@@ -285,8 +317,15 @@ export function ApplicantImportModal({
               <div>
                 <h4 className="text-label-lg font-bold">Import Completed</h4>
                 <p className="text-label-sm text-on-surface-variant">
-                  {result.importedCount} {copy.pluralNoun} imported & distributed across coordinators.
+                  {result.importedCount} {copy.pluralNoun} imported & distributed across coordinators
+                  {result.cohort ? ` into ${result.cohort}` : ''}.
                 </p>
+                {result.returningCount > 0 && (
+                  <p className="text-label-sm text-on-surface-variant">
+                    {result.returningCount} already had an account from an earlier year and were added to{' '}
+                    {result.cohort ?? 'this import'} without a new invite.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -347,7 +386,33 @@ export function ApplicantImportModal({
                     Check each field lines up with the right column, then import. Nothing has been
                     saved yet.
                   </p>
+                  {preview.returningCount > 0 && (
+                    <p className="mt-1 text-label-sm text-on-surface-variant">
+                      {preview.returningCount} of them already have an account from an earlier year. They keep it and
+                      are added to this cohort instead of being created twice.
+                    </p>
+                  )}
                 </div>
+
+                {cohorts.length > 0 && (
+                  <div className="grid grid-cols-[1fr_1.3fr] items-center gap-3">
+                    <label htmlFor="import-cohort" className="text-label-md font-semibold text-on-surface">
+                      Cohort year
+                    </label>
+                    <select
+                      id="import-cohort"
+                      value={cohort}
+                      onChange={(e) => setCohort(e.target.value)}
+                      className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest px-3 py-2 text-label-md text-on-surface outline-none focus:border-primary"
+                    >
+                      {cohorts.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 {missingRequired.length > 0 && (
                   <p role="alert" className="flex items-start gap-2 rounded-2xl border border-error/30 bg-error-container/50 p-3 text-label-sm text-on-error-container">

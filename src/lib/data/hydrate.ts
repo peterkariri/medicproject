@@ -1,5 +1,6 @@
 import { TABLES, assertConfiguredInProduction, assertOk, supabase } from '../supabase';
-import { loadOnce, setCollection, type Store } from './store';
+import { COHORT_COOKIE } from '../cohort-values';
+import { loadOnce, setCohortViewChoice, setCollection, type Store } from './store';
 
 /**
  * Loads the working set from Postgres.
@@ -47,6 +48,7 @@ type Loader = {
 const RECENT = 500;
 
 const LOADERS: Partial<Record<keyof Store, Loader>> = {
+  cohorts: { key: 'cohorts', table: TABLES.cohorts, order: 'createdAt', limit: 200 },
   institutions: { key: 'institutions', table: TABLES.institutions, limit: 1_000 },
   people: { key: 'people', table: TABLES.people, limit: 5_000 },
   mentorships: { key: 'mentorships', table: TABLES.mentorships, limit: 5_000 },
@@ -128,10 +130,10 @@ export const ALL_COLLECTIONS = Object.keys(LOADERS) as Collection[];
  */
 export const SETS = {
   /** Identity resolution — the minimum any authenticated request needs. */
-  session: ['people', 'institutions'] as Collection[],
+  session: ['people', 'institutions', 'cohorts'] as Collection[],
 
   /** A message thread or the threads list. */
-  messaging: ['people', 'mentorships', 'messages'] as Collection[],
+  messaging: ['people', 'mentorships', 'messages', 'cohorts'] as Collection[],
 
   /** A pairing's workspace: notes, agenda, action items, sessions. */
   workspace: [
@@ -141,6 +143,7 @@ export const SETS = {
     'meetings',
     'calls',
     'goals',
+    'cohorts',
   ] as Collection[],
 
   /** Notification bell and its mark-read actions. */
@@ -157,6 +160,7 @@ export const SETS = {
  * than silently rendering empty lists.
  */
 export async function hydrate(collections: Collection[] = ALL_COLLECTIONS): Promise<void> {
+  await readCohortChoice();
   const client = supabase;
   if (!client) {
     // Refuses to serve a production request from the in-memory store, where
@@ -217,6 +221,21 @@ export async function hydrate(collections: Collection[] = ALL_COLLECTIONS): Prom
   // because the request succeeded.
   for (const failure of failures) {
     console.warn('[hydrate] collection failed to load, serving without it:', failure.reason);
+  }
+}
+
+/**
+ * Reads which cohort the viewer chose to look at (see `@/lib/cohorts`).
+ * Outside a Next.js request — tests, scripts — there are no cookies, and the
+ * current cohort applies.
+ */
+async function readCohortChoice() {
+  try {
+    const { cookies } = await import('next/headers');
+    const value = (await cookies()).get(COHORT_COOKIE)?.value;
+    setCohortViewChoice(value ? decodeURIComponent(value) : undefined);
+  } catch {
+    // Not in a request.
   }
 }
 

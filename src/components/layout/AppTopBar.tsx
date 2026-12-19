@@ -9,6 +9,7 @@ import type { Notification, Person, Role } from '@/lib/types';
 import { ROLE_LABELS } from '@/lib/roles';
 import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from './ThemeToggle';
+import { CohortSwitcher, type CohortSwitch } from './CohortSwitcher';
 
 /**
  * Global utility bar.
@@ -22,11 +23,13 @@ export function AppTopBar({
   user,
   notifications,
   unread,
+  cohortSwitch,
 }: {
   role: Role;
   user: Person;
   notifications: Notification[];
   unread: number;
+  cohortSwitch?: CohortSwitch;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
@@ -68,10 +71,11 @@ export function AppTopBar({
       </form>
 
       <div className="flex items-center gap-1 md:gap-2">
+        {cohortSwitch && <CohortSwitcher {...cohortSwitch} />}
         <NotificationBell initialItems={notifications} initialUnread={unread} />
         <ThemeToggle className="hidden md:inline-flex" />
         <span
-          className="ml-1 hidden text-right lg:block"
+          className={`ml-1 hidden whitespace-nowrap text-right ${cohortSwitch ? 'xl:block' : 'lg:block'}`}
           title={`${user.name} — ${ROLE_LABELS[role]}`}
         >
           <span className="block text-label-md font-semibold leading-tight text-primary">

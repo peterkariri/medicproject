@@ -3,6 +3,10 @@ import { requireRole } from '@/lib/auth/session';
 import { AddPersonForm } from '@/components/admin/AddPersonForm';
 import { ApplicantImportActions } from '@/components/admin/ApplicantImportActions';
 import { ApplicationQueue } from '@/components/admin/ApplicationQueue';
+import { CohortManager } from '@/components/admin/CohortManager';
+import { SiteSettingsEditor } from '@/components/admin/SiteSettingsEditor';
+import { loadSiteSettings, siteSettingsReady } from '@/lib/site-settings';
+import { cohortOverview, cohortsReady } from '@/lib/cohort-admin';
 import { InquiryInbox } from '@/components/admin/InquiryInbox';
 import { InsightCard } from '@/components/dashboard/InsightCard';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -64,7 +68,15 @@ export default async function AdminPage() {
   const stats = analytics.platformStats;
   const snapshot = programmeSnapshot(ALL_PROGRAMMES);
   const insight = getInsights('admin')[0];
-  const [pending, inbox, events] = await Promise.all([listApplications('pending'), listInquiries(100), dailyCounts(30)]);
+  const [pending, inbox, events, cohortsOk, settings, settingsOk] = await Promise.all([
+    listApplications('pending'),
+    listInquiries(100),
+    dailyCounts(30),
+    cohortsReady(),
+    loadSiteSettings(),
+    siteSettingsReady(),
+  ]);
+  const cohorts = cohortOverview();
   const applications = pending.map(
     ({ programmeId: _p, status: _s, reviewedAt: _ra, reviewedBy: _rb, reviewNote: _rn, createdUserId: _cu, ...row }) => row,
   );
@@ -125,6 +137,30 @@ export default async function AdminPage() {
           <Sparkline data={analytics.mauSeries.map((p) => p.value)} ariaLabel="Monthly active users trend" />
         </StatTile>
       </div>
+
+      <Card>
+        <CardHeader
+          size="sm"
+          icon="calendar_month"
+          title="Cohort years"
+          subtitle="Each year’s mentors, SYPs and pairings are kept. Choose which year the platform shows."
+        />
+        <div className="mt-4">
+          <CohortManager initial={cohorts} ready={cohortsOk} />
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          size="sm"
+          icon="event"
+          title="Dates and application forms"
+          subtitle="What the website, the FAQ and the site assistant tell people. Changes show at once."
+        />
+        <div className="mt-4">
+          <SiteSettingsEditor initial={settings} ready={settingsOk} />
+        </div>
+      </Card>
 
       <Card>
         <CardHeader

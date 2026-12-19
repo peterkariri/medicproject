@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { loadSiteSettings } from '@/lib/site-settings';
+import { ApplyForms } from '@/components/marketing/ApplyForms';
 import { ContactForm } from '@/components/marketing/ContactForm';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { Icon } from '@/components/ui/Icon';
 import { PHOTOS } from '@/lib/photos';
-import { SITE } from '@/lib/site';
+import { COHORT, SITE } from '@/lib/site';
 import { PageHero } from '@/components/marketing/PageHero';
 import { pageMeta } from '@/lib/seo';
 
@@ -26,6 +28,7 @@ const CHANNELS = [
 ];
 
 export default async function ContactPage() {
+  await loadSiteSettings();
 
   return (
     <div className="min-h-screen bg-surface">
@@ -33,9 +36,22 @@ export default async function ContactPage() {
 
       <PageHero
         title="Question, idea, or want to partner with us?"
-        intro={<>Whether you&rsquo;re a prospective mentor, an SYP with a question about applying, or an organisation interested in partnering — write to us directly.</>}
+        intro={<>Apply through the forms below, or write to us — whether you&rsquo;re a prospective mentor, an SYP with a question about applying, or an organisation interested in partnering.</>}
         photo={PHOTOS.worldDoctorDesk}
       />
+
+      <section id="apply" className="mx-auto max-w-content scroll-mt-24 px-gutter pt-16 md:px-container-margin">
+        <Reveal>
+          <h2 className="font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
+            Apply for the {COHORT.label} cohort
+          </h2>
+          <p className="mt-3 max-w-2xl text-body-md text-on-surface-variant">
+            Pick your programme and role. Women Mentoring Women is a track for women mentoring women; everyone else
+            applies to the general programme.
+          </p>
+          <ApplyForms className="mt-8" />
+        </Reveal>
+      </section>
 
       <section className="mx-auto max-w-content px-gutter py-16 md:px-container-margin">
         {/* min-w-0 on both columns and anywhere-breaks on the values: the

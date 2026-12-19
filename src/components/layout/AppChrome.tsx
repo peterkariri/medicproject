@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import type { Notification, Person, Role } from '@/lib/types';
 import { AICoach } from './AICoach';
 import { AppTopBar } from './AppTopBar';
+import type { CohortSwitch } from './CohortSwitcher';
 import { MobileNav } from './MobileNav';
 import { SessionIdleGuard } from './SessionIdleGuard';
 import { Sidebar } from './Sidebar';
@@ -23,6 +24,7 @@ export function AppChrome({
   notifications,
   unread,
   nudge,
+  cohortSwitch,
   children,
 }: {
   role: Role;
@@ -34,6 +36,7 @@ export function AppChrome({
   notifications: Notification[];
   unread: number;
   nudge: string;
+  cohortSwitch?: CohortSwitch;
   children: ReactNode;
 }) {
   const [coachKey, setCoachKey] = useState(0);
@@ -63,7 +66,13 @@ export function AppChrome({
       />
 
       <div className="md:pl-[280px]">
-        <AppTopBar role={role} user={user} notifications={notifications} unread={unread} />
+        <AppTopBar
+          role={role}
+          user={user}
+          notifications={notifications}
+          unread={unread}
+          cohortSwitch={cohortSwitch}
+        />
         <main
           id="main-content"
           className="mx-auto w-full max-w-content px-gutter py-gutter pb-32 md:px-container-margin md:py-container-margin md:pb-container-margin"

@@ -27,7 +27,7 @@ drop table if exists
   conferences, grants, publications, research_projects,
   competencies, milestones, goals,
   workspaces, meetings, mentorships,
-  people, institutions
+  people, institutions, cohorts, site_settings
 cascade;
 
 /* -------------------------------------------------------------------------- */
@@ -63,7 +63,9 @@ create table people (
   "programmeId"       text,
   -- Coordinator triage and application tracking (migration 20260827120000).
   "assignedCoordinatorId" text references people(id) on delete set null,
-  "appliedAt"         timestamptz
+  "appliedAt"         timestamptz,
+  -- Cohort years this person took part in (migration 20261219120000).
+  cohorts             text[] not null default '{}'
 );
 
 create index people_role_idx on people(role);
@@ -94,7 +96,9 @@ create table mentorships (
   "clinicalHealth"    integer not null default 0,
   "researchProgress"  integer not null default 0,
   -- Tenant assignment, mirroring people."programmeId" (migration 20260820120000).
-  "programmeId"       text
+  "programmeId"       text,
+  -- The cohort year this pairing belongs to (migration 20261219120000).
+  cohort              text
 );
 
 create index mentorships_mentor_idx on mentorships("mentorId");
@@ -545,6 +549,26 @@ create table posts (
 create unique index posts_slug_idx on posts (lower(slug));
 create index posts_published_idx on posts (status, "publishedAt" desc);
 
+-- Cohort years (migration 20261219120000). At most one is current.
+create table cohorts (
+  id          text primary key,
+  label       text not null,
+  active      boolean not null default false,
+  "createdAt" timestamptz not null default now()
+);
+create unique index cohorts_label_idx on cohorts (lower(label));
+create unique index cohorts_one_active_idx on cohorts (active) where active;
+create index people_cohorts_idx on people using gin (cohorts);
+create index mentorships_cohort_idx on mentorships (cohort);
+
+-- The calendar and application form links the admin edits (migration 20261219120000).
+create table site_settings (
+  key         text primary key,
+  value       jsonb not null,
+  "updatedAt" timestamptz not null default now(),
+  "updatedBy" text
+);
+
 -- Contact-form messages and anonymous site analytics (migration 20261021120000).
 create table inquiries (
   id          text primary key,
@@ -606,5 +630,7 @@ alter table applications        enable row level security;
 alter table posts               enable row level security;
 alter table inquiries           enable row level security;
 alter table site_events         enable row level security;
+alter table cohorts             enable row level security;
+alter table site_settings       enable row level security;
 
 commit;

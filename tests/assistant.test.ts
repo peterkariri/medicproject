@@ -75,7 +75,8 @@ describe('assistant route', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('ndjson');
     const events = await eventsOf(res);
-    expect(events.filter((e) => e.t === 'delta').map((e) => e.v).join('')).toContain('31 October');
+    // Where the year is changes with the date; how to apply does not.
+    expect(events.filter((e) => e.t === 'delta').map((e) => e.v).join('')).toContain('/contact');
     const suggest = events.find((e) => e.t === 'suggest');
     expect(Array.isArray(suggest?.v) && suggest.v.length).toBeTruthy();
   });
@@ -117,7 +118,7 @@ describe('assistant route', () => {
       { role: 'user', content: 'And the dates?' },
     ]);
     expect(res.status).toBe(200);
-    expect(await answerOf(res)).toContain('2 January 2027');
+    expect(await answerOf(res)).toContain('27 December 2026');
   });
 
   it('rate-limits a single visitor', async () => {

@@ -4,7 +4,7 @@ import { PARTNERS } from '@/content/partnerships';
 import { MATCH_FACTORS, MENTOR_POINTS, MENTOR_REQUIREMENTS, MODULES, SYP_POINTS } from '@/content/programs';
 import { GROUPS } from '@/content/team';
 import { listPosts } from '@/lib/posts';
-import { COHORT, SITE } from '@/lib/site';
+import { APPLICATION_FORMS, COHORT, SITE, longDate } from '@/lib/site';
 
 /**
  * Everything the site assistant knows, as one document.
@@ -43,15 +43,14 @@ export async function buildCorpus(): Promise<string> {
   section(`The ${COHORT.label} cohort calendar`);
   out.push(
     [
-      `- Mentor applications open: 30 September 2026 (via the call for applications, a Google Form)`,
-      `- SYP (mentee) applications open: 31 October 2026`,
+      `- Mentor applications open: ${longDate(COHORT.mentorCallOpens)} (via the call for applications, a Google Form)`,
+      `- SYP (mentee) applications open: ${longDate(COHORT.menteeCallOpens)}`,
       `- Selection and matching: ${COHORT.matchingMonth}`,
-      `- Acceptance letters and commitment agreements: 15 December 2026`,
-      `- Mentor orientation mixer: 28 December 2026; mentee orientation mixer: 29 December 2026`,
-      `- Programme launch: 2 January 2027; pre-programme survey: 15 January 2027`,
-      `- Learning modules on the 2nd of each month, February to May 2027`,
-      `- Post-programme survey: 1 June 2027; closing mixer and certificates: 2 June 2027`,
-      `- Mentorship runs for five months, 2 January to 2 June 2027.`,
+      `- Launch of the mentorship: ${longDate(COHORT.starts)}`,
+      `- Closure of the mentorship: ${longDate(COHORT.ends)}`,
+      ...COHORT.keyDates.map((d) => `- ${d.note || 'Programme date'}: ${longDate(d.date)}`),
+      `- Programme meetings: ${COHORT.meetingRule} Time: ${COHORT.meetingTime}. Dates: ${COHORT.meetings.map((m) => longDate(m.date) + (m.note ? ` (${m.note})` : '')).join('; ')}.`,
+      `- Application forms (Google Forms, linked on /contact): ${Object.values(APPLICATION_FORMS).flatMap((t) => [t.mentor, t.mentee]).map((f) => `${f.label} ${f.href}`).join('; ')}.`,
       `- There is no signup form on the website. Mentors and SYPs apply through the call for applications; ` +
         `the programme team selects applicants against its criteria and emails the people selected a link to set a password and sign in.`,
     ].join('\n'),
@@ -129,7 +128,15 @@ export async function buildCorpus(): Promise<string> {
 }
 
 const TTL_MS = 5 * 60_000;
-let memo: { at: number; text: Promise<string> } | null = null;
+// On globalThis so the admin settings route and the assistant route, which
+// Next.js may bundle apart, share one cache — and one reset.
+const cache = ((globalThis as unknown as { __ghmpCorpus?: { memo: { at: number; text: Promise<string> } | null } })
+  .__ghmpCorpus ??= { memo: null });
+
+/** Drops the cached corpus, so an admin's edit to the calendar reaches the assistant at once. */
+export function resetCorpus() {
+  cache.memo = null;
+}
 
 /**
  * The corpus, rebuilt at most every five minutes per server instance. The
@@ -141,6 +148,6 @@ let memo: { at: number; text: Promise<string> } | null = null;
 export function getCorpus(now = Date.now()): Promise<string> {
   // buildCorpus never rejects — its one fallible read, the blog, is caught
   // inside — so a memoised promise can't pin a failure for five minutes.
-  if (!memo || now - memo.at > TTL_MS) memo = { at: now, text: buildCorpus() };
-  return memo.text;
+  if (!cache.memo || now - cache.memo.at > TTL_MS) cache.memo = { at: now, text: buildCorpus() };
+  return cache.memo.text;
 }

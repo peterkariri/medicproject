@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { loadSiteSettings } from '@/lib/site-settings';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PhotoReveal } from '@/components/marketing/PhotoReveal';
@@ -14,6 +15,8 @@ import { MENTOR_POINTS, MENTOR_REQUIREMENTS, SYP_POINTS, MODULES, MATCH_FACTORS 
 import { PageHero } from '@/components/marketing/PageHero';
 import { Arcs } from '@/components/marketing/Arcs';
 import { pageMeta } from '@/lib/seo';
+import { ApplyForms, MeetingDates } from '@/components/marketing/ApplyForms';
+import { COHORT, longDate } from '@/lib/site';
 
 export const metadata: Metadata = pageMeta({
   title: 'Get involved',
@@ -31,6 +34,7 @@ export const revalidate = 3600;
 // engine never actually reads.
 
 export default async function ProgramsPage() {
+  await loadSiteSettings();
 
   return (
     <div className="min-h-screen bg-surface">
@@ -86,7 +90,7 @@ export default async function ProgramsPage() {
               ))}
             </ul>
             <div className="mt-8">
-              <LinkButton href="/contact" size="lg" className="rounded-full px-7">
+              <LinkButton href="/contact#apply" size="lg" className="rounded-full px-7">
                 Apply as a mentor
               </LinkButton>
             </div>
@@ -145,7 +149,7 @@ export default async function ProgramsPage() {
                 ))}
               </ul>
               <div className="mt-8">
-                <LinkButton href="/contact" size="lg" className="rounded-full px-7">
+                <LinkButton href="/contact#apply" size="lg" className="rounded-full px-7">
                   Apply as an SYP
                 </LinkButton>
               </div>
@@ -228,28 +232,36 @@ export default async function ProgramsPage() {
         </ul>
       </section>
 
+      {/* The cohort year's meetings, from COHORT */}
+      <section id="dates" className="mx-auto max-w-content scroll-mt-24 px-gutter py-16 md:px-container-margin">
+        <Reveal>
+          <KineticText text="Key dates" className="text-label-sm text-secondary" />
+          <h2 className="mt-3 max-w-xl font-display text-[28px] font-bold leading-tight text-primary md:text-[34px]">
+            The {COHORT.label} cohort: {longDate(COHORT.starts)} to {longDate(COHORT.ends)}
+          </h2>
+          <MeetingDates className="mt-6" />
+        </Reveal>
+      </section>
+
       <section className="relative overflow-hidden bg-primary py-16 text-on-primary md:py-20">
         <Arcs />
         <div className="relative mx-auto max-w-content px-gutter md:px-container-margin">
           <Reveal>
             <h2 className="max-w-lg font-display text-[28px] font-bold leading-tight md:text-[36px]">
-              Applications open every year in late April
+              Apply for the {COHORT.label} cohort
             </h2>
-            <p className="mt-4 max-w-md text-body-md opacity-85">
-              The cycle itself runs May to September. Get in touch now and we&rsquo;ll let you
-              know the moment the next one opens.
-            </p>
-            <div className="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-              <LinkButton href="/contact" size="md" variant="inverse" className="w-full whitespace-nowrap rounded-full py-3 sm:w-auto sm:px-7">
-                Apply now
-              </LinkButton>
-              <Link
-                href="/faq"
-                className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-on-primary/40 px-4 py-3 text-label-md text-on-primary sm:w-auto sm:px-7 transition-colors hover:bg-on-primary/10"
-              >
-                Read the FAQ
+            <p className="mt-4 max-w-xl text-body-md opacity-85">
+              Choose your programme and role. Questions first? Read the{' '}
+              <Link href="/faq" className="font-semibold underline">
+                FAQ
+              </Link>{' '}
+              or{' '}
+              <Link href="/contact" className="font-semibold underline">
+                write to us
               </Link>
-            </div>
+              .
+            </p>
+            <ApplyForms tone="dark" className="mt-8" />
           </Reveal>
         </div>
       </section>

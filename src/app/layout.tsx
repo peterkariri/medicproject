@@ -9,6 +9,8 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { organisationLd } from '@/lib/seo';
 import { siteUrl } from '@/lib/site';
 import { THEME_STORAGE_KEY } from '@/lib/theme';
+import { loadSiteSettings } from '@/lib/site-settings';
+import { SiteSettingsProvider } from '@/components/layout/SiteSettingsProvider';
 import './globals.css';
 
 /**
@@ -71,7 +73,9 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // The admin's calendar and form links, for this render and for the browser.
+  const settings = await loadSiteSettings();
   return (
     <html
       lang="en"
@@ -89,7 +93,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <JsonLd data={organisationLd()} />
         <ThemeProvider>
           <ToastProvider>
-            {children}
+            <SiteSettingsProvider settings={settings}>{children}</SiteSettingsProvider>
             {/* Here rather than in each page's header so the conversation
                 survives navigation; it renders only on public pages. */}
             <SiteAssistant />

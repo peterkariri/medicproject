@@ -10,7 +10,7 @@ import {
   getMentorships,
   getPeopleByRole,
   getPerson,
-  getPrimaryMentorship,
+  getCurrentMentorshipForMentee,
   scopeOf,
 } from '@/lib/db';
 import { activeLoad, rankMentors } from '@/lib/matching';
@@ -44,7 +44,7 @@ export default async function MatchingPage() {
 
   const pool: PoolEntry[] = getPeopleByRole(scope, 'mentee')
     .map((person) => {
-      const mentorship = getPrimaryMentorship(person.id);
+      const mentorship = getCurrentMentorshipForMentee(person.id);
       const health = mentorship ? computeHealth(mentorship) : null;
       return {
         person,

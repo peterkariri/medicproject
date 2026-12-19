@@ -7,6 +7,7 @@ import type {
   Application,
   ArchiveEntry,
   CallSession,
+  Cohort,
   Campaign,
   Competency,
   Conference,
@@ -62,6 +63,8 @@ export interface ApprovedMatch {
 export interface Store {
   /** Tenants. Every person and mentorship belongs to exactly one. */
   programmes: Programme[];
+  /** Intake years — see {@link Cohort}. */
+  cohorts: Cohort[];
   invites: Invite[];
   applications: Application[];
   posts: Post[];
@@ -96,6 +99,7 @@ export interface Store {
 export function createStore(): Store {
   return {
     programmes: [...seed.programmes, wmwProgramme],
+    cohorts: [],
     invites: [],
     applications: [],
     posts: [],
@@ -157,6 +161,7 @@ export function createStore(): Store {
 function emptyStore(): Store {
   return {
     programmes: [...seed.programmes, wmwProgramme],
+    cohorts: [],
     invites: [],
     applications: [],
     posts: [],
@@ -251,6 +256,11 @@ interface RequestScope {
    * load that is still in flight instead of reading the empty collection.
    */
   loads: Map<keyof Store, Promise<void>>;
+  /**
+   * The cohort the viewer picked to look at (the `ghmp_cohort` cookie), read
+   * once by `hydrate()`. Undefined means "the current cohort".
+   */
+  cohortView?: string;
 }
 
 const requestScope = new AsyncLocalStorage<RequestScope>();
@@ -315,6 +325,14 @@ const activeStore = (): Store => currentScope()?.store ?? baseStore;
 /** Runs `fn` with a request-scoped store. Used by API routes — see `scopedStore()`. */
 export function runWithStore<T>(fn: () => Promise<T>): Promise<T> {
   return requestScope.run({ store: scopedStore(), loads: new Map() }, fn);
+}
+
+/** The cohort the viewer picked for this request, if any — see `RequestScope.cohortView`. */
+export const getCohortViewChoice = (): string | undefined => currentScope()?.cohortView;
+
+export function setCohortViewChoice(view: string | undefined) {
+  const scope = currentScope();
+  if (scope) scope.cohortView = view;
 }
 
 /** True when the caller is inside a request-scoped store, of either kind. */

@@ -1,7 +1,7 @@
 import { badRequest, ok, readJson } from '@/lib/api';
 import { guard } from '@/lib/api-auth';
 import { setViewAs } from '@/lib/auth/store';
-import { getPeopleByRole, ALL_PROGRAMMES } from '@/lib/db';
+import { roleHasPeople } from '@/lib/db';
 import { isRole, ROLE_LABELS } from '@/lib/roles';
 import { withStore } from '@/lib/api-scope';
 
@@ -47,7 +47,7 @@ export const PUT = withStore(async (request: Request) => {
   // Impersonation previews a real person holding that role — `getIdentityFor`
   // has to find one. With none, there is nothing to preview: refuse here,
   // server-side, rather than let the next page load discover it by crashing.
-  if (next !== null && getPeopleByRole(ALL_PROGRAMMES, next).length === 0) {
+  if (next !== null && !roleHasPeople(next)) {
     return badRequest(`There's no one with the ${ROLE_LABELS[next]} role yet to preview.`);
   }
 

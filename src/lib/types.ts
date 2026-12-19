@@ -213,6 +213,24 @@ export interface Person {
    * have none; batch matching treats a missing value as "oldest".
    */
   appliedAt?: string;
+  /**
+   * The cohort years this person took part in, e.g. ["2026–27"]. A list
+   * because a mentor can return for a second year without a second account.
+   * Empty or missing means untagged: imported before cohorts existed.
+   */
+  cohorts?: string[];
+}
+
+/**
+ * One intake year. People and pairings are tagged with its label rather than
+ * deleted when the next year starts, so every year's records stay.
+ * At most one is `active`: the year the consoles show by default.
+ */
+export interface Cohort {
+  id: string;
+  label: string;
+  active: boolean;
+  createdAt: string;
 }
 
 export type MentorshipStatus = 'active' | 'paused' | 'completed';
@@ -239,6 +257,8 @@ export interface Mentorship {
   clinicalHealth: number;
   /** Research trajectory for this pairing, 0–100. */
   researchProgress: number;
+  /** The cohort year this pairing belongs to; missing on older rows. */
+  cohort?: string | null;
 }
 
 export type MeetingStatus = 'scheduled' | 'completed' | 'cancelled';

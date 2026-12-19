@@ -82,8 +82,8 @@ const TOPICS: Topic[] = [
       const stage = cohortStage(today);
       return (
         `${stage.headline}. ${stage.detail} Both mentors and SYPs apply through the call for applications — ` +
-        `there's no sign-up form on this site. The team selects applicants in ${COHORT.matchingMonth} and emails the ` +
-        'people selected a link to set up their account. How to apply is on /contact.'
+        "there's no sign-up form on this site. There are four forms — mentor and SYP, for the general programme and for " +
+        'Women Mentoring Women — all linked on /contact. The team emails the people selected a link to set up their account.'
       );
     },
     follow: [ASK.mentor, ASK.syp, ASK.match],
@@ -133,10 +133,16 @@ const TOPICS: Topic[] = [
       bullets([
         `Mentor applications open ${longDate(COHORT.mentorCallOpens)}; SYP applications ${longDate(COHORT.menteeCallOpens)}`,
         `Selection and matching: ${COHORT.matchingMonth}`,
-        'Orientation mixers: 28 December (mentors) and 29 December 2026 (SYPs)',
-        `Mentorship: ${longDate(COHORT.starts)} to ${longDate(COHORT.ends)}`,
+        // In date order, whatever order the admin entered them in.
+        ...[
+          { date: COHORT.starts, note: 'Launch of the mentorship' },
+          ...COHORT.keyDates,
+          { date: COHORT.ends, note: 'Closure of the mentorship' },
+        ]
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .map((d) => `${d.note || 'Programme date'}: ${longDate(d.date)}`),
+        `Programme meetings at ${COHORT.meetingTime}: ${COHORT.meetings.map((m) => longDate(m.date)).join(', ')} — details on /programs`,
         `Monthly modules: ${MODULES.map((m) => m.title).join('; ')}`,
-        'Closing mixer and certificates: 2 June 2027',
       ]),
     follow: [ASK.time, ASK.match, ASK.apply],
   },

@@ -7,6 +7,7 @@ import { localAnswer, suggestionsFor, topicFor } from '@/lib/assistant/local';
 import { recordEvent } from '@/lib/site-events';
 import { LIMITS, rateLimit } from '@/lib/auth/rate-limit';
 import { cohortStage } from '@/lib/site';
+import { loadSiteSettings } from '@/lib/site-settings';
 
 /**
  * POST /api/assistant — the public site assistant.
@@ -107,6 +108,9 @@ export async function POST(request: Request) {
   if (blocked && (blocked.category === 'emergency' || blocked.category === 'self-harm')) {
     return oneShot(blocked.text);
   }
+
+  // The admin may have changed the calendar or form links.
+  await loadSiteSettings();
 
   if (!process.env.ANTHROPIC_API_KEY?.trim()) {
     const local = await localAnswer(turns);
