@@ -65,7 +65,9 @@ create table people (
   "assignedCoordinatorId" text references people(id) on delete set null,
   "appliedAt"         timestamptz,
   -- Cohort years this person took part in (migration 20261219120000).
-  cohorts             text[] not null default '{}'
+  cohorts             text[] not null default '{}',
+  -- General programme or Women Mentoring Women; matched only within itself.
+  category            text not null default 'general' check (category in ('general', 'wmw'))
 );
 
 create index people_role_idx on people(role);
@@ -559,6 +561,7 @@ create table cohorts (
 create unique index cohorts_label_idx on cohorts (lower(label));
 create unique index cohorts_one_active_idx on cohorts (active) where active;
 create index people_cohorts_idx on people using gin (cohorts);
+create index people_category_idx on people (category);
 create index mentorships_cohort_idx on mentorships (cohort);
 
 -- The calendar and application form links the admin edits (migration 20261219120000).

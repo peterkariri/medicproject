@@ -63,8 +63,8 @@ function sizesFor(photo: Photo) {
 /** Hidden states sit on the side the row will arrive from, as in Reveal. */
 const STATE: Record<ViewPosition, string> = {
   in: 'translate-y-0 opacity-100',
-  below: 'translate-y-14 opacity-0',
-  above: '-translate-y-14 opacity-0',
+  below: 'translate-y-4 opacity-0',
+  above: '-translate-y-4 opacity-0',
 };
 
 export function WorldPortraits({ className }: { className?: string }) {
@@ -93,7 +93,7 @@ export function WorldPortraits({ className }: { className?: string }) {
           preserveAspectRatio="none"
           fill="none"
           className={cn(
-            'h-full w-full overflow-visible transition-opacity duration-[1200ms] motion-reduce:transition-none',
+            'h-full w-full overflow-visible transition-opacity duration-500 motion-reduce:transition-none',
             position === 'in' ? 'opacity-100' : 'opacity-0',
           )}
         >
@@ -121,7 +121,7 @@ export function WorldPortraits({ className }: { className?: string }) {
           <div
             style={position === 'in' ? { transitionDelay: `${Math.abs(index - CENTRE) * 110}ms` } : undefined}
             className={cn(
-              'transition-[opacity,transform] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+              'transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
               STATE[position],
             )}
           >

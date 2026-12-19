@@ -115,7 +115,7 @@ export default async function LandingPage() {
           <div className="absolute inset-0 bg-gradient-to-r from-[rgb(var(--brand-night)/0.6)] to-transparent" />
         </div>
 
-        <div className="mx-auto grid max-w-content items-center gap-6 px-gutter pb-16 pt-60 sm:pt-72 md:px-container-margin lg:min-h-[760px] lg:grid-cols-[1fr_1.05fr] lg:gap-0 lg:pb-20 lg:pt-20">
+        <div className="mx-auto grid max-w-content items-center gap-6 px-gutter pb-14 pt-40 sm:pt-60 md:px-container-margin lg:min-h-[760px] lg:grid-cols-[1fr_1.05fr] lg:gap-0 lg:pb-20 lg:pt-20">
           <div className="relative z-10 max-w-xl lg:self-end">
             <h1 className="font-display text-[44px] font-extrabold leading-[1.02] tracking-[-0.035em] sm:text-[56px] lg:text-[76px]">
               Mentorship across borders

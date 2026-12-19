@@ -1,10 +1,11 @@
 import { cohortView, mentorshipCohort, normaliseCohortLabel, UNTAGGED } from './cohorts';
 import { ALL_PROGRAMMES, getCurrentMentorshipForMentee, getMentorships, getPeopleByRole } from './db';
 import { activeLoad } from './matching';
+import { categoryOf, type PersonCategory } from './categories';
 import { nextId, store } from './data/store';
 import { persistInsert, persistUpdate, persistUpdateMany } from './data/persist';
 import { TABLES, supabase } from './supabase';
-import type { Cohort } from './types';
+import type { Cohort, Person } from './types';
 
 /**
  * The admin's cohort controls. Every action here keeps data: people and
@@ -33,9 +34,11 @@ const inYear = (tags: string[] | undefined, label: string) => (tags ?? []).inclu
  */
 export async function cohortsReady(): Promise<boolean> {
   if (!supabase) return true;
+  // The year columns, and the programme category the year panel splits by
+  // (20261219160000_add_person_category.sql).
   const [table, column] = await Promise.all([
     supabase.from(TABLES.cohorts).select('id').limit(1),
-    supabase.from(TABLES.people).select('cohorts').limit(1),
+    supabase.from(TABLES.people).select('cohorts, category').limit(1),
   ]);
   return !table.error && !column.error;
 }
@@ -165,10 +168,7 @@ export async function startNewYear(rawPrevious: unknown, rawNext: unknown): Prom
   return { ok: true, message: `${filed.message} ${next} is now the current year — upload its mentors and SYPs.` };
 }
 
-export interface YearSnapshot {
-  /** The year shown, or null for every year. */
-  label: string | null;
-  untagged: boolean;
+export interface CategoryFigures {
   mentors: number;
   mentees: number;
   /** SYPs with no pairing in this year yet. */
@@ -178,19 +178,46 @@ export interface YearSnapshot {
   activePairings: number;
 }
 
+export interface YearSnapshot extends CategoryFigures {
+  /** The year shown, or null for every year. */
+  label: string | null;
+  untagged: boolean;
+  /** The same figures for each programme — General and Women Mentoring Women are matched separately. */
+  byCategory: Record<PersonCategory, CategoryFigures>;
+}
+
 /** The numbers for the year being shown — what the admin's year panel reads. */
 export function yearSnapshot(): YearSnapshot {
   const view = cohortView();
   const mentors = getPeopleByRole(ALL_PROGRAMMES, 'mentor');
   const mentees = getPeopleByRole(ALL_PROGRAMMES, 'mentee');
   const pairs = getMentorships(ALL_PROGRAMMES).filter((m) => m.status === 'active');
+  const byId = new Map([...mentors, ...mentees].map((p) => [p.id, p]));
+
+  const figures = (keep: (p: Person) => boolean): CategoryFigures => {
+    const ms = mentors.filter(keep);
+    const ss = mentees.filter(keep);
+    return {
+      mentors: ms.length,
+      mentees: ss.length,
+      unpaired: ss.filter((p) => !getCurrentMentorshipForMentee(p.id)).length,
+      openPlaces: ms.reduce((sum, m) => sum + Math.max(0, (m.capacity ?? 4) - activeLoad(m.id, pairs)), 0),
+      activePairings: pairs.filter((m) => {
+        const syp = byId.get(m.menteeId);
+        return syp ? keep(syp) : false;
+      }).length,
+    };
+  };
+
+  const all = figures(() => true);
   return {
     label: view === UNTAGGED ? null : view,
     untagged: view === UNTAGGED,
-    mentors: mentors.length,
-    mentees: mentees.length,
-    unpaired: mentees.filter((p) => !getCurrentMentorshipForMentee(p.id)).length,
-    openPlaces: mentors.reduce((sum, m) => sum + Math.max(0, (m.capacity ?? 4) - activeLoad(m.id, pairs)), 0),
+    ...all,
     activePairings: pairs.length,
+    byCategory: {
+      general: figures((p) => categoryOf(p) === 'general'),
+      wmw: figures((p) => categoryOf(p) === 'wmw'),
+    },
   };
 }

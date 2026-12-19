@@ -215,10 +215,10 @@ export function SiteAssistant() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Ask about the programme"
-          className="fixed bottom-4 right-4 z-[60] flex items-center gap-2.5 rounded-full bg-[rgb(var(--brand-night))] py-1.5 pl-1.5 pr-4 text-label-md font-semibold text-white shadow-lg ring-2 ring-[rgb(var(--brand-blue))]/70 transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[rgb(var(--brand-blue))] motion-reduce:transition-none sm:bottom-6 sm:right-6 sm:pr-5"
+          className="fixed bottom-4 right-4 z-[60] flex items-center gap-2.5 rounded-full bg-[rgb(var(--brand-night))] p-1.5 text-label-md font-semibold text-white shadow-lg ring-2 ring-[rgb(var(--brand-blue))]/70 transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[rgb(var(--brand-blue))] motion-reduce:transition-none sm:bottom-6 sm:right-6 sm:pr-5"
+          // On a phone just the round mark, so it covers as little text as possible.
         >
           <BrandMark className="h-9 w-9" />
-          <span className="sm:hidden">Ask</span>
           <span className="hidden sm:inline">Ask about the programme</span>
         </button>
       )}

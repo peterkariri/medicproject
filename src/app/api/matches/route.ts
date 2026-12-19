@@ -74,6 +74,10 @@ export const POST = withStore(async (request: Request) => {
         return badRequest('Unknown mentee or mentor.');
       case 'cross-programme':
         return badRequest('Mentee and mentor belong to different programmes.');
+      case 'cross-category':
+        return badRequest(
+          'This SYP and mentor applied to different programmes (General and Women Mentoring Women). Pair each within their own.',
+        );
       case 'mentor-at-capacity':
         return conflict(
           `This mentor is already at capacity (${result.capacityUsed} of ${result.capacityTotal}).`,

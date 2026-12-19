@@ -12,7 +12,9 @@ import {
 import { THEME_STORAGE_KEY, type Theme } from '@/lib/theme';
 
 /**
- * Light/dark theme, persisted to localStorage and defaulting to the OS setting.
+ * Light/dark theme, persisted to localStorage. Light unless the visitor has
+ * chosen dark with the switch — the OS setting no longer picks dark, because
+ * a light page reads as calmer and more trustworthy for a health programme.
  * The matching inline script in `app/layout.tsx` applies the class before first
  * paint so there is no flash of the wrong theme.
  */
@@ -38,11 +40,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
     const initial: Theme =
-      stored === 'light' || stored === 'dark'
-        ? stored
-        : window.matchMedia('(prefers-color-scheme: dark)').matches
-          ? 'dark'
-          : 'light';
+      stored === 'dark' ? 'dark' : 'light';
     setThemeState(initial);
     applyTheme(initial);
   }, []);

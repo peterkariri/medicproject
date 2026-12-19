@@ -1,3 +1,4 @@
+import type { PersonCategory } from './categories';
 /** Domain model for the GHMP Career Intelligence platform. */
 
 export type Role = 'mentee' | 'mentor' | 'coordinator' | 'institution' | 'admin';
@@ -219,6 +220,11 @@ export interface Person {
    * Empty or missing means untagged: imported before cohorts existed.
    */
   cohorts?: string[];
+  /**
+   * General programme or Women Mentoring Women — the form they applied
+   * through. Missing means General (see `categoryOf`).
+   */
+  category?: PersonCategory;
 }
 
 /**

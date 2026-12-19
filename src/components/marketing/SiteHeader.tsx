@@ -8,7 +8,7 @@ import { SIGNED_IN_HINT_COOKIE } from '@/lib/auth/constants';
 import { cn } from '@/lib/cn';
 import { BrandMark } from './BrandMark';
 import { ThemeSwitch } from './ThemeSwitch';
-import { SITE, cohortStage } from '@/lib/site';
+import { cohortStage } from '@/lib/site';
 
 const LINKS = [
   { label: 'About', href: '/about' },
@@ -51,7 +51,7 @@ export function SiteHeader() {
       {/* Where the cohort year is, on every public page — the one thing a
           visitor most needs to know before deciding whether to apply now. */}
       <div className="hidden bg-[rgb(var(--brand-night))] text-white md:block">
-        <div className="mx-auto flex max-w-content items-center justify-between gap-6 px-container-margin py-2 text-label-sm">
+        <div className="mx-auto flex max-w-content items-center gap-6 px-container-margin py-2 text-label-sm">
           {/* Computed from today's date on the server (when the cached page
               was built, at most an hour ago) and again in the browser. On the
               day the stage changes the two can briefly disagree; keep the
@@ -64,9 +64,6 @@ export function SiteHeader() {
               {stage.detail}
             </span>
           </p>
-          <a className="shrink-0 text-white/75 hover:text-white hover:underline" href={`mailto:${SITE.contactEmail}`}>
-            {SITE.contactEmail}
-          </a>
         </div>
       </div>
 

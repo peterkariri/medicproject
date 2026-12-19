@@ -11,6 +11,7 @@ import { ApplicantImportModal } from '@/components/coordinator/ApplicantImportMo
 import { api } from '@/lib/api-client';
 import { ALL_COHORTS, COHORT_COOKIE, UNTAGGED } from '@/lib/cohort-values';
 import type { YearSnapshot } from '@/lib/cohort-admin';
+import { CATEGORIES, type PersonCategory } from '@/lib/categories';
 
 interface Props {
   /** Every year, newest first. */
@@ -27,12 +28,14 @@ interface Props {
 /**
  * The top of the admin console: which mentorship year you're looking at,
  * its numbers, and — for that year — upload mentors, upload SYPs, match.
+ * General and Women Mentoring Women are uploaded and counted apart, because
+ * the engine pairs people only within their own programme.
  * The first time, it sets the years up in one step instead.
  */
 export function YearPanel({ years, current, selected, snapshot, untaggedCount, ready }: Props) {
   const router = useRouter();
   const { push } = useToast();
-  const [importRole, setImportRole] = useState<'mentor' | 'mentee' | null>(null);
+  const [importing, setImporting] = useState<{ role: 'mentor' | 'mentee'; category: PersonCategory } | null>(null);
   const [busy, setBusy] = useState(false);
   const thisYear = new Date().getFullYear();
   const [previous, setPrevious] = useState(String(thisYear));
@@ -89,9 +92,10 @@ export function YearPanel({ years, current, selected, snapshot, untaggedCount, r
     return (
       <Panel>
         <p className="text-label-md text-on-surface-variant">
-          Mentorship years need one database change first. Run{' '}
-          <span className="font-mono text-on-surface">20261219120000_add_cohorts.sql</span> in the Supabase SQL editor,
-          then reload this page.
+          Mentorship years need two database changes. Run{' '}
+          <span className="font-mono text-on-surface">20261219120000_add_cohorts.sql</span>, then{' '}
+          <span className="font-mono text-on-surface">20261219160000_add_person_category.sql</span>, in the Supabase SQL
+          editor, then reload this page.
         </p>
       </Panel>
     );
@@ -122,6 +126,11 @@ export function YearPanel({ years, current, selected, snapshot, untaggedCount, r
   }
 
   const year = snapshot.label;
+  const split = (key: 'mentors' | 'mentees' | 'unpaired' | 'openPlaces') =>
+    CATEGORIES.map((c) => ({ short: c.short, value: snapshot.byCategory[c.id][key] }));
+  const shortfalls = CATEGORIES.map((c) => ({ ...c, ...snapshot.byCategory[c.id] })).filter(
+    (c) => c.unpaired > c.openPlaces,
+  );
   return (
     <Panel>
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -152,26 +161,33 @@ export function YearPanel({ years, current, selected, snapshot, untaggedCount, r
         )}
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Figure label={`Mentors${year ? ` in ${year}` : ''}`} value={snapshot.mentors} />
-        <Figure label={`SYPs${year ? ` in ${year}` : ''}`} value={snapshot.mentees} />
-        <Figure label="SYPs still to pair" value={snapshot.unpaired} />
-        <Figure label="Pairings" value={snapshot.activePairings} hint={`${snapshot.openPlaces} mentor places left`} />
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <Figure label={`Mentors${year ? ` in ${year}` : ''}`} value={snapshot.mentors} split={split('mentors')} />
+        <Figure label={`SYPs${year ? ` in ${year}` : ''}`} value={snapshot.mentees} split={split('mentees')} />
+        <Figure label="SYPs still to pair" value={snapshot.unpaired} split={split('unpaired')} />
+        <Figure label="Mentor places left" value={snapshot.openPlaces} split={split('openPlaces')} />
       </div>
+
+      {/* Places can't be lent across programmes, so a shortfall is per programme. */}
+      {shortfalls.length > 0 && (
+        <p role="status" className="mt-4 flex items-start gap-2 rounded-lg border border-error/30 bg-error-container/40 p-3 text-label-md text-on-error-container">
+          <Icon name="warning" size={18} className="mt-0.5 shrink-0" />
+          <span>
+            {shortfalls
+              .map((c) => `${c.short}: ${c.unpaired} SYPs to pair but ${c.openPlaces} mentor place${c.openPlaces === 1 ? '' : 's'} left`)
+              .join('. ')}
+            . Upload more mentors for that programme, or raise their capacity, before matching.
+          </span>
+        </p>
+      )}
 
       {year ? (
         <ol className="mt-6 grid gap-4 lg:grid-cols-3">
-          <Step n={1} title="Upload mentors" done={snapshot.mentors > 0} detail={`${snapshot.mentors} in ${year}`}>
-            <Button size="sm" variant={snapshot.mentors ? 'outline' : 'primary'} onClick={() => setImportRole('mentor')} disabled={busy}>
-              <Icon name="add" size={16} />
-              Upload {year} mentors
-            </Button>
+          <Step n={1} title="Upload mentors" done={snapshot.mentors > 0} detail={`${snapshot.mentors} in ${year} · one file per form`}>
+            <UploadButtons role="mentor" snapshot={snapshot} busy={busy} onPick={setImporting} />
           </Step>
-          <Step n={2} title="Upload SYPs" done={snapshot.mentees > 0} detail={`${snapshot.mentees} in ${year}`}>
-            <Button size="sm" variant={snapshot.mentees ? 'outline' : 'primary'} onClick={() => setImportRole('mentee')} disabled={busy}>
-              <Icon name="add" size={16} />
-              Upload {year} SYPs
-            </Button>
+          <Step n={2} title="Upload SYPs" done={snapshot.mentees > 0} detail={`${snapshot.mentees} in ${year} · one file per form`}>
+            <UploadButtons role="mentee" snapshot={snapshot} busy={busy} onPick={setImporting} />
           </Step>
           <Step
             n={3}
@@ -180,7 +196,7 @@ export function YearPanel({ years, current, selected, snapshot, untaggedCount, r
             detail={
               snapshot.mentees === 0
                 ? 'Upload mentors and SYPs first'
-                : `${snapshot.unpaired} to pair · ${snapshot.openPlaces} places`
+                : 'Each programme is matched only within itself'
             }
           >
             <div className="flex flex-wrap gap-2">
@@ -205,12 +221,14 @@ export function YearPanel({ years, current, selected, snapshot, untaggedCount, r
       )}
       {result && <p className="mt-4 text-label-md text-on-surface">{result}</p>}
 
-      {importRole && year && (
+      {importing && year && (
         <ApplicantImportModal
-          role={importRole}
+          key={`${importing.role}-${importing.category}`}
+          role={importing.role}
+          category={importing.category}
           open
           cohort={year}
-          onClose={() => setImportRole(null)}
+          onClose={() => setImporting(null)}
           onImportComplete={() => router.refresh()}
         />
       )}
@@ -220,18 +238,61 @@ export function YearPanel({ years, current, selected, snapshot, untaggedCount, r
 
 function Panel({ children }: { children: React.ReactNode }) {
   return (
-    <section className="rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-6 shadow-sm">
+    <section className="rounded-xl surface-1 p-4 sm:p-6">
       {children}
     </section>
   );
 }
 
-function Figure({ label, value, hint }: { label: string; value: number; hint?: string }) {
+function Figure({ label, value, split }: { label: string; value: number; split: { short: string; value: number }[] }) {
   return (
-    <div className="rounded-2xl bg-surface-container-low p-4">
+    <div className="rounded-lg bg-surface-container-low p-3 sm:p-4">
       <p className="text-label-sm text-on-surface-variant">{label}</p>
-      <p className="mt-1 font-display text-[32px] font-bold leading-none text-primary">{value.toLocaleString()}</p>
-      {hint && <p className="mt-1 text-label-sm text-on-surface-variant">{hint}</p>}
+      <p className="mt-1 font-display text-[26px] font-semibold leading-none tracking-tight text-on-surface sm:text-[30px]">
+        {value.toLocaleString()}
+      </p>
+      <p className="mt-1.5 text-label-sm text-on-surface-variant">
+        {split.map((s) => `${s.short} ${s.value.toLocaleString()}`).join(' · ')}
+      </p>
+    </div>
+  );
+}
+
+/** One upload per application form, so each list is filed under its own programme. */
+function UploadButtons({
+  role,
+  snapshot,
+  busy,
+  onPick,
+}: {
+  role: 'mentor' | 'mentee';
+  snapshot: YearSnapshot;
+  busy: boolean;
+  onPick: (pick: { role: 'mentor' | 'mentee'; category: PersonCategory }) => void;
+}) {
+  const noun = role === 'mentor' ? 'mentors' : 'SYPs';
+  const key = role === 'mentor' ? 'mentors' : 'mentees';
+  return (
+    <div className="flex flex-col gap-2">
+      {CATEGORIES.map((c) => {
+        const count = snapshot.byCategory[c.id][key];
+        return (
+          <Button
+            key={c.id}
+            size="sm"
+            variant={count ? 'outline' : 'primary'}
+            onClick={() => onPick({ role, category: c.id })}
+            disabled={busy}
+            className="justify-between"
+          >
+            <span className="flex items-center gap-1.5">
+              <Icon name="add" size={16} />
+              {c.short} {noun}
+            </span>
+            <span className="text-label-sm opacity-80">{count}</span>
+          </Button>
+        );
+      })}
     </div>
   );
 }
@@ -250,7 +311,7 @@ function Step({
   children: React.ReactNode;
 }) {
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-outline-variant/30 p-4">
+    <li className="flex flex-col gap-3 rounded-lg border border-outline-variant/40 p-4">
       <div className="flex items-center gap-3">
         <span
           className={`flex h-8 w-8 items-center justify-center rounded-full text-label-md font-bold ${

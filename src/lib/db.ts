@@ -1,4 +1,5 @@
 import * as seed from './seed';
+import { categoryOf, type PersonCategory } from './categories';
 import * as analyticsSource from './analytics';
 import { computeHealth } from './health';
 import { safeJoinUrl } from './meeting-links';
@@ -133,6 +134,8 @@ export async function createPerson(input: {
   mentorshipHoursYtd?: number;
   /** Cohort years — see `Person.cohorts`. */
   cohorts?: string[];
+  /** General or WMW — see `Person.category`. */
+  category?: PersonCategory;
 }): Promise<Person> {
   const person: Person = {
     id: nextId('p'),
@@ -156,6 +159,7 @@ export async function createPerson(input: {
     email: input.email,
     appliedAt: new Date().toISOString(),
     ...(input.cohorts?.length ? { cohorts: input.cohorts } : {}),
+    ...(input.category ? { category: input.category } : {}),
     ...(input.assignedCoordinatorId ? { assignedCoordinatorId: input.assignedCoordinatorId } : {}),
     // A caller-supplied value (e.g. a CSV row's parsed capacity) always wins;
     // these are fallbacks for the signup path, which never sets them.
@@ -169,7 +173,7 @@ export async function createPerson(input: {
   };
   store.people.push(person);
   try {
-    const { dropped } = await persistInsertTolerant(TABLES.people, person, ['programmeId', 'cohorts']);
+    const { dropped } = await persistInsertTolerant(TABLES.people, person, ['programmeId', 'cohorts', 'category']);
     if (dropped.length) {
       console.warn('[db] people: dropped columns on insert:', dropped.join(', '));
     }
@@ -683,6 +687,7 @@ export type ApproveMatchResult =
   | { ok: true; record: MatchDecision; mentorship: Mentorship }
   | { ok: false; reason: 'not-found' }
   | { ok: false; reason: 'cross-programme' }
+  | { ok: false; reason: 'cross-category' }
   | { ok: false; reason: 'mentor-at-capacity'; capacityUsed: number; capacityTotal: number }
   | { ok: false; reason: 'mentee-already-paired'; existingMentorshipId: string };
 
@@ -731,6 +736,8 @@ export async function approveMatch(
   // mentorship, and every downstream read (sessions, notes, messages) would
   // follow it. Refuse rather than repair after the fact.
   if (mentee.programmeId !== mentor.programmeId) return { ok: false, reason: 'cross-programme' };
+  // A WMW SYP only with a WMW mentor, a General SYP only with a General one.
+  if (categoryOf(mentee) !== categoryOf(mentor)) return { ok: false, reason: 'cross-category' };
 
   // The year this pairing belongs to: the one being viewed if the SYP is in
   // it, otherwise the SYP's latest. A returning mentor's load and an SYP's

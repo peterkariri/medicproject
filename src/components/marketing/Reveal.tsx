@@ -7,16 +7,13 @@ import { useInView, type ViewPosition } from './useInView';
 /** Hidden states sit on the side the content will arrive from. */
 const STATE: Record<ViewPosition, string> = {
   in: 'translate-y-0 opacity-100',
-  below: 'translate-y-7 opacity-0',
-  above: '-translate-y-7 opacity-0',
+  below: 'translate-y-3 opacity-0',
+  above: '-translate-y-3 opacity-0',
 };
 
 /**
- * An entrance that plays every time its content scrolls into view, from the
- * direction it arrives: rising from below as you scroll down, settling from
- * above as you scroll back up (see useInView). Slow and eased-out — the
- * homepage globe is the one big moment, and this is the page breathing
- * around it.
+ * A short, quiet entrance the first time content scrolls into view — a small
+ * rise and fade — after which it stays put (see useInView).
  */
 export function Reveal({
   children,
@@ -36,7 +33,7 @@ export function Reveal({
       ref={ref}
       style={position === 'in' && delay ? { transitionDelay: `${delay}ms` } : undefined}
       className={cn(
-        'transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+        'transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
         STATE[position],
         className,
       )}

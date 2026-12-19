@@ -39,10 +39,11 @@ function track(measure: () => void) {
 }
 
 /**
- * Tracks whether an element is on screen, and if not, which side it left by —
- * so an entrance can replay every time it comes back into view, from the
- * direction it comes from: rising from below as you scroll down, settling
- * from above as you scroll back up.
+ * Tracks whether an element has come on screen yet. Once it has, it stays
+ * 'in' for good: an entrance plays once and content never hides again —
+ * replaying on every pass left sections blank while people scrolled, worst
+ * on phones, where a flick crosses several of them at once. It counts as
+ * arrived as soon as its top edge is on screen.
  *
  * Two observers give it hysteresis. An element counts as arrived once it is
  * 8% of the viewport inside the bottom edge, but only as gone once it is
@@ -71,7 +72,8 @@ export function useInView(ref: RefObject<HTMLElement | null>): ViewPosition {
       const { top, bottom } = node.getBoundingClientRect();
       const vh = window.innerHeight;
       setPosition((current) => {
-        if (top < vh * 0.92 && bottom > 0) return 'in';
+        if (current === 'in') return 'in';
+        if (top < vh && bottom > 0) return 'in';
         if (bottom <= 0) return 'above';
         if (top >= vh) return 'below';
         return current; // in the band between "arrived" and "gone": hold
@@ -82,13 +84,16 @@ export function useInView(ref: RefObject<HTMLElement | null>): ViewPosition {
     const arrive = typeof IntersectionObserver === 'undefined'
       ? null
       : new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setPosition('in'), {
-          rootMargin: '0px 0px -8% 0px',
+          rootMargin: '0px',
         });
     const leave = typeof IntersectionObserver === 'undefined'
       ? null
       : new IntersectionObserver((entries) => {
           for (const e of entries) {
-            if (!e.isIntersecting) setPosition(e.boundingClientRect.top < 0 ? 'above' : 'below');
+            if (!e.isIntersecting) {
+              const side = e.boundingClientRect.top < 0 ? 'above' : 'below';
+              setPosition((current) => (current === 'in' ? 'in' : side));
+            }
           }
         });
     arrive?.observe(node);

@@ -1,4 +1,5 @@
 import { computeHealth } from './health';
+import { categoryOf } from './categories';
 import type {
   MatchReason,
   MatchResult,
@@ -273,8 +274,10 @@ export function rankMentors(
   limit = 5,
   policy: MatchingPolicy = DEFAULT_POLICY,
 ): MatchResult[] {
+  // Only mentors from the SYP's own category (General or WMW) are candidates.
+  const category = categoryOf(mentee);
   return mentors
-    .filter((m) => m.role === 'mentor')
+    .filter((m) => m.role === 'mentor' && categoryOf(m) === category)
     .map((mentor) => scoreMatch(mentee, mentor, mentorships, policy))
     .filter((result) => result.capacityUsed < result.capacityTotal)
     .sort(

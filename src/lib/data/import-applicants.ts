@@ -4,6 +4,7 @@ import { inviteEmail, sendMail } from '@/lib/auth/mailer';
 import { createInvite } from '@/lib/invites';
 import { createPerson } from '@/lib/db';
 import { activeCohort, normaliseCohortLabel } from '@/lib/cohorts';
+import { categoryLabel, categoryOf, parseCategory, type PersonCategory } from '@/lib/categories';
 import { store } from '@/lib/data/store';
 import { persistUpdate } from '@/lib/data/persist';
 import { TABLES } from '@/lib/supabase';
@@ -51,7 +52,19 @@ export async function importApplicants(
      * Must name a cohort the admin has created.
      */
     cohort?: string;
+    /**
+     * Which application form these people came through: 'general' or 'wmw'.
+     * Matching pairs people only within the same one. Defaults to general.
+     */
+    category?: string;
   }>(request);
+
+  let category: PersonCategory = 'general';
+  if (body?.category !== undefined && body.category !== '') {
+    const parsed = parseCategory(body.category);
+    if (!parsed) return badRequest('Choose General programme or Women Mentoring Women.');
+    category = parsed;
+  }
 
   let cohort: string | null = null;
   if (body?.cohort !== undefined && body.cohort !== '') {
@@ -130,6 +143,8 @@ export async function importApplicants(
     return ok({
       preview: true,
       cohort,
+      category,
+      categoryLabel: categoryLabel(category),
       returningCount: all.valid.filter((p) => findReturning(p.email, role, auth.user.programmeId)).length,
       headers,
       rowCount: parsedRows.length,
@@ -172,10 +187,14 @@ export async function importApplicants(
       fresh.push(row);
       continue;
     }
-    if (cohort && !(existing.cohorts ?? []).includes(cohort)) {
-      const cohorts = [...(existing.cohorts ?? []), cohort];
-      await persistUpdate(TABLES.people, { id: existing.id }, { cohorts });
-      existing.cohorts = cohorts;
+    // Their latest form decides their category: someone who applied to WMW
+    // this year is matched in WMW, whatever they did before.
+    const patch: { cohorts?: string[]; category?: PersonCategory } = {};
+    if (cohort && !(existing.cohorts ?? []).includes(cohort)) patch.cohorts = [...(existing.cohorts ?? []), cohort];
+    if (categoryOf(existing) !== category) patch.category = category;
+    if (Object.keys(patch).length) {
+      await persistUpdate(TABLES.people, { id: existing.id }, patch);
+      Object.assign(existing, patch);
     }
     returning.push({ name: existing.name, email: existing.email });
   }
@@ -188,6 +207,7 @@ export async function importApplicants(
         ...p.item,
         assignedCoordinatorId: p.coordinatorId,
         ...(cohort ? { cohorts: [cohort] } : {}),
+        category,
       }),
     ),
   );
@@ -235,6 +255,8 @@ export async function importApplicants(
 
   return ok({
     cohort,
+    category,
+    categoryLabel: categoryLabel(category),
     importedCount: createdPeople.length,
     returningCount: returning.length,
     returning,

@@ -3,36 +3,13 @@ import { cn } from '@/lib/cn';
 import { Icon, type IconName } from './Icon';
 
 /**
- * KPI tile shared by the coordinator, institution and admin consoles.
- * A decorative tinted blur sits behind the content, per the bento treatment.
+ * KPI tile shared by the coordinator, institution and admin consoles: a
+ * label, a number and a line of context on a flat panel. The icon is kept as
+ * a prop for callers but no longer drawn — an icon in a box beside every
+ * number was decoration, not information.
  */
 
 export type StatTone = 'neutral' | 'success' | 'info' | 'error';
-
-const GLOW: Record<StatTone, string> = {
-  neutral: 'bg-primary-fixed/30',
-  success: 'bg-secondary-container/25',
-  info: 'bg-tertiary-fixed/40',
-  error: 'bg-error-container/50',
-};
-
-/**
- * A note on the `-fixed` palette.
- *
- * `on-*-fixed` and `on-*-fixed-variant` are *fixed* dark inks: they do not flip
- * with the theme. They are only legible on a *fully opaque* `*-fixed`
- * background, which stays light in both themes. Put them on a translucent one
- * — `bg-primary-fixed/20` and friends — and in dark mode the background
- * composites down toward the dark surface underneath while the ink stays dark,
- * which measured at 1.1:1 here. Anything drawn on a translucent surface uses an
- * adaptive token instead.
- */
-const ICON_CHIP: Record<StatTone, string> = {
-  neutral: 'bg-surface-container-high text-on-surface-variant',
-  success: 'bg-secondary-container/30 text-secondary',
-  info: 'bg-tertiary-fixed/60 text-on-surface-variant',
-  error: 'bg-error-container text-error',
-};
 
 interface StatTileProps {
   label: string;
@@ -51,7 +28,7 @@ interface StatTileProps {
 export function StatTile({
   label,
   value,
-  icon,
+  icon: _icon,
   tone = 'neutral',
   trend,
   caption,
@@ -63,16 +40,12 @@ export function StatTile({
   return (
     <div
       className={cn(
-        'surface-1 relative flex flex-col overflow-hidden rounded-3xl p-6 transition-shadow hover:shadow-ambient',
+        'surface-1 relative flex flex-col rounded-xl p-5',
         emphasis && 'border-error/20 ring-1 ring-error/10',
         className,
       )}
     >
-      <div
-        className={cn('pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full blur-2xl', GLOW[tone])}
-        aria-hidden
-      />
-      <div className="relative z-10 mb-4 flex items-start justify-between gap-3">
+      <div className="mb-3 flex items-start justify-between gap-3">
         <span
           className={cn(
             'text-label-md',
@@ -81,18 +54,13 @@ export function StatTile({
         >
           {label}
         </span>
-        {icon && (
-          <span className={cn('flex h-9 w-9 items-center justify-center rounded-lg', ICON_CHIP[tone])}>
-            <Icon name={icon} size={20} filled={tone === 'error'} />
-          </span>
-        )}
       </div>
 
-      <div className="relative z-10 flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <span
             className={cn(
-              'block text-display-lg leading-none',
+              'block font-display text-[34px] font-semibold leading-none tracking-tight',
               tone === 'error' ? 'text-on-error-container' : 'text-primary',
             )}
           >
@@ -121,7 +89,7 @@ export function StatTile({
         {action}
       </div>
 
-      {children && <div className="relative z-10 mt-4">{children}</div>}
+      {children && <div className="mt-4">{children}</div>}
     </div>
   );
 }

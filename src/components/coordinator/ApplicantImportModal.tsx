@@ -7,11 +7,14 @@ import { Input, Textarea } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
 import { api, ApiError } from '@/lib/api-client';
+import { CATEGORIES, categoryLabel, type PersonCategory } from '@/lib/categories';
 
 export type ApplicantRole = 'mentor' | 'mentee';
 
 interface ImportResponse {
   cohort: string | null;
+  category: PersonCategory;
+  categoryLabel: string;
   importedCount: number;
   returningCount: number;
   errorCount: number;
@@ -23,6 +26,8 @@ interface ImportResponse {
 interface PreviewResponse {
   preview: true;
   cohort: string | null;
+  category: PersonCategory;
+  categoryLabel: string;
   returningCount: number;
   headers: string[];
   rowCount: number;
@@ -86,6 +91,7 @@ export function ApplicantImportModal({
   onClose,
   onImportComplete,
   cohort: initialCohort,
+  category: initialCategory,
 }: {
   role: ApplicantRole;
   open: boolean;
@@ -93,6 +99,8 @@ export function ApplicantImportModal({
   onImportComplete?: () => void;
   /** The year these people join; the picker starts on it. Defaults to the current year. */
   cohort?: string;
+  /** The application form these people came through. Required to import — see the picker. */
+  category?: PersonCategory;
 }) {
   const copy = COPY[role];
   const [tab, setTab] = useState<'csv' | 'google'>('csv');
@@ -116,6 +124,8 @@ export function ApplicantImportModal({
   // The cohort year these people join; starts on the current cohort.
   const [cohorts, setCohorts] = useState<string[]>([]);
   const [cohort, setCohort] = useState(initialCohort ?? '');
+  // No default: a WMW list filed as General would be matched with the wrong mentors.
+  const [category, setCategory] = useState<PersonCategory | ''>(initialCategory ?? '');
 
   useEffect(() => {
     if (!open) return;
@@ -230,6 +240,7 @@ export function ApplicantImportModal({
         ...sourcePayload(),
         preview: true,
         ...(cohort ? { cohort } : {}),
+        ...(category ? { category } : {}),
         ...(overrideMapping ? { mapping: overrideMapping } : {}),
       });
       setPreview(res);
@@ -251,11 +262,12 @@ export function ApplicantImportModal({
         ...sourcePayload(),
         mapping: chosen,
         ...(cohort ? { cohort } : {}),
+        category,
       });
       setResult(res);
       setPreview(null);
       push(
-        `Imported ${res.importedCount} ${copy.pluralNoun}${res.cohort ? ` into ${res.cohort}` : ''}${
+        `Imported ${res.importedCount} ${res.categoryLabel} ${copy.pluralNoun}${res.cohort ? ` into ${res.cohort}` : ''}${
           res.returningCount ? `; ${res.returningCount} returning` : ''
         }.`,
         'success',
@@ -320,7 +332,7 @@ export function ApplicantImportModal({
               <div>
                 <h4 className="text-label-lg font-bold">Import Completed</h4>
                 <p className="text-label-sm text-on-surface-variant">
-                  {result.importedCount} {copy.pluralNoun} imported & distributed across coordinators
+                  {result.importedCount} {result.categoryLabel} {copy.pluralNoun} imported & distributed across coordinators
                   {result.cohort ? ` into ${result.cohort}` : ''}.
                 </p>
                 {result.returningCount > 0 && (
@@ -396,6 +408,32 @@ export function ApplicantImportModal({
                     </p>
                   )}
                 </div>
+
+                <div className="grid grid-cols-[1fr_1.3fr] items-center gap-3">
+                  <label htmlFor="import-category" className="text-label-md font-semibold text-on-surface">
+                    Application form <span className="text-error">*</span>
+                  </label>
+                  <select
+                    id="import-category"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as PersonCategory | '')}
+                    className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest px-3 py-2 text-label-md text-on-surface outline-none focus:border-primary"
+                  >
+                    <option value="" disabled>
+                      Choose one
+                    </option>
+                    {CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p className="-mt-2 text-label-sm text-on-surface-variant">
+                  {category
+                    ? `Matched only with ${categoryLabel(category)} ${copy.noun === 'mentor' ? 'SYPs' : 'mentors'}.`
+                    : 'Pick the form this list came from, so these people are matched within their own programme.'}
+                </p>
 
                 {cohorts.length > 0 && (
                   <div className="grid grid-cols-[1fr_1.3fr] items-center gap-3">
@@ -477,8 +515,9 @@ export function ApplicantImportModal({
                 )}
 
                 <div className="flex flex-wrap gap-2">
-                  <Button onClick={runImport} loading={busy} disabled={busy || missingRequired.length > 0}>
-                    Import {preview.rowCount} {copy.pluralNoun}
+                  <Button onClick={runImport} loading={busy} disabled={busy || missingRequired.length > 0 || !category}>
+                    Import {preview.rowCount} {category ? `${CATEGORIES.find((c) => c.id === category)!.short} ` : ''}
+                    {copy.pluralNoun}
                   </Button>
                   <Button
                     onClick={() => runPreview(fieldHeadersToMapping(mapping))}

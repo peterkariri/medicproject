@@ -3,8 +3,10 @@ import { cn } from '@/lib/cn';
 import { Icon, type IconName } from './Icon';
 
 /**
- * Surface 1 (soft slate card) and Surface 2 (frosted glass) containers.
- * Primary cards use the large `rounded-3xl` radius from the design system.
+ * The console's card: a flat panel with a thin border and a 12px radius.
+ * Deliberately plain — no glass, glow or drop shadow — so the content, not
+ * the container, is what reads. `glass` is kept as a name for older callers
+ * and now draws the same flat panel.
  */
 
 export interface CardProps {
@@ -21,11 +23,10 @@ export function Card({ children, tone = 'surface', className, as, interactive }:
   return (
     <Tag
       className={cn(
-        'rounded-3xl p-6',
-        tone === 'surface' && 'surface-1 shadow-sm',
-        tone === 'glass' && 'glass-panel shadow-sm',
+        'rounded-xl p-6',
+        (tone === 'surface' || tone === 'glass') && 'surface-1',
         tone === 'plain' && 'bg-surface-container-lowest border border-outline-variant/40',
-        interactive && 'lift cursor-pointer hover:border-primary/30 hover:shadow-md',
+        interactive && 'cursor-pointer transition-colors hover:border-primary/40',
         className,
       )}
     >

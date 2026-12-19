@@ -307,3 +307,81 @@ describe('the admin year panel flow', () => {
     expect((await startNewYear('', '2027')).ok).toBe(false);
   });
 });
+
+describe('General and Women Mentoring Women are matched apart', () => {
+  async function setUp() {
+    const { startNewYear } = await import('@/lib/cohort-admin');
+    await signInAsAdmin();
+    expect((await startNewYear('2026', '2027')).ok).toBe(true);
+    const upload = async (route: typeof mentorsImport, path: string, category: string, csv: string) => {
+      const res = await route.POST(req('POST', path, { csvContent: csv, category }));
+      expect(res.status).toBe(200);
+      return (await json(res)).data;
+    };
+    // Same specialty everywhere, so only the category can keep them apart.
+    const rows = (prefix: string, n: number, extra = '') =>
+      Array.from({ length: n }, (_, i) => `${prefix} ${i + 1},${prefix.toLowerCase().replace(/ /g, '')}${i + 1}@ex.org,Public health${extra}`).join('\n');
+    // General: 2 mentors × 4 places = 8 places for 3 SYPs — plenty spare.
+    await upload(mentorsImport, '/api/mentors/import', 'general', `name,email,specialty,capacity\n${rows('Gen Mentor', 2, ',4')}\n`);
+    await upload(menteesImport, '/api/mentees/import', 'general', `name,email,specialty\n${rows('Gen SYP', 3)}\n`);
+    // WMW: 1 mentor × 2 places for 4 SYPs — short by two.
+    const wmw = await upload(mentorsImport, '/api/mentors/import', 'wmw', `name,email,specialty,capacity\n${rows('Wmw Mentor', 1, ',2')}\n`);
+    expect(wmw.category).toBe('wmw');
+    await upload(menteesImport, '/api/mentees/import', 'wmw', `name,email,specialty\n${rows('Wmw SYP', 4)}\n`);
+  }
+
+  it('records each upload under its form, counts them apart and flags the WMW shortfall', async () => {
+    await setUp();
+    const { yearSnapshot } = await import('@/lib/cohort-admin');
+    const snap = yearSnapshot();
+    expect(snap.byCategory.general).toMatchObject({ mentors: 2, mentees: 3, unpaired: 3, openPlaces: 8 });
+    expect(snap.byCategory.wmw).toMatchObject({ mentors: 1, mentees: 4, unpaired: 4, openPlaces: 2 });
+    const wmwPeople = store.people.filter((p) => p.name.startsWith('Wmw'));
+    expect(wmwPeople.every((p) => p.category === 'wmw')).toBe(true);
+  });
+
+  it('never pairs across programmes, even when the other one has places to spare', async () => {
+    await setUp();
+    const res = await json(await batch.POST(req('POST', '/api/matching/batch')));
+    // 3 General paired; only 2 of 4 WMW — the 6 spare General places are not used for them.
+    expect(res.data).toMatchObject({ matchedCount: 5, remainingUnpaired: 2 });
+    const byId = new Map(store.people.map((p) => [p.id, p]));
+    const pairs2027 = store.mentorships.filter((m) => mentorshipCohort(m) === '2027');
+    expect(pairs2027).toHaveLength(5);
+    for (const m of pairs2027) {
+      const mentor = byId.get(m.mentorId)!;
+      const syp = byId.get(m.menteeId)!;
+      expect(mentor.name.slice(0, 3)).toBe(syp.name.slice(0, 3)); // Gen with Gen, Wmw with Wmw
+    }
+  });
+
+  it('shortlists only same-programme mentors and refuses a cross-programme approval', async () => {
+    await setUp();
+    const wmwSyp = store.people.find((p) => p.name === 'Wmw SYP 1')!;
+    const genMentor = store.people.find((p) => p.name === 'Gen Mentor 1')!;
+    const mentors = getPeopleByRole(ALL_PROGRAMMES, 'mentor');
+    const shortlist = rankMentors(wmwSyp, mentors, store.mentorships, 10);
+    expect(shortlist.length).toBeGreaterThan(0);
+    expect(shortlist.every((r) => store.people.find((p) => p.id === r.mentorId)!.name.startsWith('Wmw'))).toBe(true);
+
+    const res = await matches.POST(
+      req('POST', '/api/matches', { menteeId: wmwSyp.id, mentorId: genMentor.id, score: 50 }),
+    );
+    expect(res.status).toBe(400);
+    expect((await json(res)).error).toMatch(/different programmes/);
+  });
+
+  it('refuses an unknown programme and moves a returning person to the form they used this year', async () => {
+    await setUp();
+    const bad = await mentorsImport.POST(
+      req('POST', '/api/mentors/import', { csvContent: 'name,email\nX,x@ex.org\n', category: 'surgery' }),
+    );
+    expect(bad.status).toBe(400);
+    // Gen Mentor 1 applies through the WMW form this time.
+    await mentorsImport.POST(
+      req('POST', '/api/mentors/import', { csvContent: 'name,email\nGen Mentor 1,genmentor1@ex.org\n', category: 'wmw' }),
+    );
+    expect(store.people.filter((p) => p.email === 'genmentor1@ex.org')).toHaveLength(1);
+    expect(store.people.find((p) => p.email === 'genmentor1@ex.org')!.category).toBe('wmw');
+  });
+});

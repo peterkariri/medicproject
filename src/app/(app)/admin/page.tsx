@@ -145,17 +145,22 @@ export default async function AdminPage() {
         </StatTile>
       </div>
 
-      <Card>
-        <CardHeader
-          size="sm"
-          icon="calendar_month"
-          title="Cohort years"
-          subtitle="Each year’s mentors, SYPs and pairings are kept. Choose which year the platform shows."
-        />
-        <div className="mt-4">
-          <CohortManager initial={cohorts} ready={cohortsOk} />
-        </div>
-      </Card>
+      {/* Before the first year exists, the year panel above is the one place to
+          set years up; this card is for later — adding a year, changing the
+          current one, closing a finished one. */}
+      {cohortsOk && years.length > 0 && (
+        <Card>
+          <CardHeader
+            size="sm"
+            icon="calendar_month"
+            title="Manage years"
+            subtitle="Every year’s mentors, SYPs and pairings are kept. Change the current year, or close one that has finished."
+          />
+          <div className="mt-4">
+            <CohortManager initial={cohorts} ready={cohortsOk} />
+          </div>
+        </Card>
+      )}
 
       <Card>
         <CardHeader
