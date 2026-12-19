@@ -69,7 +69,14 @@ export function primaryNav(role: Role): NavItem[] {
     icon: 'edit',
   };
 
-  return [dashboard, matchingEngine, ...shared, blog];
+  const people: NavItem = {
+    label: 'People',
+    shortLabel: 'People',
+    href: '/admin/people',
+    icon: 'group',
+  };
+
+  return [dashboard, people, matchingEngine, ...shared, blog];
 }
 
 export const secondaryNav: NavItem[] = [

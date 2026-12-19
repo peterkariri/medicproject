@@ -19,8 +19,9 @@ export const POST = withStore(async (request: Request) => {
   if (limited) return limited;
 
   const scope = auth.auth.user.programmeId;
-  const mentors = getPeopleByRole(scope, 'mentor');
-  const allMentees = getPeopleByRole(scope, 'mentee');
+  // Blocked people are neither matched nor given a mentee.
+  const mentors = getPeopleByRole(scope, 'mentor').filter((p) => !p.blockedAt);
+  const allMentees = getPeopleByRole(scope, 'mentee').filter((p) => !p.blockedAt);
 
   // Unpaired mentees, in strict application-queue order — see
   // `sortByApplicationOrder()` for why this can't just be array/query order.

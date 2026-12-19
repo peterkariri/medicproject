@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/session';
 import { AddPersonForm } from '@/components/admin/AddPersonForm';
+import { Icon } from '@/components/ui/Icon';
+import { LinkButton } from '@/components/ui/Button';
 import { ApplicationQueue } from '@/components/admin/ApplicationQueue';
 import { CohortManager } from '@/components/admin/CohortManager';
 import { SiteSettingsEditor } from '@/components/admin/SiteSettingsEditor';
@@ -102,6 +104,10 @@ export default async function AdminPage() {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <LinkButton href="/admin/people" size="sm" variant="outline">
+              <Icon name="group" size={16} />
+              All people
+            </LinkButton>
             <AddPersonForm />
           </div>
         }

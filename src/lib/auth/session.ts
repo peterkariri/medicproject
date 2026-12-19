@@ -132,6 +132,8 @@ export async function readAuth(): Promise<AuthContext | null> {
       `Signed in as ${account.email}, but their profile (${account.personId}) didn't load — likely a transient database hiccup, not a real missing account. Refreshing usually resolves this.`,
     );
   }
+  // A blocked person's sessions stop working at once, not at their next sign-in.
+  if (!impersonating && person.blockedAt) return null;
 
   return { session, account, role, user: person, impersonating };
 }

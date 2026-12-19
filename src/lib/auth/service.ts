@@ -264,6 +264,9 @@ export async function redeemInvite(code: string, password: string): Promise<Auth
   if (!person) {
     return { ok: false, error: 'Your profile could not be found. Contact your programme admin.' };
   }
+  if (person.blockedAt) {
+    return { ok: false, error: 'This invite has been revoked. Contact your programme admin.', code: 'invalid' };
+  }
 
   const user = await createUser({
     email: invite.email,
@@ -322,6 +325,12 @@ export async function login(email: string, password: string): Promise<LoginOutco
   if (!(await verifyPassword(password, user.passwordHash))) {
     await recordFailedLogin(user.id);
     return invalid;
+  }
+
+  // Checked after the password, so a block can't be used to learn the address exists.
+  const person = await resolvePerson(user.personId);
+  if (person?.blockedAt) {
+    return { ok: false, error: 'This account has been blocked. Contact your programme admin.', code: 'rejected' };
   }
 
   // The one moment the plaintext is in hand: upgrade a hash made with older,

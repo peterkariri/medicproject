@@ -68,7 +68,9 @@ create table people (
   -- Cohort years this person took part in (migration 20261219120000).
   cohorts             text[] not null default '{}',
   -- General programme or Women Mentoring Women; matched only within itself.
-  category            text not null default 'general' check (category in ('general', 'wmw'))
+  category            text not null default 'general' check (category in ('general', 'wmw')),
+  -- Set when an admin blocks them (migration 20261219200000); null otherwise.
+  "blockedAt"         timestamptz
 );
 
 create index people_role_idx on people(role);

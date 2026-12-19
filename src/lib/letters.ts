@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 import { randomId } from './auth/crypto';
-import { mailTransport, sendMail, shell, type MailMessage } from './auth/mailer';
+import { inviteEmail, mailTransport, sendMail, shell, type MailMessage } from './auth/mailer';
 import { getUsers } from './auth/store';
 import { COHORT, longDate } from './calendar';
 import { categoryLabel, categoryOf, type PersonCategory } from './categories';
 import { mentorshipCohort } from './cohorts';
 import { store } from './data/store';
-import { createInvite, inviteStatus } from './invites';
+import { createInvite, inviteStatus, isInviteRole } from './invites';
 import { SITE } from './site';
 import { assertOk, supabase, TABLES } from './supabase';
 import type { Invite, Meeting, Mentorship, Person } from './types';
@@ -112,6 +112,64 @@ export async function recordInviteSent(person: Person, cohort: string): Promise<
   }
 }
 
+/** When each person was last sent an invite letter, for the admin's people list. */
+export async function inviteSentTimes(): Promise<Map<string, string>> {
+  const rows: { personId: string; sentAt: string }[] = supabase
+    ? await (async () => {
+        const { data, error } = await supabase!.from(TABLES.mailLog).select('personId, sentAt').eq('kind', 'invite').limit(20_000);
+        if (error && isMissingTable(error.message)) return [];
+        assertOk(TABLES.mailLog, error);
+        return (data ?? []) as { personId: string; sentAt: string }[];
+      })()
+    : memoryLog.filter((r) => r.kind === 'invite');
+  const times = new Map<string, string>();
+  for (const r of rows) if (!times.has(r.personId) || times.get(r.personId)! < r.sentAt) times.set(r.personId, r.sentAt);
+  return times;
+}
+
+/** Forgets a deleted person's letters. */
+export async function forgetLetters(personId: string): Promise<void> {
+  for (let i = memoryLog.length - 1; i >= 0; i--) if (memoryLog[i].personId === personId) memoryLog.splice(i, 1);
+  if (!supabase) return;
+  const { error } = await supabase.from(TABLES.mailLog).delete().eq('personId', personId);
+  if (error && !isMissingTable(error.message)) assertOk(TABLES.mailLog, error);
+}
+
+/**
+ * Sends one person their invite now, whether or not they had one before —
+ * the admin's "Send invite" on the people list. Reuses their still-valid
+ * link, otherwise makes a new one. Mentors and SYPs get the selection letter
+ * for their latest year; anyone else the plain activation email.
+ */
+export async function sendInviteNow(
+  person: Person,
+  origin: string,
+  createdBy: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (person.blockedAt) return { ok: false, error: 'Blocked — unblock them first' };
+  if (!person.email.includes('@')) return { ok: false, error: 'No email address' };
+  if (!isInviteRole(person.role)) return { ok: false, error: 'Admins and institutions are added with “Add person” instead' };
+  if ((await accountHolders()).has(person.id)) {
+    return { ok: false, error: 'Already has an account — they can use “Forgot password?” to get back in' };
+  }
+  try {
+    const url = await activationUrl(person, origin, createdBy);
+    const cohort = person.cohorts?.at(-1);
+    const isParticipant = person.role === 'mentor' || person.role === 'mentee';
+    const message =
+      cohort && isParticipant
+        ? inviteLetter(person, { cohort, category: categoryOf(person) }, url)
+        : inviteEmail({ to: person.email, name: person.name, role: person.role, claimUrl: url });
+    const delivery = await sendMail(message);
+    if (!delivery.delivered) return { ok: false, error: delivery.error ?? 'Not delivered' };
+    if (cohort && isParticipant) await recordInviteSent(person, cohort);
+    else await recordInviteSent(person, 'staff');
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 /** Test hook: forget what the in-memory log has seen. */
 export function resetMemoryMailLog() {
   memoryLog.length = 0;
@@ -124,7 +182,9 @@ export function resetMemoryMailLog() {
 const inYear = (p: Person, a: LetterAudience) => (p.cohorts ?? []).includes(a.cohort);
 
 function peopleOf(role: LetterRole, a: LetterAudience): Person[] {
-  return store.people.filter((p) => p.role === role && inYear(p, a) && categoryOf(p) === a.category && p.email.includes('@'));
+  return store.people.filter(
+    (p) => p.role === role && !p.blockedAt && inYear(p, a) && categoryOf(p) === a.category && p.email.includes('@'),
+  );
 }
 
 /** This year's live pairings in this programme. */
@@ -152,14 +212,14 @@ function candidates(kind: LetterKind, role: LetterRole, a: LetterAudience): Pend
   if (role === 'mentee') {
     return pairings.flatMap((m) => {
       const person = store.people.find((p) => p.id === m.menteeId);
-      return person?.email.includes('@') ? [{ person, ref: `pairing:${m.id}`, pairings: [m] }] : [];
+      return person?.email.includes('@') && !person.blockedAt ? [{ person, ref: `pairing:${m.id}`, pairings: [m] }] : [];
     });
   }
   const byMentor = new Map<string, Mentorship[]>();
   for (const m of pairings) byMentor.set(m.mentorId, [...(byMentor.get(m.mentorId) ?? []), m]);
   return [...byMentor].flatMap(([mentorId, own]) => {
     const person = store.people.find((p) => p.id === mentorId);
-    return person?.email.includes('@') ? [{ person, ref: mentorRef(a.cohort, own), pairings: own }] : [];
+    return person?.email.includes('@') && !person.blockedAt ? [{ person, ref: mentorRef(a.cohort, own), pairings: own }] : [];
   });
 }
 
@@ -286,7 +346,7 @@ async function activationUrl(person: Person, origin: string, createdBy: string):
     personId: person.id,
     programmeId: person.programmeId,
     email: person.email,
-    role: person.role === 'mentor' ? 'mentor' : 'mentee',
+    role: isInviteRole(person.role) ? person.role : 'mentee',
     createdBy,
   });
   if (!persisted) throw new Error(`Could not save their activation link (${error ?? 'unknown error'})`);

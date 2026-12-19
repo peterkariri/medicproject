@@ -220,6 +220,8 @@ export interface Person {
    * Empty or missing means untagged: imported before cohorts existed.
    */
   cohorts?: string[];
+  /** Set when an admin blocks them: no sign-in, invites, matching or letters. */
+  blockedAt?: string | null;
   /**
    * General programme or Women Mentoring Women — the form they applied
    * through. Missing means General (see `categoryOf`).
