@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { randomId } from './auth/crypto';
 import { inviteEmail, mailTransport, sendMail, shell, type MailMessage } from './auth/mailer';
-import { getUsers } from './auth/store';
+import { getUser, getUsers } from './auth/store';
 import { COHORT, longDate } from './calendar';
 import { categoryLabel, categoryOf, type PersonCategory } from './categories';
 import { mentorshipCohort } from './cohorts';
@@ -342,15 +342,38 @@ export async function sendLetters(input: {
 async function activationUrl(person: Person, origin: string, createdBy: string): Promise<string> {
   const existing = await latestInvite(person.id);
   if (existing && inviteStatus(existing) === 'pending') return `${origin}/claim-account?code=${existing.code}`;
+  const programmeId = person.programmeId || (await programmeOfAccount(createdBy));
+  if (!programmeId) throw new Error('They have no programme on their profile, and neither does your account');
+  if (!person.programmeId) await adoptProgramme(person, programmeId);
   const { invite, persisted, error } = await createInvite({
     personId: person.id,
-    programmeId: person.programmeId,
+    programmeId,
     email: person.email,
     role: isInviteRole(person.role) ? person.role : 'mentee',
     createdBy,
   });
   if (!persisted) throw new Error(`Could not save their activation link (${error ?? 'unknown error'})`);
   return `${origin}/claim-account?code=${invite.code}`;
+}
+
+/** The programme of the admin sending the letter — the default for anyone saved without one. */
+async function programmeOfAccount(userId: string): Promise<string | null> {
+  const user = await getUser(userId);
+  const person = user ? store.people.find((p) => p.id === user.personId) : undefined;
+  return person?.programmeId || null;
+}
+
+/**
+ * Some older rows were saved before people had a programme. The invite table
+ * insists on one, so such a person is given the sender's, and keeps it — the
+ * same programme every upload since has used.
+ */
+async function adoptProgramme(person: Person, programmeId: string): Promise<void> {
+  if (supabase) {
+    const { error } = await supabase.from(TABLES.people).update({ programmeId }).eq('id', person.id);
+    assertOk(TABLES.people, error);
+  }
+  person.programmeId = programmeId;
 }
 
 async function latestInvite(personId: string): Promise<Invite | null> {

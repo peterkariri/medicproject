@@ -104,6 +104,20 @@ describe('send invite', () => {
   });
 });
 
+describe('send invite to someone saved without a programme', () => {
+  it("gives them the admin's programme instead of failing", async () => {
+    const admin = store.people.find((p) => p.role === 'admin')!;
+    const sam = byEmail('sam@ex.org');
+    store.invites.length = 0; // no link yet, so a new one is made
+    (sam as { programmeId: string | null }).programmeId = null;
+
+    const res = await act('invite', [sam.id]);
+    expect(res.data.results[0]).toEqual({ id: sam.id, ok: true });
+    expect(store.invites.at(-1)).toMatchObject({ personId: sam.id, programmeId: admin.programmeId });
+    expect(sam.programmeId).toBe(admin.programmeId);
+  });
+});
+
 describe('block', () => {
   it('stops sign-in, open sessions, invite links and matching, and unblock restores it', async () => {
     const tia = byEmail('tia@ex.org');
