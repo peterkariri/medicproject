@@ -105,8 +105,11 @@ export function createStore(): Store {
     posts: [],
     inquiries: [],
     siteEvents: [],
-    people: [...seed.people, ...seed.generatedPeople, ...wmwPeople],
-    mentorships: [...seed.mentorships, ...seed.generatedMentorships, ...wmwMentorships],
+    // Copies of each record, not just of the lists: writes change records in
+    // place (a person's cohorts, a pairing's status), and a reset must not
+    // inherit them from the seed objects the last run edited.
+    people: [...seed.people, ...seed.generatedPeople, ...wmwPeople].map((p) => ({ ...p })),
+    mentorships: [...seed.mentorships, ...seed.generatedMentorships, ...wmwMentorships].map((m) => ({ ...m })),
     meetings: [...seed.meetings],
     workspaces: [
       ...seed.workspaces.map((w) => ({

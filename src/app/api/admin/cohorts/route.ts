@@ -1,7 +1,7 @@
 import { badRequest, ok, readJson } from '@/lib/api';
 import { guard } from '@/lib/api-auth';
 import { withStore } from '@/lib/api-scope';
-import { closeCohort, cohortOverview, createCohort, setActiveCohort, tagUntagged } from '@/lib/cohort-admin';
+import { closeCohort, cohortOverview, createCohort, setActiveCohort, startNewYear, tagUntagged } from '@/lib/cohort-admin';
 
 /** GET /api/admin/cohorts — every cohort year with its counts, and who is still untagged. */
 export const GET = withStore(async () => {
@@ -16,13 +16,19 @@ export const GET = withStore(async () => {
  *   activate  make it current (label null: show every year)
  *   tag       file every untagged mentor and SYP under it
  *   close     mark its still-active pairings completed
+ *   start     { previous, next }: file everyone untagged under previous, make next current
  * None of these delete anything.
  */
 export const POST = withStore(async (request: Request) => {
   const auth = await guard('platform.admin');
   if (!auth.ok) return auth.response;
 
-  const body = await readJson<{ action?: string; label?: unknown }>(request);
+  const body = await readJson<{ action?: string; label?: unknown; previous?: unknown; next?: unknown }>(request);
+  if (body?.action === 'start') {
+    const started = await startNewYear(body.previous, body.next);
+    if (!started.ok) return badRequest(started.error);
+    return ok({ message: started.message, ...cohortOverview() });
+  }
   const run = {
     create: createCohort,
     activate: setActiveCohort,

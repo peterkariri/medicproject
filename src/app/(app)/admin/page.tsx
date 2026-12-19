@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/session';
 import { AddPersonForm } from '@/components/admin/AddPersonForm';
-import { ApplicantImportActions } from '@/components/admin/ApplicantImportActions';
 import { ApplicationQueue } from '@/components/admin/ApplicationQueue';
 import { CohortManager } from '@/components/admin/CohortManager';
 import { SiteSettingsEditor } from '@/components/admin/SiteSettingsEditor';
 import { loadSiteSettings, siteSettingsReady } from '@/lib/site-settings';
-import { cohortOverview, cohortsReady } from '@/lib/cohort-admin';
+import { cohortOverview, cohortsReady, yearSnapshot } from '@/lib/cohort-admin';
+import { YearPanel } from '@/components/admin/YearPanel';
+import { ALL_COHORTS, UNTAGGED, activeCohort, cohortView } from '@/lib/cohorts';
 import { InquiryInbox } from '@/components/admin/InquiryInbox';
 import { InsightCard } from '@/components/dashboard/InsightCard';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -77,6 +78,9 @@ export default async function AdminPage() {
     siteSettingsReady(),
   ]);
   const cohorts = cohortOverview();
+  const view = cohortView();
+  const yearName = view === UNTAGGED ? null : view;
+  const years = cohorts.cohorts.map((c) => c.label);
   const applications = pending.map(
     ({ programmeId: _p, status: _s, reviewedAt: _ra, reviewedBy: _rb, reviewNote: _rn, createdUserId: _cu, ...row }) => row,
   );
@@ -90,7 +94,7 @@ export default async function AdminPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Admin"
-        description="Applications, messages from the website, site analytics and the health of every pairing."
+        description="Each mentorship year’s mentors, SYPs and matching, then applications, website messages and analytics."
         eyebrow={
           <Chip tone={snapshot.atRisk === 0 ? 'success' : 'error'} icon="monitor_heart">
             {snapshot.atRisk === 0 ? 'No pairings below threshold' : `${snapshot.atRisk} pairings need intervention`}
@@ -98,19 +102,22 @@ export default async function AdminPage() {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <ApplicantImportActions />
             <AddPersonForm />
           </div>
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile
-          label="People on the platform"
-          value={stats.totalUsers.toLocaleString()}
-          icon="group"
-          caption={`${stats.mentors.toLocaleString()} mentors · ${stats.mentees.toLocaleString()} SYPs · ${stats.staff.toLocaleString()} staff`}
-        />
+      {/* The year comes first: every figure and action below it is for the year chosen here. */}
+      <YearPanel
+        years={years}
+        current={activeCohort()?.label ?? null}
+        selected={view ?? ALL_COHORTS}
+        snapshot={yearSnapshot()}
+        untaggedCount={cohorts.untagged.mentors + cohorts.untagged.mentees}
+        ready={cohortsOk}
+      />
+
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
         <StatTile
           label="Applications waiting"
           value={applications.length}
@@ -304,8 +311,8 @@ export default async function AdminPage() {
             <Row label="Healthy" value={snapshot.healthy} tone="text-secondary" />
             <Row label="At risk" value={snapshot.atRisk} tone="text-error" />
             <Row label="Average health" value={`${snapshot.averageHealth}%`} />
-            <Row label="Mentors on platform" value={snapshot.mentors} />
-            <Row label="SYPs on platform" value={snapshot.mentees} />
+            <Row label={yearName ? `Mentors in ${yearName}` : 'Mentors'} value={snapshot.mentors} />
+            <Row label={yearName ? `SYPs in ${yearName}` : 'SYPs'} value={snapshot.mentees} />
           </ul>
         </Card>
       </div>

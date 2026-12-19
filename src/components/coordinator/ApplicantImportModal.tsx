@@ -85,11 +85,14 @@ export function ApplicantImportModal({
   open,
   onClose,
   onImportComplete,
+  cohort: initialCohort,
 }: {
   role: ApplicantRole;
   open: boolean;
   onClose: () => void;
   onImportComplete?: () => void;
+  /** The year these people join; the picker starts on it. Defaults to the current year. */
+  cohort?: string;
 }) {
   const copy = COPY[role];
   const [tab, setTab] = useState<'csv' | 'google'>('csv');
@@ -112,7 +115,7 @@ export function ApplicantImportModal({
   const { push } = useToast();
   // The cohort year these people join; starts on the current cohort.
   const [cohorts, setCohorts] = useState<string[]>([]);
-  const [cohort, setCohort] = useState('');
+  const [cohort, setCohort] = useState(initialCohort ?? '');
 
   useEffect(() => {
     if (!open) return;

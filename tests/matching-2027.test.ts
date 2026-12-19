@@ -263,3 +263,47 @@ describe('shortlists between equally good mentors', () => {
     expect(rankMentors(syp, [busy, free], pairs, 1)[0]!.mentorId).toBe('free');
   });
 });
+
+describe('the admin year panel flow', () => {
+  it('starts 2027 in one step, shows 2027 empty, then uploads and matches it', async () => {
+    const { startNewYear, yearSnapshot, cohortOverview } = await import('@/lib/cohort-admin');
+    await signInAsAdmin();
+    const before = yearSnapshot();
+    expect(before.label).toBeNull(); // no years yet: everyone shown
+    const everyone = before.mentors + before.mentees;
+
+    // One step: everyone here is 2026, 2027 is current.
+    const started = await startNewYear('2026', '2027');
+    expect(started.ok).toBe(true);
+    const y2027 = yearSnapshot();
+    expect(y2027).toMatchObject({ label: '2027', mentors: 0, mentees: 0, unpaired: 0, activePairings: 0 });
+    const y2026 = cohortOverview().cohorts.find((c) => c.label === '2026')!;
+    expect(y2026.mentors + y2026.mentees).toBe(everyone);
+    // Repeating it is harmless.
+    expect((await startNewYear('2026', '2027')).ok).toBe(true);
+    expect(store.cohorts).toHaveLength(2);
+
+    // Upload 2027 (no cohort sent: the current year is used) and match.
+    const mentorCsv = `name,email,capacity\n${[1, 2, 3].map((i) => `M${i},m${i}@ex.org,2`).join('\n')}\n`;
+    expect((await mentorsImport.POST(req('POST', '/api/mentors/import', { csvContent: mentorCsv }))).status).toBe(200);
+    const sypCsv = `name,email\n${[1, 2, 3, 4, 5, 6, 7].map((i) => `S${i},s${i}@ex.org`).join('\n')}\n`;
+    expect((await menteesImport.POST(req('POST', '/api/mentees/import', { csvContent: sypCsv }))).status).toBe(200);
+    expect(yearSnapshot()).toMatchObject({ mentors: 3, mentees: 7, unpaired: 7, openPlaces: 6 });
+
+    const res = await json(await batch.POST(req('POST', '/api/matching/batch')));
+    // Six places for seven SYPs: six paired, one waiting, nobody over capacity.
+    expect(res.data).toMatchObject({ matchedCount: 6, remainingUnpaired: 1 });
+    expect(yearSnapshot()).toMatchObject({ unpaired: 1, openPlaces: 0, activePairings: 6 });
+
+    // 2026 is still all there.
+    const after2026 = cohortOverview().cohorts.find((c) => c.label === '2026')!;
+    expect(after2026.mentors + after2026.mentees).toBe(everyone);
+    expect(after2026.pairings).toBe(y2026.pairings);
+  });
+
+  it('refuses two years with the same name', async () => {
+    const { startNewYear } = await import('@/lib/cohort-admin');
+    expect((await startNewYear('2027', '2027')).ok).toBe(false);
+    expect((await startNewYear('', '2027')).ok).toBe(false);
+  });
+});
