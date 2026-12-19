@@ -9,6 +9,8 @@ import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ProgressBar } from '@/components/ui/ProgressRing';
 import { GoalQueue, type QueuedGoal } from './GoalQueue';
+import { ScheduleCard } from './ScheduleCard';
+import { COHORT } from '@/lib/calendar';
 import {
   mentorHoursSeries,
   getMentorshipsForMentor,
@@ -277,6 +279,16 @@ export function MentorDashboard({ user }: { user: Person }) {
           )}
         </Card>
       </div>
+
+      {/* The programme's own meetings — the mentor's sessions are in Upcoming Sessions above */}
+      <ScheduleCard
+        programme={{
+          label: COHORT.label,
+          meetingTime: COHORT.meetingTime,
+          meetingRule: COHORT.meetingRule,
+          meetings: COHORT.meetings.map((m) => ({ date: m.date, ...(m.note ? { note: m.note } : {}) })),
+        }}
+      />
     </div>
   );
 }

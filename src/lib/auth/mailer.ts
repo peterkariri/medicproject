@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from 'nodemailer';
+import { SITE } from '../site';
 import { escapeHtml } from '../validation';
 
 /**
@@ -9,7 +10,9 @@ import { escapeHtml } from '../validation';
  *   GMAIL_USER=you@gmail.com
  *   GMAIL_APP_PASSWORD=xxxxxxxxxxxxxxxx   # Google account → Security → App passwords
  *
- * Generic SMTP works too (SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASSWORD).
+ * Generic SMTP works too (SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASSWORD),
+ * and so does Resend's HTTP API (RESEND_API_KEY, with MAIL_FROM an address on a
+ * domain verified in Resend). Resend over SMTP is just the SMTP settings.
  * With nothing configured the app stays fully usable: codes are written to the
  * server log and surfaced in the API response *in development only*, so the
  * sign-in flow can be exercised without a mailbox.
@@ -24,7 +27,7 @@ export interface MailMessage {
 
 export interface DeliveryResult {
   delivered: boolean;
-  transport: 'gmail' | 'smtp' | 'log';
+  transport: 'resend' | 'gmail' | 'smtp' | 'log';
   messageId?: string;
   error?: string;
 }
@@ -62,7 +65,13 @@ function transporter(): { transport: Transporter; kind: 'gmail' | 'smtp' } | nul
   return null;
 }
 
-export const mailerConfigured = () => transporter() !== null;
+const resendKey = () => process.env.RESEND_API_KEY?.trim() || null;
+
+export const mailerConfigured = () => resendKey() !== null || transporter() !== null;
+
+/** Which way mail leaves, for the admin to see before sending a batch. */
+export const mailTransport = (): DeliveryResult['transport'] =>
+  resendKey() ? 'resend' : (transporter()?.kind ?? 'log');
 
 const LOOKS_LIKE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -82,11 +91,11 @@ const LOOKS_LIKE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
  */
 function fromAddress(): string {
   const explicit = process.env.MAIL_FROM?.trim();
-  if (explicit) return `GHMP Career Intelligence <${explicit}>`;
+  if (explicit) return `${SITE.name} <${explicit}>`;
 
   const inferred = (process.env.GMAIL_USER ?? process.env.SMTP_USER)?.trim();
   if (inferred && LOOKS_LIKE_EMAIL.test(inferred)) {
-    return `GHMP Career Intelligence <${inferred}>`;
+    return `${SITE.name} <${inferred}>`;
   }
 
   if (inferred) {
@@ -95,10 +104,41 @@ function fromAddress(): string {
         'Set MAIL_FROM to an address on a domain you have verified with your provider.',
     );
   }
-  return 'GHMP Career Intelligence';
+  return SITE.name;
+}
+
+async function sendWithResend(key: string, message: MailMessage): Promise<DeliveryResult> {
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: fromAddress(),
+        to: [message.to],
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+        ...(process.env.MAIL_REPLY_TO?.trim() ? { reply_to: process.env.MAIL_REPLY_TO.trim() } : {}),
+      }),
+    });
+    const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string; name?: string };
+    if (!res.ok) {
+      const reason = body.message ?? `Resend answered ${res.status}`;
+      console.error(`[mailer] Resend delivery to ${message.to} failed: ${reason}`);
+      return { delivered: false, transport: 'resend', error: reason };
+    }
+    return { delivered: true, transport: 'resend', messageId: body.id };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'Could not reach Resend';
+    console.error(`[mailer] Resend delivery to ${message.to} failed: ${reason}`);
+    return { delivered: false, transport: 'resend', error: reason };
+  }
 }
 
 export async function sendMail(message: MailMessage): Promise<DeliveryResult> {
+  const key = resendKey();
+  if (key) return sendWithResend(key, message);
+
   const configured = transporter();
 
   if (!configured) {
@@ -115,6 +155,7 @@ export async function sendMail(message: MailMessage): Promise<DeliveryResult> {
       subject: message.subject,
       text: message.text,
       html: message.html,
+      ...(process.env.MAIL_REPLY_TO?.trim() ? { replyTo: process.env.MAIL_REPLY_TO.trim() } : {}),
     });
     return { delivered: true, transport: configured.kind, messageId: info.messageId };
   } catch (error) {
@@ -136,15 +177,18 @@ export async function sendMail(message: MailMessage): Promise<DeliveryResult> {
  * `<img src=x onerror=...>` would otherwise render live in the recipient's
  * mail client.
  */
-const shell = (heading: string, body: string) => `
+export const shell = (
+  heading: string,
+  body: string,
+  footer = 'If you did not request this email you can safely ignore it — no changes were made to your account.',
+) => `
 <!doctype html>
 <html>
   <body style="margin:0;background:#f6f3f5;padding:32px 16px;font-family:Inter,-apple-system,Segoe UI,sans-serif;color:#1b1b1d">
     <table role="presentation" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:24px;border:1px solid #e2e8f0;overflow:hidden">
       <tr>
         <td style="background:#0f172a;padding:24px 32px;color:#ffffff">
-          <p style="margin:0;font-size:18px;font-weight:700;letter-spacing:-0.01em">GHMP</p>
-          <p style="margin:4px 0 0;font-size:12px;opacity:.75">Global Health Career Intelligence</p>
+          <p style="margin:0;font-size:18px;font-weight:700;letter-spacing:-0.01em">${SITE.name}</p>
         </td>
       </tr>
       <tr>
@@ -152,7 +196,7 @@ const shell = (heading: string, body: string) => `
           <h1 style="margin:0 0 16px;font-size:22px;line-height:30px;color:#0f172a">${escapeHtml(heading)}</h1>
           ${body}
           <p style="margin:32px 0 0;font-size:12px;line-height:18px;color:#64748b">
-            If you did not request this email you can safely ignore it — no changes were made to your account.
+            ${footer}
           </p>
         </td>
       </tr>

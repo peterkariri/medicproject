@@ -88,6 +88,7 @@ export const TABLES = {
   siteEventDaily: 'site_event_daily',
   cohorts: 'cohorts',
   siteSettings: 'site_settings',
+  mailLog: 'mail_log',
 } as const;
 
 export type TableName = (typeof TABLES)[keyof typeof TABLES];

@@ -9,6 +9,8 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { ProgressBar, ProgressRing } from '@/components/ui/ProgressRing';
 import { InsightCard } from './InsightCard';
 import { NextSessionCard } from './NextSessionCard';
+import { ScheduleCard } from './ScheduleCard';
+import { COHORT } from '@/lib/calendar';
 import {
   eventFromMeeting,
   googleCalendarUrl,
@@ -103,6 +105,14 @@ export function MenteeDashboard({ user }: { user: Person }) {
                     <p className="line-clamp-2 text-label-sm font-normal text-on-surface-variant">
                       {mentor.title} · {mentor.specialty}
                     </p>
+                    {mentor.email.includes('@') && (
+                      <a
+                        href={`mailto:${mentor.email}`}
+                        className="block truncate text-label-sm text-primary hover:underline"
+                      >
+                        {mentor.email}
+                      </a>
+                    )}
                   </div>
                 </div>
                 <div className="mt-4 flex gap-2">
@@ -208,6 +218,29 @@ export function MenteeDashboard({ user }: { user: Person }) {
           </ol>
         </Card>
       </div>
+
+      {/* The mentor's sessions and the programme's own meetings */}
+      <ScheduleCard
+        sessions={
+          mentorship
+            ? getUpcomingMeetings([mentorship.id], 6).map((m) => ({
+                id: m.id,
+                title: m.title,
+                startsAt: m.startsAt,
+                durationMin: m.durationMin,
+                modality: m.modality,
+              }))
+            : undefined
+        }
+        mentorName={mentor?.name}
+        workspaceHref={mentorship ? `/workspace/${mentorship.id}` : undefined}
+        programme={{
+          label: COHORT.label,
+          meetingTime: COHORT.meetingTime,
+          meetingRule: COHORT.meetingRule,
+          meetings: COHORT.meetings.map((m) => ({ date: m.date, ...(m.note ? { note: m.note } : {}) })),
+        }}
+      />
 
       {/* Competency tiles + insight */}
       <div className="stagger-in grid grid-cols-1 gap-6 lg:grid-cols-3">

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
 import { ApplicantImportModal } from '@/components/coordinator/ApplicantImportModal';
+import { YearLetters } from './YearLetters';
 import { api } from '@/lib/api-client';
 import { ALL_COHORTS, COHORT_COOKIE, UNTAGGED } from '@/lib/cohort-values';
 import type { YearSnapshot } from '@/lib/cohort-admin';
@@ -213,6 +214,15 @@ export function YearPanel({ years, current, selected, snapshot, untaggedCount, r
               </Link>
             </div>
           </Step>
+          <Step
+            n={4}
+            title="Send letters"
+            done={false}
+            detail="Invites first, then — once matched — who each person is paired with"
+            wide
+          >
+            <YearLetters year={year} />
+          </Step>
         </ol>
       ) : (
         <p className="mt-6 text-label-md text-on-surface-variant">
@@ -303,15 +313,18 @@ function Step({
   detail,
   done,
   children,
+  wide,
 }: {
   n: number;
   title: string;
   detail: string;
   done: boolean;
   children: React.ReactNode;
+  /** Spans the whole row instead of one column. */
+  wide?: boolean;
 }) {
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-outline-variant/40 p-4">
+    <li className={`flex flex-col gap-3 rounded-lg border border-outline-variant/40 p-4 ${wide ? 'lg:col-span-3' : ''}`}>
       <div className="flex items-center gap-3">
         <span
           className={`flex h-8 w-8 items-center justify-center rounded-full text-label-md font-bold ${

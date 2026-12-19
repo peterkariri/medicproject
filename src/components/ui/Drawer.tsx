@@ -23,6 +23,11 @@ interface DrawerProps {
 export function Drawer({ open, onClose, title, description, children, footer, className }: DrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
+  // Callers pass inline arrows, so onClose changes on every render. Reading it
+  // through a ref keeps the open/focus effect from re-running on each keystroke,
+  // which used to yank focus out of whatever field was being typed in.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -43,7 +48,7 @@ export function Drawer({ open, onClose, title, description, children, footer, cl
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -68,7 +73,7 @@ export function Drawer({ open, onClose, title, description, children, footer, cl
       document.body.style.overflow = overflow;
       previouslyFocused.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

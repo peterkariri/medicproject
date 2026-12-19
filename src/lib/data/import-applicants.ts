@@ -2,6 +2,8 @@ import { badRequest, ok, readJson } from '@/lib/api';
 import type { AuthContext } from '@/lib/auth/session';
 import { inviteEmail, sendMail } from '@/lib/auth/mailer';
 import { createInvite } from '@/lib/invites';
+import { inviteLetter, recordInviteSent } from '@/lib/letters';
+import { publicOrigin } from '@/lib/public-origin';
 import { createPerson } from '@/lib/db';
 import { activeCohort, normaliseCohortLabel } from '@/lib/cohorts';
 import { categoryLabel, categoryOf, parseCategory, type PersonCategory } from '@/lib/categories';
@@ -228,7 +230,7 @@ export async function importApplicants(
   // a claim link. Nothing here is allowed to fail silently: an admin who
   // just imported fifty real people needs to know if any of them didn't
   // actually get emailed, rather than assuming "imported" means "can log in."
-  const origin = new URL(request.url).origin;
+  const origin = publicOrigin(request);
   const invites = await Promise.all(
     createdPeople.map(async (person) => {
       const { invite, persisted, error: inviteError } = await createInvite({
@@ -249,7 +251,14 @@ export async function importApplicants(
       }
 
       const claimUrl = `${origin}/claim-account?code=${invite.code}`;
-      const delivery = await sendMail(inviteEmail({ to: person.email, name: person.name, role, claimUrl }));
+      // With a year, the full selection letter (programme, dates, sign-in steps),
+      // recorded so the admin's Send invites button skips them.
+      const delivery = await sendMail(
+        cohort
+          ? inviteLetter(person, { cohort, category }, claimUrl)
+          : inviteEmail({ to: person.email, name: person.name, role, claimUrl }),
+      );
+      if (delivery.delivered && cohort) await recordInviteSent(person, cohort);
 
       return {
         name: person.name,

@@ -445,6 +445,18 @@ create unique index invites_code_idx on invites(code);
 create index invites_person_idx on invites("personId");
 create index invites_email_idx on invites(lower(email));
 
+create table mail_log (
+  id         text primary key,
+  "personId" text not null,
+  kind       text not null check (kind in ('invite', 'match')),
+  ref        text not null,
+  cohort     text,
+  email      text not null,
+  "sentAt"   timestamptz not null default now()
+);
+create unique index mail_log_once_idx on mail_log (kind, "personId", ref);
+create index mail_log_person_idx on mail_log ("personId");
+
 /* -------------------------------------------------------------------------- */
 /* Lock the tables down                                                       */
 /* -------------------------------------------------------------------------- */
@@ -636,5 +648,6 @@ alter table inquiries           enable row level security;
 alter table site_events         enable row level security;
 alter table cohorts             enable row level security;
 alter table site_settings       enable row level security;
+alter table mail_log            enable row level security;
 
 commit;
