@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
 import { api, ApiError } from '@/lib/api-client';
-import { cn } from '@/lib/cn';
 import { formatDateTime, relativeTime } from '@/lib/format';
 
 export interface SessionRow {
@@ -19,17 +18,14 @@ export interface SessionRow {
   current: boolean;
 }
 
-/** Two-factor toggle, password change and device sessions — all live. */
+/** Two-factor status, password change and device sessions — all live. */
 export function SecurityPanel({
-  twoFactorEnabled,
   sessions,
   lastLoginAt,
 }: {
-  twoFactorEnabled: boolean;
   sessions: SessionRow[];
   lastLoginAt: string | null;
 }) {
-  const [twoFactor, setTwoFactor] = useState(twoFactorEnabled);
   const [rows, setRows] = useState(sessions);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -38,19 +34,6 @@ export function SecurityPanel({
   const [, startTransition] = useTransition();
   const router = useRouter();
   const { push } = useToast();
-
-  async function toggleTwoFactor() {
-    const value = !twoFactor;
-    setTwoFactor(value);
-    try {
-      await api.patch('/api/account', { twoFactorEnabled: value });
-      push(value ? 'Email 2FA is on for this account' : 'Email 2FA is off');
-      startTransition(() => router.refresh());
-    } catch {
-      setTwoFactor(!value);
-      push('Could not change that setting', 'error');
-    }
-  }
 
   async function changePassword(event: React.FormEvent) {
     event.preventDefault();
@@ -91,27 +74,13 @@ export function SecurityPanel({
         />
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-md text-label-md text-on-surface-variant">
-            {twoFactor
-              ? 'Sign-in requires the code we email you. Keep this on for accounts with programme data.'
-              : 'Sign-in uses your password alone. Turning this on adds an emailed code.'}
+            Every sign-in needs your password and the code we email you. It is required for all
+            accounts on the platform, because they hold programme and personal data.
           </p>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={twoFactor}
-            onClick={toggleTwoFactor}
-            className={cn(
-              'relative h-7 w-12 shrink-0 rounded-full transition-colors',
-              twoFactor ? 'bg-secondary' : 'bg-surface-container-highest',
-            )}
-          >
-            <span
-              className={cn(
-                'absolute top-1 h-5 w-5 rounded-full bg-surface-container-lowest shadow transition-all',
-                twoFactor ? 'left-6' : 'left-1',
-              )}
-            />
-          </button>
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-secondary-container/40 px-3 py-1 text-label-sm font-semibold text-secondary">
+            <Icon name="check_circle" size={16} filled />
+            Always on
+          </span>
         </div>
         {lastLoginAt && (
           <p className="mt-4 flex items-center gap-2 border-t border-outline-variant/20 pt-4 text-label-sm text-on-surface-variant">

@@ -48,7 +48,7 @@ export const GET = withStore(async () => {
 
 /**
  * PATCH /api/account
- *   { twoFactorEnabled }                      toggle the emailed second factor
+ *   { twoFactorEnabled: true }                no-op; it is mandatory and cannot be turned off
  *   { currentPassword, newPassword }          change the password
  *   { revokeSessionId } | { revokeOthers }    end other sessions
  */
@@ -67,9 +67,10 @@ export const PATCH = withStore(async (request: Request) => {
 
   if (!body) return badRequest('Nothing to update.');
 
-  if (typeof body.twoFactorEnabled === 'boolean') {
-    await setTwoFactor(account.id, body.twoFactorEnabled);
+  if (body.twoFactorEnabled === false) {
+    return badRequest('Two-factor sign-in is required for every account and cannot be turned off.');
   }
+  if (body.twoFactorEnabled === true) await setTwoFactor(account.id, true);
 
   if (body.newPassword) {
     if (!body.currentPassword || !(await verifyPassword(body.currentPassword, account.passwordHash))) {

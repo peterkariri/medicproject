@@ -193,7 +193,8 @@ export async function createUser(input: {
     personId: input.personId,
     passwordHash,
     status: input.preVerified ? 'active' : 'pending-verification',
-    twoFactorEnabled: !input.preVerified,
+    // Mandatory for everyone; the flag is kept only so old rows still read.
+    twoFactorEnabled: true,
     emailVerified: Boolean(input.preVerified),
     createdAt: new Date().toISOString(),
     lastLoginAt: null,
@@ -241,8 +242,11 @@ export const updatePassword = async (userId: string, password: string) =>
 export const setPasswordHash = (userId: string, passwordHash: string) =>
   patchUser(userId, { passwordHash });
 
-export const setTwoFactor = (userId: string, enabled: boolean) =>
-  patchUser(userId, { twoFactorEnabled: enabled });
+/** Two-factor sign-in is mandatory, so this can only ever switch it on. */
+export const setTwoFactor = (userId: string, enabled: boolean) => {
+  if (!enabled) throw new Error('Two-factor sign-in cannot be turned off.');
+  return patchUser(userId, { twoFactorEnabled: true });
+};
 
 /**
  * Permanently removes the login — the credential itself, not the person's

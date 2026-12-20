@@ -354,19 +354,15 @@ export async function login(email: string, password: string): Promise<LoginOutco
     return { ok: true, status: 'challenge', ...issued };
   }
 
-  if (user.twoFactorEnabled) {
-    const issued = await issueChallenge({
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      purpose: 'login',
-    });
-    return { ok: true, status: 'challenge', ...issued };
-  }
-
-  await recordSuccessfulLogin(user.id);
-  await startSession(user.id);
-  return { ok: true, status: 'signed-in', role: user.role };
+  // Two-factor sign-in is mandatory: every sign-in needs the emailed code,
+  // whatever an older account's `twoFactorEnabled` flag says.
+  const issued = await issueChallenge({
+    userId: user.id,
+    email: user.email,
+    name: user.name,
+    purpose: 'login',
+  });
+  return { ok: true, status: 'challenge', ...issued };
 }
 
 /* -------------------------------------------------------------------------- */

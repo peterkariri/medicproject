@@ -252,10 +252,12 @@ describe('account security', () => {
     expect(await verifyPassword(PASSWORD, after.passwordHash)).toBe(false);
   });
 
-  it('turns two-factor on and off', async () => {
+  it('keeps two-factor on: it cannot be turned off', async () => {
     const { user } = await signInAs('mentee');
-    expect((await account.PATCH(req('PATCH', '/api/account', { twoFactorEnabled: true }))).status).toBeLessThan(400);
+    const off = await account.PATCH(req('PATCH', '/api/account', { twoFactorEnabled: false }));
+    expect(off.status).toBe(400);
     expect((await getUserByEmail(user.email))!.twoFactorEnabled).toBe(true);
+    expect((await account.PATCH(req('PATCH', '/api/account', { twoFactorEnabled: true }))).status).toBeLessThan(400);
   });
 });
 

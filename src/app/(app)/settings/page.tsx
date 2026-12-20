@@ -130,7 +130,6 @@ export default async function SettingsPage() {
         </div>
 
         <SecurityPanel
-          twoFactorEnabled={account.twoFactorEnabled}
           sessions={sessions}
           lastLoginAt={account.lastLoginAt}
         />

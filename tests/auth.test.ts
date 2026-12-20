@@ -24,9 +24,11 @@ import {
   recordFailedLogin,
   revokeSession,
   revokeSessionsForUser,
+  activateUser,
+  setTwoFactor,
   setViewAs,
 } from '@/lib/auth/store';
-import { approveApplication, passwordProblem, rejectApplication } from '@/lib/auth/service';
+import { approveApplication, login, passwordProblem, rejectApplication } from '@/lib/auth/service';
 import { createApplication, getPendingApplicationByEmail } from '@/lib/applications';
 import { __resetStore } from '@/lib/db';
 import { isSelfServiceRole } from '@/lib/roles';
@@ -169,6 +171,29 @@ describe('account store', () => {
     expect(user.status).toBe('pending-verification');
     expect(user.twoFactorEnabled).toBe(true);
     expect(user.emailVerified).toBe(false);
+  });
+
+  it('asks for the emailed code at every sign-in, even on an old account with 2FA off', async () => {
+    const user = await createUser({
+      email: 'old.account@example.org',
+      name: 'Dr. Old Account',
+      role: 'mentor',
+      personId: 'p-sarah-chen',
+      password: 'ValidPassword1',
+      preVerified: true,
+    });
+    await activateUser(user.id);
+    // An account from before 2FA was mandatory: its flag is off in the database.
+    const stored = (await getUserByEmail(user.email))!;
+    stored.twoFactorEnabled = false;
+
+    const outcome = await login('old.account@example.org', 'ValidPassword1');
+    expect(outcome).toMatchObject({ ok: true, status: 'challenge' });
+  });
+
+  it('refuses to turn two-factor sign-in off', async () => {
+    const user = await aUser();
+    expect(() => setTwoFactor(user.id, false)).toThrow(/cannot be turned off/);
   });
 
   it('deleteUser removes the login outright — self-service account deletion', async () => {
