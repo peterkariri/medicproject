@@ -34,6 +34,14 @@ const ENGAGEMENT_TARGET = 24;
 const RECENCY_GRACE_DAYS = 3;
 /** Days of silence at which recency reaches zero. */
 const RECENCY_FLOOR_DAYS = 30;
+/**
+ * Days a new pairing has to settle in. A pair made today has no sessions,
+ * goals or messages yet, which used to score it 25 and put every fresh match
+ * (a whole year's upload at once) straight into the intervention queue.
+ * Until then those three count as on track; real progress still raises them.
+ */
+export const NEW_PAIR_GRACE_DAYS = 14;
+const SETTLING_IN = 70;
 
 const clamp = (n: number, min = 0, max = 100) => Math.min(max, Math.max(min, n));
 
@@ -73,9 +81,11 @@ function recencyScore(days: number): number {
 export function computeHealth(m: Mentorship, now = Date.now()): HealthResult {
   const inactive = daysSince(m.lastActivityAt, now);
 
-  const cadence = m.sessionsPlanned > 0 ? clamp((m.sessionsCompleted / m.sessionsPlanned) * 100) : 70;
-  const goals = m.goalsTotal > 0 ? clamp((m.goalsCompleted / m.goalsTotal) * 100) : 70;
-  const engagement = clamp((m.messagesLast30d / ENGAGEMENT_TARGET) * 100);
+  const settling = daysSince(m.startedAt, now) < NEW_PAIR_GRACE_DAYS;
+  const floor = (n: number) => (settling ? Math.max(n, SETTLING_IN) : n);
+  const cadence = floor(m.sessionsPlanned > 0 ? clamp((m.sessionsCompleted / m.sessionsPlanned) * 100) : 70);
+  const goals = floor(m.goalsTotal > 0 ? clamp((m.goalsCompleted / m.goalsTotal) * 100) : 70);
+  const engagement = floor(clamp((m.messagesLast30d / ENGAGEMENT_TARGET) * 100));
   const recency = recencyScore(inactive);
   const reliability = clamp(100 - m.missedMeetings * 22 - m.flags.length * 15);
 

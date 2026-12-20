@@ -9,6 +9,7 @@ import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
 import { ApplicantImportModal } from '@/components/coordinator/ApplicantImportModal';
 import { YearLetters } from './YearLetters';
+import { GroupsImportDrawer } from './GroupsImportDrawer';
 import { api } from '@/lib/api-client';
 import { ALL_COHORTS, COHORT_COOKIE, UNTAGGED } from '@/lib/cohort-values';
 import type { YearSnapshot } from '@/lib/cohort-admin';
@@ -37,6 +38,7 @@ export function YearPanel({ years, current, selected, snapshot, untaggedCount, r
   const router = useRouter();
   const { push } = useToast();
   const [importing, setImporting] = useState<{ role: 'mentor' | 'mentee'; category: PersonCategory } | null>(null);
+  const [groupsFor, setGroupsFor] = useState<PersonCategory | null>(null);
   const [busy, setBusy] = useState(false);
   const thisYear = new Date().getFullYear();
   const [previous, setPrevious] = useState(String(thisYear));
@@ -213,6 +215,18 @@ export function YearPanel({ years, current, selected, snapshot, untaggedCount, r
                 Review pairs
               </Link>
             </div>
+            {/* Pairs the team already made in a spreadsheet: loaded as they are, not re-matched. */}
+            <div className="flex flex-col gap-1.5 border-t border-outline-variant/40 pt-3">
+              <p className="text-label-sm text-on-surface-variant">Already matched in a spreadsheet?</p>
+              <div className="flex flex-wrap gap-2">
+                {CATEGORIES.map((c) => (
+                  <Button key={c.id} size="sm" variant="outline" onClick={() => setGroupsFor(c.id)} disabled={busy}>
+                    <Icon name="attach_file" size={16} />
+                    {c.short} matched groups
+                  </Button>
+                ))}
+              </div>
+            </div>
           </Step>
           <Step
             n={4}
@@ -231,6 +245,16 @@ export function YearPanel({ years, current, selected, snapshot, untaggedCount, r
       )}
       {result && <p className="mt-4 text-label-md text-on-surface">{result}</p>}
 
+      {groupsFor && year && (
+        <GroupsImportDrawer
+          key={groupsFor}
+          open
+          cohort={year}
+          category={groupsFor}
+          onClose={() => setGroupsFor(null)}
+          onDone={() => router.refresh()}
+        />
+      )}
       {importing && year && (
         <ApplicantImportModal
           key={`${importing.role}-${importing.category}`}

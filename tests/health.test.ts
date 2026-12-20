@@ -129,3 +129,29 @@ describe('riskSummary', () => {
     expect(riskSummary(stalled, computeHealth(stalled, NOW))).toBe('Goal progress stalled');
   });
 });
+
+describe('a new pairing', () => {
+  const fresh = (days: number) =>
+    mentorship({
+      startedAt: daysBefore(days),
+      lastActivityAt: daysBefore(days),
+      sessionsCompleted: 0,
+      sessionsPlanned: 8,
+      messagesLast30d: 0,
+      goalsCompleted: 0,
+      goalsTotal: 6,
+    });
+
+  it('is not flagged for intervention the day it is made', () => {
+    expect(computeHealth(fresh(0), NOW).band).not.toBe('at-risk');
+  });
+
+  it('is flagged once two weeks pass with nothing happening', () => {
+    expect(computeHealth(fresh(15), NOW).band).toBe('at-risk');
+  });
+
+  it('still counts real progress made while settling in', () => {
+    const busy = mentorship({ startedAt: daysBefore(5), sessionsCompleted: 8, sessionsPlanned: 8 });
+    expect(computeHealth(busy, NOW).factors.find((f) => f.label === 'Meeting cadence')!.delta).toBe(100);
+  });
+});
