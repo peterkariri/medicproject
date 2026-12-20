@@ -66,6 +66,17 @@ export async function persistInsertTolerant<T extends object>(
   return { inserted: true, dropped };
 }
 
+/** Insert that leaves an existing row with the same key untouched. */
+export async function persistInsertIfAbsent<T extends object>(
+  table: TableName,
+  row: T,
+  onConflict: string,
+): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.from(table).upsert(row, { onConflict, ignoreDuplicates: true });
+  assertOk(table, error);
+}
+
 export async function persistUpsert<T extends object>(table: TableName, row: T): Promise<void> {
   if (!supabase) return;
   const { error } = await supabase.from(table).upsert(row);
@@ -80,6 +91,29 @@ export async function persistUpdate(
   if (!supabase) return;
   const { error } = await supabase.from(table).update(patch).match(match);
   assertOk(table, error);
+}
+
+/**
+ * Update that tolerates columns the database has not been migrated for yet:
+ * each unknown optional column is dropped (and logged) and the rest saved.
+ */
+export async function persistUpdateTolerant(
+  table: TableName,
+  match: Record<string, string>,
+  patch: Record<string, unknown>,
+  optional: string[],
+): Promise<void> {
+  if (!supabase) return;
+  const reduced = { ...patch };
+  for (;;) {
+    if (Object.keys(reduced).length === 0) return;
+    const { error } = await supabase.from(table).update(reduced).match(match);
+    if (!error) return;
+    const missing = /could not find the '(.+?)' column/i.exec(error.message)?.[1];
+    if (!missing || !optional.includes(missing) || !(missing in reduced)) assertOk(table, error);
+    console.warn(`[persist] ${table}: saved without ${missing} — apply supabase/migrations.`);
+    delete reduced[missing!];
+  }
 }
 
 export async function persistDelete(

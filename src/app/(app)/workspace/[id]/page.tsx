@@ -13,7 +13,13 @@ import { EmptyState } from '@/components/ui/Feedback';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ProgressRing } from '@/components/ui/ProgressRing';
-import { getMentorship, getPerson, getUpcomingMeetings, getWorkspace } from '@/lib/db';
+import {
+  ensureWorkspace,
+  getMentorship,
+  getPerson,
+  getUpcomingMeetings,
+  hasSynthesis,
+} from '@/lib/db';
 import { formatDate, formatDateTime, relativeTime } from '@/lib/format';
 import { computeHealth } from '@/lib/health';
 import { canReadPrivate } from '@/lib/auth/access';
@@ -33,25 +39,30 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
   const { user, role } = await getSession();
   const { id } = await params;
   const mentorship = getMentorship(id);
-  const workspace = getWorkspace(id);
-  if (!mentorship || !workspace) notFound();
+  if (!mentorship) notFound();
 
   // Shared notes, agenda and uploaded files belong to the pair. This page had
   // no ownership check at all, so any signed-in user could read any workspace
   // by URL.
   if (!canReadPrivate({ role, user }, mentorship)) notFound();
 
+  // Pairings made by the matching engine have no workspace until first opened.
+  const workspace = await ensureWorkspace(id);
+  if (!workspace) notFound();
+
   const mentor = getPerson(mentorship.mentorId);
   const mentee = getPerson(mentorship.menteeId);
   const participants = [mentee, mentor].filter((p): p is Person => Boolean(p));
   const health = computeHealth(mentorship);
-  const nextMeeting = getUpcomingMeetings([mentorship.id], 1)[0];
+  const upcoming = getUpcomingMeetings([mentorship.id], 6);
+  const nextMeeting = upcoming[0];
+  const isPair = user.id === mentorship.mentorId || user.id === mentorship.menteeId;
 
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
         size="headline"
-        title={`${mentee?.name.split(' ').slice(-1)[0] ?? 'Mentee'} & ${mentor?.name ?? 'Mentor'} Workspace`}
+        title={`${mentee?.name ?? 'SYP'} & ${mentor?.name ?? 'Mentor'}`}
         description={mentorship.track}
         eyebrow={
           <>
@@ -81,31 +92,42 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
           {/* AI synthesis */}
-          <Card tone="glass">
-            <CardHeader
-              icon="psychology"
-              title="AI Meeting Synthesis"
-              subtitle={`From the ${formatDate(workspace.synthesis.sessionDate)} session`}
-            />
-            <div className="mb-4 flex flex-wrap gap-1.5">
-              {workspace.synthesis.tags.map((tag) => (
-                <Chip key={tag} tone="primary">
-                  {tag}
-                </Chip>
-              ))}
-            </div>
-            <div className="flex flex-col gap-4">
-              {workspace.synthesis.paragraphs.map((paragraph) => (
-                <p key={paragraph} className="text-body-md text-on-surface-variant">
-                  {paragraph}
+          {hasSynthesis(workspace) ? (
+            <Card tone="glass">
+              <CardHeader
+                icon="psychology"
+                title="AI Meeting Synthesis"
+                subtitle={`From the ${formatDate(workspace.synthesis.sessionDate)} session`}
+              />
+              <div className="mb-4 flex flex-wrap gap-1.5">
+                {workspace.synthesis.tags.map((tag) => (
+                  <Chip key={tag} tone="primary">
+                    {tag}
+                  </Chip>
+                ))}
+              </div>
+              <div className="flex flex-col gap-4">
+                {workspace.synthesis.paragraphs.map((paragraph) => (
+                  <p key={paragraph} className="text-body-md text-on-surface-variant">
+                    {paragraph}
+                  </p>
+                ))}
+                <p className="rounded-2xl border border-secondary/20 bg-secondary-container/20 p-4 text-body-md text-on-secondary-container">
+                  <span className="font-semibold">Key takeaway:</span>{' '}
+                  {workspace.synthesis.keyTakeaway}
                 </p>
-              ))}
-              <p className="rounded-2xl border border-secondary/20 bg-secondary-container/20 p-4 text-body-md text-on-secondary-container">
-                <span className="font-semibold">Key takeaway:</span>{' '}
-                {workspace.synthesis.keyTakeaway}
-              </p>
-            </div>
-          </Card>
+              </div>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader size="sm" icon="psychology" title="Session summary" />
+              <EmptyState
+                icon="calendar_month"
+                title="No sessions yet"
+                description="Schedule your first session, then use the session room. A summary of each session appears here."
+              />
+            </Card>
+          )}
 
           {/* Shared notes */}
           <Card className="flex flex-col">
@@ -156,18 +178,34 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
               size="sm"
               icon="view_agenda"
               title="Next Session Agenda"
-              subtitle={nextMeeting ? formatDateTime(nextMeeting.startsAt) : 'Nothing scheduled yet'}
+              subtitle={
+                nextMeeting ? formatDateTime(nextMeeting.startsAt) : 'Nothing scheduled yet'
+              }
             />
-            {nextMeeting ? (
-              <SessionActions
-                meeting={nextMeeting}
-                track={mentorship.track}
-                className="mb-5 border-b border-outline-variant/20 pb-5"
-              />
-            ) : (
+            {nextMeeting && (
+              <SessionActions meeting={nextMeeting} track={mentorship.track} className="mb-4" />
+            )}
+            {/* Either member of the pair can book; the mentor's bookings are
+                the schedule the SYP sees on their dashboard. */}
+            {isPair && (
               <div className="mb-5 border-b border-outline-variant/20 pb-5">
                 <ScheduleSessionForm mentorshipId={mentorship.id} />
               </div>
+            )}
+            {upcoming.length > 1 && (
+              <ul className="mb-5 flex flex-col gap-1 border-b border-outline-variant/20 pb-5">
+                {upcoming.slice(1).map((m) => (
+                  <li key={m.id} className="flex justify-between gap-3 text-label-sm">
+                    <span className="truncate text-primary">{m.title}</span>
+                    <span
+                      className="shrink-0 font-normal text-on-surface-variant"
+                      suppressHydrationWarning
+                    >
+                      {formatDateTime(m.startsAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
             <AgendaPanel mentorshipId={mentorship.id} items={workspace.agenda} />
           </Card>

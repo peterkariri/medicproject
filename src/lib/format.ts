@@ -93,3 +93,10 @@ export function greeting(now = new Date()): string {
   if (h < 18) return 'Good afternoon';
   return 'Good evening';
 }
+
+/** "Amina" from "Amina W. Otieno" or "Dr. Amina Otieno". */
+export function firstName(name: string): string {
+  const parts = name.replace(/,.*$/, '').split(/\s+/).filter(Boolean);
+  const titled = /^(dr|prof|mr|mrs|ms|miss)\.?$/i;
+  return parts.find((p) => !titled.test(p)) ?? name;
+}

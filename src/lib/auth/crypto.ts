@@ -105,6 +105,11 @@ function sessionSecret(): string {
   return 'ghmp-development-session-secret-do-not-use-in-production';
 }
 
+/** A keyed hash of `value`, for names that must not be guessable (video rooms). */
+export function keyedName(value: string, purpose: string): string {
+  return createHmac('sha256', sessionSecret()).update(`${purpose}:${value}`).digest('hex');
+}
+
 const b64url = (input: Buffer | string) =>
   Buffer.from(input).toString('base64url');
 

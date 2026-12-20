@@ -27,13 +27,11 @@ export const metadata: Metadata = { title: 'Meeting Workspace' };
  * staff see every pairing that has a workspace behind it.
  */
 function visibleMentorships(role: Role, userId: string): Mentorship[] {
-  const withWorkspace = (list: Mentorship[]) => {
-    const ids = new Set(getWorkspaces().map((w) => w.mentorshipId));
-    return list.filter((m) => ids.has(m.id));
-  };
-
-  if (role === 'mentee') return withWorkspace(getMentorshipsForMentee(userId));
-  if (role === 'mentor') return withWorkspace(getMentorshipsForMentor(userId));
+  // A participant's own pairings are always listed: the workspace opens on
+  // first visit, so pairings from the matching engine (which have none yet)
+  // must not be hidden.
+  if (role === 'mentee') return getMentorshipsForMentee(userId);
+  if (role === 'mentor') return getMentorshipsForMentor(userId);
 
   return getWorkspaces()
     .map((w) => getMentorship(w.mentorshipId))
@@ -80,8 +78,12 @@ export default async function WorkspaceIndexPage({
           <EmptyState
             icon="video_chat"
             title="No workspaces yet"
-            description="A workspace opens automatically once a mentorship is approved."
-            action={<LinkButton href="/matching">Open matching engine</LinkButton>}
+            description="Your workspace appears here once you have been matched."
+            action={
+              role === 'coordinator' || role === 'admin' ? (
+                <LinkButton href="/matching">Open matching engine</LinkButton>
+              ) : undefined
+            }
           />
         </Card>
       ) : (

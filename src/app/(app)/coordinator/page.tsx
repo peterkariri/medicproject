@@ -13,6 +13,7 @@ import { CoordinatorHeaderActions } from '@/components/coordinator/CoordinatorHe
 import { ExportButton } from '@/components/ui/ExportButton';
 import { StatTile } from '@/components/ui/StatTile';
 import { CampaignPanel } from '@/components/programme/CampaignPanel';
+import { PairingsOverview } from '@/components/coordinator/PairingsOverview';
 import {
   analytics,
   getCampaigns,
@@ -44,10 +45,22 @@ export default async function CoordinatorPage() {
   const rows = interventionRows(scope);
   const insight = getInsights('coordinator')[0];
   const mentorships = getMentorships(scope);
-  const campaigns = getCampaigns().map((c) => ({
-    ...c,
-    createdByName: getPerson(c.createdBy)?.name ?? 'Programme office',
-  }));
+  const campaigns = getCampaigns()
+    // Campaigns carry no programme of their own; a coordinator sees those
+    // started by someone in their programme (or by the platform office).
+    .filter((c) => {
+      const owner = getPerson(c.createdBy);
+      return (
+        role === 'admin' ||
+        !owner ||
+        owner.role === 'admin' ||
+        owner.programmeId === user.programmeId
+      );
+    })
+    .map((c) => ({
+      ...c,
+      createdByName: getPerson(c.createdBy)?.name ?? 'Programme office',
+    }));
   const assignedToMe = getPeopleAssignedTo(scope, user.id);
 
   const topMentors = getPeopleByRole(scope, 'mentor')
@@ -110,6 +123,8 @@ export default async function CoordinatorPage() {
           caption="Records distributed to you by mentor import"
         />
       </div>
+
+      <PairingsOverview scope={scope} />
 
       {insight && <InsightCard insight={insight} href="#campaigns" />}
 

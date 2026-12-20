@@ -529,14 +529,28 @@ export interface SupportTicket {
 }
 
 /** A video session opened from a workspace. Ending one logs real progress. */
+/** One stay in a call: someone joined, and (once gone) left. */
+export interface CallAttendance {
+  personId: string;
+  joinedAt: string;
+  /** Last check-in from their browser; a stay with no check-in for a while has ended. */
+  lastSeenAt: string;
+  leftAt: string | null;
+}
+
 export interface CallSession {
   id: string;
   mentorshipId: string;
   startedBy: string;
   startedAt: string;
   endedAt: string | null;
+  /** Minutes the mentor and SYP were in the call together (wall time for older calls). */
   durationMin: number | null;
   meetingId: string | null;
+  /** Who was in the video call and when. Empty for calls from before video. */
+  attendance?: CallAttendance[];
+  /** Whether it counted as a session: both were in it together long enough. */
+  held?: boolean | null;
 }
 
 export interface ChatMessage {

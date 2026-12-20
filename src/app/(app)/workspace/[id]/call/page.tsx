@@ -5,7 +5,8 @@ import { LinkButton } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { getCalls, getMentorship, getPerson, getWorkspace } from '@/lib/db';
+import { ensureWorkspace, getCalls, getMentorship, getPerson, sweepCalls } from '@/lib/db';
+import { jitsiRoom } from '@/lib/jitsi';
 import { formatDateTime } from '@/lib/format';
 import { getSession } from '@/lib/session';
 import { canReadPrivate } from '@/lib/auth/access';
@@ -18,16 +19,29 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
 
   const mentorship = getMentorship(id);
-  const workspace = getWorkspace(id);
   if (!mentorship) notFound();
 
   // Only the pair may open their session room.
   if (!canReadPrivate({ role, user }, mentorship)) notFound();
+  const workspace = await ensureWorkspace(id);
 
   const participants = [getPerson(mentorship.menteeId), getPerson(mentorship.mentorId)].filter(
     (p): p is Person => Boolean(p),
   );
-  const past = getCalls(id).filter((c) => c.endedAt);
+  // Close stays whose browser went quiet before showing what happened.
+  await sweepCalls(id);
+  const past = getCalls(id)
+    .filter((c) => c.endedAt)
+    .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))
+    .slice(0, 12);
+
+  // Only the pair get a way into the call; an admin can look but not join.
+  const inPair = user.id === mentorship.mentorId || user.id === mentorship.menteeId;
+  const jitsi = inPair ? jitsiRoom(id, user, { moderator: user.id === mentorship.mentorId }) : null;
+  const partner = getPerson(
+    user.id === mentorship.mentorId ? mentorship.menteeId : mentorship.mentorId,
+  );
+  const nameOf = (personId: string) => getPerson(personId)?.name ?? 'Someone';
 
   return (
     <div className="flex flex-col gap-8">
@@ -52,26 +66,48 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
         mentorshipId={id}
         participants={participants}
         agenda={workspace?.agenda ?? []}
+        partnerName={partner?.name ?? 'Your partner'}
+        room={
+          jitsi
+            ? {
+                domain: jitsi.domain,
+                roomName: jitsi.roomName,
+                jwt: jitsi.jwt,
+                scriptUrl: jitsi.scriptUrl,
+                mode: jitsi.mode,
+                displayName: user.name,
+                email: user.email,
+              }
+            : null
+        }
       />
 
       {past.length > 0 && (
         <div className="surface-1 rounded-3xl p-6">
-          <h3 className="mb-4 text-body-lg font-semibold text-primary">Sessions logged here</h3>
+          <h3 className="mb-4 text-body-lg font-semibold text-primary">Recent calls</h3>
           <ul className="flex flex-col gap-2">
-            {past
-              .slice()
-              .reverse()
-              .map((call) => (
+            {past.map((call) => {
+              const who = [...new Set((call.attendance ?? []).map((a) => a.personId))];
+              return (
                 <li
                   key={call.id}
-                  className="flex items-center justify-between gap-4 rounded-2xl border border-outline-variant/20 bg-surface p-3 text-label-md"
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl border border-outline-variant/20 bg-surface p-3 text-label-md"
                 >
-                  <span className="text-on-surface-variant">
+                  <span className="text-on-surface-variant" suppressHydrationWarning>
                     {formatDateTime(call.startedAt)}
+                    {who.length > 0 && ` · ${who.map(nameOf).join(' & ')}`}
                   </span>
-                  <span className="font-semibold text-primary">{call.durationMin} min</span>
+                  <span className="flex items-center gap-2">
+                    <span className="font-semibold text-primary">{call.durationMin ?? 0} min</span>
+                    {call.held === false ? (
+                      <Chip tone="neutral">Not counted</Chip>
+                    ) : (
+                      <Chip tone="success">Session</Chip>
+                    )}
+                  </span>
                 </li>
-              ))}
+              );
+            })}
           </ul>
         </div>
       )}

@@ -7,14 +7,27 @@
  * only the nonce-free `'self'` plus the strict-dynamic-free fallback Next
  * needs for its own bootstrap.
  *
- * Google Fonts are the only third-party origin the app talks to.
+ * Google Fonts and the Jitsi video server are the only third-party origins.
  */
+/**
+ * The Jitsi server the session room embeds (see src/lib/jitsi.ts). It is the
+ * one other origin allowed to load a script, show a frame and use the camera
+ * and microphone. Headers are compiled into the build, so changing the Jitsi
+ * settings needs a rebuild, not just a restart.
+ */
+const jitsiOrigin = (() => {
+  if (process.env.JITSI_JAAS_APP_ID && process.env.JITSI_JAAS_PRIVATE_KEY) return 'https://8x8.vc';
+  const domain = (process.env.JITSI_DOMAIN || '').trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+  return `https://${domain || 'meet.jit.si'}`;
+})();
+
 const csp = [
   "default-src 'self'",
   // Next's runtime uses inline bootstrap scripts; eval is dev-only (HMR).
   process.env.NODE_ENV === 'production'
-    ? "script-src 'self' 'unsafe-inline'"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    ? `script-src 'self' 'unsafe-inline' ${jitsiOrigin}`
+    : `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${jitsiOrigin}`,
+  `frame-src ${jitsiOrigin}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob:",
@@ -40,7 +53,11 @@ const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+  {
+    // Camera, microphone and screen sharing only for the embedded Jitsi room.
+    key: 'Permissions-Policy',
+    value: `camera=(self "${jitsiOrigin}"), microphone=(self "${jitsiOrigin}"), display-capture=(self "${jitsiOrigin}"), geolocation=(), payment=()`,
+  },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   {
     key: 'Strict-Transport-Security',

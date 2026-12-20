@@ -56,9 +56,9 @@ export function GoalQueue({ goals }: { goals: QueuedGoal[]; mentor?: Person }) {
       {visible.map((goal) => (
         <li
           key={goal.id}
-          className="flex items-center justify-between gap-3 rounded-2xl border border-outline-variant/20 bg-surface p-4"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-outline-variant/20 bg-surface p-4"
         >
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1 basis-32">
             <p className="text-label-md font-semibold text-primary">{goal.title}</p>
             <p className="truncate text-label-sm font-normal text-on-surface-variant">
               {goal.menteeName}

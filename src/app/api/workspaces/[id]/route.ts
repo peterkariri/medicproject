@@ -1,7 +1,7 @@
 import { badRequest, notFound, ok, readJson, type RouteContext } from '@/lib/api';
 import { guardMentorship } from '@/lib/api-auth';
 import { SETS } from '@/lib/data/hydrate';
-import { getPerson, getWorkspace, updateNotes } from '@/lib/db';
+import { ensureWorkspace, getPerson, updateNotes } from '@/lib/db';
 import { computeHealth } from '@/lib/health';
 import { withStore } from '@/lib/api-scope';
 
@@ -12,7 +12,7 @@ export const GET = withStore(async (_request: Request, ctx: RouteContext<{ id: s
   const scoped = await guardMentorship(id, { collections: SETS.workspace });
   if (!scoped.ok) return scoped.response;
 
-  const workspace = getWorkspace(id);
+  const workspace = await ensureWorkspace(id);
   if (!workspace) return notFound('Workspace not found');
 
   const { mentorship } = scoped;

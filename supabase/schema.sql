@@ -170,7 +170,11 @@ create table calls (
   "startedAt"    timestamptz not null,
   "endedAt"      timestamptz,
   "durationMin"  integer,
-  "meetingId"    text
+  "meetingId"    text,
+  -- [{personId, joinedAt, lastSeenAt, leftAt}] from the Jitsi session room.
+  attendance     jsonb not null default '[]',
+  -- Counted as a session: mentor and SYP together for at least five minutes.
+  held           boolean
 );
 
 create index calls_mentorship_idx on calls("mentorshipId");

@@ -9,6 +9,7 @@ import {
   createResearchProject,
   decideGoal,
   dismissInsight,
+  ensureWorkspace,
   getAtRiskMentorships,
   getGoalsForMentee,
   getInsights,
@@ -131,6 +132,24 @@ describe('matching approvals', () => {
     // This pair is in prog-wmw, not the demo programme, so the demo snapshot
     // is unaffected — asserted to make that scoping explicit, not by accident.
     expect(programmeSnapshot(DEMO_PROGRAMME_ID).activePairs).toBe(before);
+  });
+
+  it('opens a workspace for the new pairing, so the pair can book sessions', async () => {
+    const result = await approveMatch(UNPAIRED_MENTEE, OPEN_MENTOR, 91, {
+      decidedBy: 'p-coordinator',
+    });
+    if (!result.ok) throw new Error('expected approval to succeed');
+    const ws = getWorkspace(result.mentorship.id);
+    expect(ws).toBeDefined();
+    expect(ws!.notes).toBe('');
+    expect(ws!.synthesis.paragraphs).toEqual([]);
+    // Calling again keeps the same workspace rather than replacing it.
+    await updateNotes(result.mentorship.id, 'first session plan');
+    expect((await ensureWorkspace(result.mentorship.id))!.notes).toBe('first session plan');
+  });
+
+  it('opens no workspace for a pairing that does not exist', async () => {
+    expect(await ensureWorkspace('ms-missing')).toBeUndefined();
   });
 
   it('rejects unknown people', async () => {

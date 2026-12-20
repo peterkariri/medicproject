@@ -9,8 +9,10 @@ import { UNTAGGED, cohortView, mentorshipCohort, mentorshipInCohort, personInCoh
 import {
   persistDelete,
   persistInsert,
+  persistInsertIfAbsent,
   persistInsertTolerant,
   persistUpdate,
+  persistUpdateTolerant,
   persistUpdateMany,
 } from './data/persist';
 import type { ProfilePatch } from './profile';
@@ -19,6 +21,7 @@ import type {
   ActionItem,
   AgendaItem,
   ArchiveEntry,
+  CallAttendance,
   CallSession,
   Campaign,
   Competency,
@@ -460,8 +463,40 @@ export const getWorkspaces = () => store.workspaces;
 export const getWorkspace = (mentorshipId: string) =>
   store.workspaces.find((w) => w.mentorshipId === mentorshipId);
 
+/**
+ * The pairing's workspace, opened on first use.
+ *
+ * Matching creates a mentorship but used to create no workspace, so every
+ * pairing made by the matching engine had nowhere to schedule a session, keep
+ * notes or open the session room — the workspace page answered 404. This opens
+ * an empty one for any active pairing that lacks it, and is safe to call from
+ * concurrent requests: the insert leaves an existing row alone.
+ */
+export async function ensureWorkspace(mentorshipId: string): Promise<Workspace | undefined> {
+  const existing = getWorkspace(mentorshipId);
+  if (existing) return existing;
+  const mentorship = getMentorship(mentorshipId);
+  if (!mentorship || mentorship.status !== 'active') return undefined;
+  const now = new Date().toISOString();
+  const ws: Workspace = {
+    mentorshipId,
+    synthesis: { sessionDate: '', paragraphs: [], keyTakeaway: '', tags: [] },
+    notes: '',
+    notesUpdatedAt: now,
+    agenda: [],
+    actionItems: [],
+    files: [],
+  };
+  store.workspaces.push(ws);
+  await persistInsertIfAbsent(TABLES.workspaces, ws, 'mentorshipId');
+  return ws;
+}
+
+/** True when the workspace has a real session summary to show. */
+export const hasSynthesis = (ws: Workspace) => ws.synthesis.paragraphs.length > 0;
+
 export async function updateNotes(mentorshipId: string, notes: string): Promise<Workspace | null> {
-  const ws = getWorkspace(mentorshipId);
+  const ws = await ensureWorkspace(mentorshipId);
   if (!ws) return null;
   ws.notes = notes;
   ws.notesUpdatedAt = new Date().toISOString();
@@ -486,7 +521,7 @@ export async function addAgendaItem(
   mentorshipId: string,
   text: string,
 ): Promise<AgendaItem | null> {
-  const ws = getWorkspace(mentorshipId);
+  const ws = await ensureWorkspace(mentorshipId);
   if (!ws) return null;
   const item: AgendaItem = { id: nextId('ag'), text, done: false };
   ws.agenda.push(item);
@@ -519,7 +554,7 @@ export async function addActionItem(
   mentorshipId: string,
   input: { text: string; assigneeId: string; dueAt?: string | null },
 ): Promise<ActionItem | null> {
-  const ws = getWorkspace(mentorshipId);
+  const ws = await ensureWorkspace(mentorshipId);
   if (!ws) return null;
   const item: ActionItem = {
     id: nextId('ai'),
@@ -864,6 +899,7 @@ export async function approveMatch(
   // confirmed necessary directly: without this, every approval 500'd against
   // the live database, because the column genuinely did not exist yet.
   await persistInsertTolerant(TABLES.mentorships, mentorship, ['programmeId', 'cohort']);
+  await ensureWorkspace(mentorship.id);
 
   if (existing) {
     existing.status = 'completed';
@@ -977,12 +1013,14 @@ export async function startCall(
     endedAt: null,
     durationMin: null,
     meetingId: next?.id ?? null,
+    attendance: [],
+    held: null,
   };
   store.calls.push(call);
 
   mentorship.lastActivityAt = call.startedAt;
 
-  await persistInsert(TABLES.calls, call);
+  await persistInsertTolerant(TABLES.calls, call, ['attendance', 'held']);
   await persistUpdate(
     TABLES.mentorships,
     { id: mentorshipId },
@@ -998,6 +1036,7 @@ export async function startCall(
  */
 export async function endCall(
   callId: string,
+  at: Date = new Date(),
 ): Promise<{ call: CallSession; mentorship: Mentorship } | null> {
   const call = store.calls.find((c) => c.id === callId);
   if (!call || call.endedAt) return null;
@@ -1005,12 +1044,35 @@ export async function endCall(
   const mentorship = getMentorship(call.mentorshipId);
   if (!mentorship) return null;
 
-  const endedAt = new Date();
+  const endedAt = at;
   call.endedAt = endedAt.toISOString();
-  call.durationMin = Math.max(
-    1,
-    Math.round((endedAt.getTime() - new Date(call.startedAt).getTime()) / 60_000),
-  );
+  const attendance = call.attendance ?? [];
+  for (const stay of attendance) stay.leftAt ??= call.endedAt;
+
+  if (attendance.length > 0) {
+    // A video call: it is a session only if the mentor and the SYP were in it
+    // together, and the minutes booked are the minutes they overlapped.
+    const together = minutesTogether(attendance, mentorship.mentorId, mentorship.menteeId);
+    call.held = together >= MIN_SESSION_MINUTES;
+    call.durationMin = together;
+  } else {
+    // Older path with no attendance (ended by hand): wall time, always booked.
+    call.held = true;
+    call.durationMin = Math.max(
+      1,
+      Math.round((endedAt.getTime() - new Date(call.startedAt).getTime()) / 60_000),
+    );
+  }
+
+  if (!call.held) {
+    await persistUpdateTolerant(
+      TABLES.calls,
+      { id: callId },
+      { endedAt: call.endedAt, durationMin: call.durationMin, attendance, held: false },
+      ['attendance', 'held'],
+    );
+    return { call, mentorship };
+  }
 
   mentorship.sessionsCompleted = Math.min(
     mentorship.sessionsCompleted + 1,
@@ -1026,10 +1088,11 @@ export async function endCall(
     mentor.mentorshipHoursYtd += Math.max(1, Math.round(call.durationMin / 60));
   }
 
-  await persistUpdate(
+  await persistUpdateTolerant(
     TABLES.calls,
     { id: callId },
-    { endedAt: call.endedAt, durationMin: call.durationMin },
+    { endedAt: call.endedAt, durationMin: call.durationMin, attendance, held: true },
+    ['attendance', 'held'],
   );
   await persistUpdate(
     TABLES.mentorships,
@@ -1051,6 +1114,157 @@ export async function endCall(
   }
 
   return { call, mentorship };
+}
+
+/** Minutes the mentor and SYP must overlap in a video call for it to count. */
+export const MIN_SESSION_MINUTES = 5;
+/** A browser that has not checked in for this long has left the call. */
+export const CALL_SILENCE_MS = 3 * 60_000;
+/** An open call this old with nobody in it is closed rather than rejoined. */
+const CALL_REUSE_MS = 4 * 60 * 60_000;
+
+type Span = [number, number];
+
+function spansOf(stays: CallAttendance[], personId: string, now: number): Span[] {
+  const spans = stays
+    .filter((s) => s.personId === personId)
+    .map((s): Span => [Date.parse(s.joinedAt), s.leftAt ? Date.parse(s.leftAt) : now])
+    .filter(([a, b]) => b > a)
+    .sort((x, y) => x[0] - y[0]);
+  // Merge overlapping stays (two tabs, a quick rejoin).
+  const merged: Span[] = [];
+  for (const span of spans) {
+    const last = merged[merged.length - 1];
+    if (last && span[0] <= last[1]) last[1] = Math.max(last[1], span[1]);
+    else merged.push([...span]);
+  }
+  return merged;
+}
+
+/** Whole minutes both people were in the call at the same time. */
+export function minutesTogether(
+  stays: CallAttendance[],
+  a: string,
+  b: string,
+  now = Date.now(),
+): number {
+  const left = spansOf(stays, a, now);
+  const right = spansOf(stays, b, now);
+  let ms = 0;
+  for (const [s1, e1] of left) {
+    for (const [s2, e2] of right) ms += Math.max(0, Math.min(e1, e2) - Math.max(s1, s2));
+  }
+  return Math.floor(ms / 60_000);
+}
+
+const isOpen = (stay: CallAttendance) => stay.leftAt === null;
+
+async function saveAttendance(call: CallSession) {
+  await persistUpdateTolerant(
+    TABLES.calls,
+    { id: call.id },
+    { attendance: call.attendance ?? [] },
+    ['attendance'],
+  );
+}
+
+/**
+ * Closes stays whose browser went quiet (a closed laptop sends no "left"), and
+ * ends calls that nobody is in any more. Run before reading or joining calls.
+ */
+export async function sweepCalls(mentorshipId?: string, now = Date.now()): Promise<void> {
+  const open = store.calls.filter(
+    (c) => !c.endedAt && (!mentorshipId || c.mentorshipId === mentorshipId),
+  );
+  for (const call of open) {
+    const stays = call.attendance ?? [];
+    let changed = false;
+    for (const stay of stays.filter(isOpen)) {
+      if (now - Date.parse(stay.lastSeenAt) > CALL_SILENCE_MS) {
+        stay.leftAt = stay.lastSeenAt;
+        changed = true;
+      }
+    }
+    const empty = stays.length > 0 && !stays.some(isOpen);
+    const abandoned = stays.length === 0 && now - Date.parse(call.startedAt) > CALL_REUSE_MS;
+    if (abandoned) {
+      // Opened and never entered: close it without booking anything.
+      call.endedAt = new Date(now).toISOString();
+      call.durationMin = 0;
+      call.held = false;
+      await persistUpdateTolerant(
+        TABLES.calls,
+        { id: call.id },
+        { endedAt: call.endedAt, durationMin: 0, held: false },
+        ['held'],
+      );
+    } else if (empty) {
+      const last = stays.reduce((t, s) => Math.max(t, Date.parse(s.leftAt!)), Date.parse(call.startedAt));
+      await endCall(call.id, new Date(Math.min(now, last)));
+    } else if (changed) {
+      await saveAttendance(call);
+    }
+  }
+}
+
+/** The call in progress on this pairing, if any. */
+export function openCall(mentorshipId: string): CallSession | undefined {
+  return store.calls.find((c) => c.mentorshipId === mentorshipId && !c.endedAt);
+}
+
+/**
+ * Someone entered the video room. Both members of the pair share one call
+ * record: the first to arrive opens it, the second joins it.
+ */
+export async function joinCall(
+  mentorshipId: string,
+  personId: string,
+  now = Date.now(),
+): Promise<CallSession | null> {
+  await sweepCalls(mentorshipId, now);
+  const call = openCall(mentorshipId) ?? (await startCall(mentorshipId, personId));
+  if (!call) return null;
+  call.attendance ??= [];
+  const at = new Date(now).toISOString();
+  const mine = call.attendance.find((s) => s.personId === personId && isOpen(s));
+  if (mine) mine.lastSeenAt = at;
+  else call.attendance.push({ personId, joinedAt: at, lastSeenAt: at, leftAt: null });
+  await saveAttendance(call);
+  return call;
+}
+
+/** A check-in from someone's browser while they are in the call. */
+export async function pingCall(callId: string, personId: string, now = Date.now()) {
+  const call = getCall(callId);
+  const mine = call?.attendance?.find((s) => s.personId === personId && isOpen(s));
+  if (!call || call.endedAt || !mine) return null;
+  mine.lastSeenAt = new Date(now).toISOString();
+  await saveAttendance(call);
+  return call;
+}
+
+/**
+ * Someone left the video room. When the last person leaves, the call ends and
+ * — if the pair were in it together long enough — is booked as a session.
+ */
+export async function leaveCall(
+  callId: string,
+  personId: string,
+  now = Date.now(),
+): Promise<{ call: CallSession; mentorship: Mentorship | undefined } | null> {
+  const call = getCall(callId);
+  if (!call) return null;
+  const at = new Date(now).toISOString();
+  for (const stay of (call.attendance ?? []).filter((s) => s.personId === personId && isOpen(s))) {
+    stay.leftAt = at;
+    stay.lastSeenAt = at;
+  }
+  if (!call.endedAt && !(call.attendance ?? []).some(isOpen)) {
+    const ended = await endCall(call.id, new Date(now));
+    return ended ?? { call, mentorship: getMentorship(call.mentorshipId) };
+  }
+  if (!call.endedAt) await saveAttendance(call);
+  return { call, mentorship: getMentorship(call.mentorshipId) };
 }
 
 /* -------------------------------------------------------------------------- */

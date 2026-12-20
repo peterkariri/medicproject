@@ -62,4 +62,5 @@
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    # Permissions-Policy comes from next.config.mjs: it must allow the camera
+    # and microphone for the embedded Jitsi session room.

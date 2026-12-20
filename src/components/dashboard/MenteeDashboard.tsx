@@ -27,7 +27,7 @@ import {
   getUpcomingMeetings,
 } from '@/lib/db';
 import { computeHealth } from '@/lib/health';
-import { greeting, surname } from '@/lib/format';
+import { firstName } from '@/lib/format';
 import type { Person } from '@/lib/types';
 
 const STREAK_TIER = 15;
@@ -57,8 +57,12 @@ export function MenteeDashboard({ user }: { user: Person }) {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        title={`${greeting()}, Dr. ${surname(user.name)}`}
-        description="Here’s where your mentorship stands today."
+        title={`Welcome, ${firstName(user.name)}`}
+        description={
+          mentor
+            ? `Your ${COHORT.label} mentor is ${mentor.name}. Your sessions and programme dates are below.`
+            : `You are in the ${COHORT.label} programme. Your mentor will appear here once you are matched.`
+        }
         actions={
           <LinkButton href="/roadmap" variant="outline">
             <Icon name="route" size={18} />
@@ -67,7 +71,7 @@ export function MenteeDashboard({ user }: { user: Person }) {
         }
       />
 
-      <div className="stagger-in grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="stagger-in grid grid-cols-1 gap-6 md:grid-cols-2 2xl:grid-cols-3">
         {/* Mentorship health + mentor identity */}
         <Card className="flex flex-col justify-between gap-6">
           {health && mentor && mentorship ? (
@@ -98,7 +102,9 @@ export function MenteeDashboard({ user }: { user: Person }) {
                 <div className="flex items-center gap-3">
                   <Avatar name={mentor.name} id={mentor.id} size="lg" ring />
                   <div className="min-w-0">
-                    <p className="truncate text-body-md font-semibold text-primary">{mentor.name}</p>
+                    <p className="truncate text-body-md font-semibold text-primary">
+                      {mentor.name}
+                    </p>
                     {/* Role and specialty together overflow one line in this
                         column, and "Senior Cardiologist · Card…" tells the
                         reader nothing. Let it use a second line. */}
@@ -138,9 +144,8 @@ export function MenteeDashboard({ user }: { user: Person }) {
           ) : (
             <EmptyState
               icon="diversity_3"
-              title="No active mentorship"
-              description="Once a match is approved your mentorship health appears here."
-              action={<LinkButton href="/matching">Find a mentor</LinkButton>}
+              title="Not matched yet"
+              description="Your programme coordinator matches every SYP with a mentor. We will email you, and your mentor will appear here, as soon as you are matched."
             />
           )}
         </Card>
@@ -164,14 +169,22 @@ export function MenteeDashboard({ user }: { user: Person }) {
             <EmptyState
               icon="event_busy"
               title="Nothing scheduled"
-              description="Your next session will appear here with a live countdown."
-              action={<LinkButton href="/workspace">Open workspace</LinkButton>}
+              description={
+                mentorship
+                  ? 'Your mentor has not booked a session yet. You can also book one in your workspace.'
+                  : 'Your sessions will appear here with a live countdown once you have a mentor.'
+              }
+              action={
+                mentorship ? (
+                  <LinkButton href={`/workspace/${mentorship.id}`}>Open workspace</LinkButton>
+                ) : undefined
+              }
             />
           </Card>
         )}
 
         {/* Roadmap preview */}
-        <Card>
+        <Card className="md:col-span-2 2xl:col-span-1">
           <CardHeader
             size="sm"
             icon="route"
@@ -185,6 +198,13 @@ export function MenteeDashboard({ user }: { user: Person }) {
               </Link>
             }
           />
+          {milestones.length === 0 && (
+            <EmptyState
+              icon="route"
+              title="No milestones yet"
+              description="Agree your goals for the year with your mentor, then add them to your roadmap."
+            />
+          )}
           <ol className="flex flex-col gap-4">
             {completed.length > 0 && (
               <MilestoneRow
@@ -197,9 +217,7 @@ export function MenteeDashboard({ user }: { user: Person }) {
             {current && (
               <li>
                 <div className="rounded-2xl border border-primary/15 bg-primary-fixed/20 p-4">
-                  <p className="text-label-sm text-on-surface-variant">
-                    Next Milestone
-                  </p>
+                  <p className="text-label-sm text-on-surface-variant">Next Milestone</p>
                   <p className="mt-1 text-body-md font-semibold text-primary">{current.title}</p>
                   <p className="mb-3 text-label-sm font-normal text-on-surface-variant">
                     {current.dueLabel}
@@ -213,7 +231,12 @@ export function MenteeDashboard({ user }: { user: Person }) {
               </li>
             )}
             {upcoming && (
-              <MilestoneRow icon="lock" tone="upcoming" title={upcoming.title} meta={upcoming.period} />
+              <MilestoneRow
+                icon="lock"
+                tone="upcoming"
+                title={upcoming.title}
+                meta={upcoming.period}
+              />
             )}
           </ol>
         </Card>
@@ -238,37 +261,48 @@ export function MenteeDashboard({ user }: { user: Person }) {
           label: COHORT.label,
           meetingTime: COHORT.meetingTime,
           meetingRule: COHORT.meetingRule,
-          meetings: COHORT.meetings.map((m) => ({ date: m.date, ...(m.note ? { note: m.note } : {}) })),
+          meetings: COHORT.meetings.map((m) => ({
+            date: m.date,
+            ...(m.note ? { note: m.note } : {}),
+          })),
         }}
       />
 
       {/* Competency tiles + insight */}
       <div className="stagger-in grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card>
-          <CardHeader size="sm" icon="donut_large" title="Progress" />
-          <div className="flex flex-wrap justify-around gap-6">
-            {competencies.map((c) => (
-              <div key={c.id} className="flex flex-col items-center text-center">
-                <ProgressRing
-                  value={c.unit === 'h' ? Math.min(100, (c.value / 50) * 100) : c.value}
-                  size={88}
-                  strokeWidth={7}
-                  color={c.tone === 'secondary' ? 'rgb(var(--secondary))' : 'rgb(var(--info))'}
-                  label={`${c.label}: ${c.value}${c.unit}`}
-                >
-                  <span className="text-body-lg font-semibold text-primary">
-                    {c.value}
-                    {c.unit === 'h' ? 'h' : '%'}
-                  </span>
-                </ProgressRing>
-                <p className="mt-3 text-label-md font-semibold text-primary">{c.label}</p>
-                <p className="text-label-sm font-normal text-on-surface-variant">{c.note}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
+        {competencies.length > 0 && (
+          <Card>
+            <CardHeader size="sm" icon="donut_large" title="Progress" />
+            <div className="flex flex-wrap justify-around gap-6">
+              {competencies.map((c) => (
+                <div key={c.id} className="flex flex-col items-center text-center">
+                  <ProgressRing
+                    value={c.unit === 'h' ? Math.min(100, (c.value / 50) * 100) : c.value}
+                    size={88}
+                    strokeWidth={7}
+                    color={c.tone === 'secondary' ? 'rgb(var(--secondary))' : 'rgb(var(--info))'}
+                    label={`${c.label}: ${c.value}${c.unit}`}
+                  >
+                    <span className="text-body-lg font-semibold text-primary">
+                      {c.value}
+                      {c.unit === 'h' ? 'h' : '%'}
+                    </span>
+                  </ProgressRing>
+                  <p className="mt-3 text-label-md font-semibold text-primary">{c.label}</p>
+                  <p className="text-label-sm font-normal text-on-surface-variant">{c.note}</p>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
 
-        <div className="flex flex-col gap-6 lg:col-span-2">
+        <div
+          className={
+            competencies.length > 0
+              ? 'flex flex-col gap-6 lg:col-span-2'
+              : 'flex flex-col gap-6 lg:col-span-3'
+          }
+        >
           {insight && <InsightCard insight={insight} href="/network" />}
 
           <Card tone="glass" className="flex flex-wrap items-center gap-6">
