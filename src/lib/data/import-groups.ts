@@ -170,6 +170,8 @@ export interface ImportOptions {
   cohort: string;
   category: PersonCategory;
   decidedBy: string;
+  /** People who have a login: preferred when one email has two records. */
+  withLogin?: Set<string>;
 }
 
 export interface ImportSummary {
@@ -189,13 +191,38 @@ export interface ImportSummary {
   /** The same email held by someone in another role. */
   conflicts: { name: string; email: string; problem: string }[];
   failed: { name: string; email: string; error: string }[];
+  /** People saved without a programme, now given this one. */
+  programmeFixed: string[];
+  /** An email with more than one record in the same role: which one was used, and the others left alone. */
+  duplicates: { email: string; used: string; others: string[] }[];
   sample: { group: string; pf: string; mentor: string; mentees: string[] }[];
 }
 
 const sameEmail = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/**
+ * Everyone with this email in the programme — and anyone saved with no
+ * programme at all, which an admin without one used to produce: they are the
+ * same people, not strangers to create a second time.
+ */
 function findPerson(email: string, programmeId: string) {
-  return store.people.filter((p) => p.programmeId === programmeId && sameEmail(p.email, email));
+  return store.people.filter((p) => (p.programmeId === programmeId || !p.programmeId) && sameEmail(p.email, email));
+}
+
+/**
+ * The programme a set of groups belongs to: the one their mentors already
+ * have, so an admin who isn't in a programme still loads into the right one.
+ */
+export function programmeOf(groups: GroupPlan[], fallback: string | null | undefined): string | null {
+  const emails = new Set(groups.map((g) => g.mentor.email));
+  const found = new Set(
+    store.people
+      .filter((p) => p.role === 'mentor' && p.programmeId && emails.has(p.email.trim().toLowerCase()))
+      .map((p) => p.programmeId),
+  );
+  if (found.size === 1) return [...found][0]!;
+  if (found.size > 1) return fallback && found.has(fallback) ? fallback : null;
+  return fallback || null;
 }
 
 function coordinatorFor(pf: string, programmeId: string): Person | undefined {
@@ -232,6 +259,8 @@ export async function importGroups(groups: GroupPlan[], opts: ImportOptions, app
     pfs: [],
     conflicts: [],
     failed: [],
+    programmeFixed: [],
+    duplicates: [],
     sample: groups.slice(0, 6).map((g) => ({
       group: g.group,
       pf: g.pf,
@@ -249,15 +278,29 @@ export async function importGroups(groups: GroupPlan[], opts: ImportOptions, app
   /** The person for this row — found, created, or (in a preview) to be created. */
   async function resolve(row: GroupRow, pf: string): Promise<Person | null | 'new'> {
     const matches = findPerson(row.email, opts.programmeId);
-    const same = matches.find((p) => p.role === row.role);
+    // With two records for one email, the one they can sign in to, then the
+    // one already in this year, then one with a programme.
+    const rank = (p: Person) =>
+      (opts.withLogin?.has(p.id) ? 4 : 0) + ((p.cohorts ?? []).includes(opts.cohort) ? 2 : 0) + (p.programmeId ? 1 : 0);
+    const sameRole = matches.filter((p) => p.role === row.role).sort((a, b) => rank(b) - rank(a));
+    const same = sameRole[0];
+    if (sameRole.length > 1 && !summary.duplicates.some((d) => d.email === row.email)) {
+      summary.duplicates.push({
+        email: row.email,
+        used: `${same!.name} (${same!.id}${opts.withLogin?.has(same!.id) ? ', has a login' : ''})`,
+        others: sameRole.slice(1).map((p) => `${p.name} (${p.id})`),
+      });
+    }
     const other = matches.find((p) => p.role !== row.role);
     const counter = row.role === 'mentor' ? summary.mentors : summary.mentees;
     const coordinator = pfCoordinator.get(pf);
 
     if (same) {
       counter.existing++;
+      if (!same.programmeId) summary.programmeFixed.push(same.name);
       if (apply) {
         const patch: Partial<Person> = {};
+        if (!same.programmeId) patch.programmeId = opts.programmeId;
         if (!(same.cohorts ?? []).includes(opts.cohort)) patch.cohorts = [...(same.cohorts ?? []), opts.cohort];
         if (categoryOf(same) !== opts.category) patch.category = opts.category;
         if (coordinator && same.assignedCoordinatorId !== coordinator.id) patch.assignedCoordinatorId = coordinator.id;

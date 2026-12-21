@@ -86,6 +86,25 @@ export const scopeOf = (viewer: { role: Role; programmeId: string }): ProgrammeS
  * `@/lib/cohorts`); `getPerson` and the per-person getters do not, so someone
  * from an earlier year can still open their own pairing.
  */
+/**
+ * The programme an action by this user belongs to: their own, or — for an
+ * admin who has none, as on the live site — the one the platform's mentors
+ * and SYPs are in. Without this an admin's upload saved people under no
+ * programme, missed people already on the platform, and an admin's Match
+ * looked in "no programme" and paired nobody.
+ */
+export function homeProgramme(user: { programmeId?: string | null }): string {
+  if (user.programmeId) return user.programmeId;
+  const counts = new Map<string, number>();
+  for (const p of store.people) {
+    if ((p.role === 'mentor' || p.role === 'mentee') && p.programmeId) {
+      counts.set(p.programmeId, (counts.get(p.programmeId) ?? 0) + 1);
+    }
+  }
+  const top = [...counts].sort((a, b) => b[1] - a[1])[0];
+  return top?.[0] ?? store.programmes[0]?.id ?? seed.DEMO_PROGRAMME_ID;
+}
+
 export const getPeople = (scope: ProgrammeScope) =>
   store.people.filter((p) => inScope(scope, p.programmeId) && personInCohort(p));
 export const getPerson = (id: string) => store.people.find((p) => p.id === id);

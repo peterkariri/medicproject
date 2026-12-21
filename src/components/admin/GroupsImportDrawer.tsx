@@ -176,6 +176,22 @@ export function GroupsImportDrawer({
                 ))}
               </Section>
             )}
+            {shown.duplicates.length > 0 && (
+              <Section title={`${shown.duplicates.length} people have two records — the first is used`} tone="warn">
+                {shown.duplicates.map((d) => (
+                  <li key={d.email}>
+                    {d.email}: {d.used}; not used: {d.others.join(', ')}
+                  </li>
+                ))}
+              </Section>
+            )}
+            {shown.programmeFixed.length > 0 && (
+              <Section title={`${shown.programmeFixed.length} saved without a programme — ${result ? 'now' : 'will be'} put in this one`}>
+                {shown.programmeFixed.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </Section>
+            )}
             {shown.capacityRaised.length > 0 && (
               <Section title="Mentor limits raised to fit their group">
                 {shown.capacityRaised.map((c) => (

@@ -8,6 +8,7 @@ import {
   getPeopleByRole,
   getCurrentMentorshipForMentee,
   getPerson,
+  homeProgramme,
 } from '@/lib/db';
 import { rankMentors, sortByApplicationOrder } from '@/lib/matching';
 
@@ -18,7 +19,9 @@ export const POST = withStore(async (request: Request) => {
   const limited = rateLimit(request, LIMITS.matchingRun, 'matching-batch', auth.auth.account.id);
   if (limited) return limited;
 
-  const scope = auth.auth.user.programmeId;
+  // An admin with no programme matches in the one the mentors and SYPs are in;
+  // their own (none) would hold nobody.
+  const scope = homeProgramme(auth.auth.user);
   // Blocked people are neither matched nor given a mentee.
   const mentors = getPeopleByRole(scope, 'mentor').filter((p) => !p.blockedAt);
   const allMentees = getPeopleByRole(scope, 'mentee').filter((p) => !p.blockedAt);

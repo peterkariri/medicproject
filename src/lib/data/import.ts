@@ -58,15 +58,28 @@ export function formatGoogleSheetCsvUrl(url: string): string | null {
  * text, which the admin then confirms or corrects before anything is written.
  */
 export const IMPORT_FIELDS = [
-  { key: 'name', label: 'Full name', required: true, keywords: ['full name', 'name', 'applicant', 'clinician'] },
-  { key: 'email', label: 'Email address', required: true, keywords: ['email', 'e-mail', 'mail address'] },
+  { key: 'name', label: 'Full name', required: true, keywords: ['full name', 'your name', 'name', 'applicant', 'clinician'] },
+  // The GHMe forms ask for the name in parts; they're joined into the full name.
+  { key: 'firstName', label: 'First name', required: false, keywords: ['first name', 'given name', 'forename'] },
+  { key: 'middleName', label: 'Middle name', required: false, keywords: ['middle name'] },
+  { key: 'lastName', label: 'Last name', required: false, keywords: ['last name', 'surname', 'family name'] },
+  // "Primary email address" is the one to write to; Google's own "Email
+  // Address" column is only the account the form was filled in from.
+  { key: 'email', label: 'Email address', required: true, keywords: ['primary email', 'email to use', 'email', 'e-mail', 'mail address'] },
   { key: 'specialty', label: 'Specialty / focus area', required: false, keywords: ['specialty', 'speciality', 'clinical area', 'global health area', 'area of global health', 'area of', 'focus area', 'department', 'field of', 'area of interest', 'which area'] },
-  { key: 'title', label: 'Job title', required: false, keywords: ['title', 'position', 'job', 'occupation', 'profession'] },
-  { key: 'stage', label: 'Career stage', required: false, keywords: ['stage', 'level', 'year of study', 'training level', 'seniority', 'year'] },
+  // Not "profession": "Professional Profile Picture" and "expert/professional
+  // level" both contain it. "work position" beats "organization" for the
+  // GHMe "Current work position, organization" question.
+  { key: 'title', label: 'Job title', required: false, keywords: ['job title', 'title', 'work position', 'current position', 'position', 'occupation', 'job'] },
+  // Not bare "level" or "year": they caught "English level" and "What year".
+  { key: 'stage', label: 'Career stage', required: false, keywords: ['career stage', 'professional experience', 'years of experience', 'stage', 'year of study', 'training level', 'seniority'] },
   { key: 'institution', label: 'Institution', required: false, keywords: ['institution', 'organisation', 'organization', 'university', 'employer', 'hospital', 'affiliation', 'where do you'] },
   { key: 'location', label: 'Country / location', required: false, keywords: ['country', 'location', 'city', 'region', 'based', 'nationality', 'reside'] },
   { key: 'capacity', label: 'Mentee capacity', required: false, keywords: ['capacity', 'how many mentees', 'number of mentees', 'max mentees'] },
-  { key: 'interests', label: 'Interests', required: false, keywords: ['interest', 'focus areas', 'research', 'goals', 'topics'] },
+  // Not bare "interest" or "research": they caught "…who you think would be
+  // interested…" and "Research Consent". The GHMe SYP form's five "Priority N"
+  // topic columns are read separately (see topicColumns).
+  { key: 'interests', label: 'Interests', required: false, keywords: ['research interests', 'areas of interest', 'interests', 'focus areas', 'topics', 'priority (choose'] },
   { key: 'languages', label: 'Languages', required: false, keywords: ['language', 'languages spoken', 'fluent'] },
 ] as const;
 
@@ -240,6 +253,43 @@ export function parseCsvText(text: string): Record<string, string>[] {
  * original shape, and it was the reason mentee bulk-import didn't exist —
  * every fix to header-matching or validation would have had to land twice.
  */
+/** A name part as people would write it: "HOSSAIN" becomes "Hossain". */
+function tidyNamePart(part: string): string {
+  const t = part.trim().replace(/\s+/g, ' ');
+  return t.length > 1 && t === t.toUpperCase() && /[A-Z]/.test(t)
+    ? t.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toUpperCase())
+    : t;
+}
+
+/** First, middle and last name as one; a middle "name" that is a degree (MD, PhD) is left out. */
+function joinName(first?: string, middle?: string, last?: string): string {
+  const credential = /^(md|phd|mph|msc|bsc|mbbs|rn|dr|prof)\.?$/i;
+  return [first, middle && !credential.test(middle.trim()) ? middle : '', last]
+    .map((p) => tidyNamePart(p ?? ''))
+    .filter(Boolean)
+    .join(' ');
+}
+
+/**
+ * Topics from a list answer. Form options are numbered ("13. Research") and
+ * some contain commas ("8. Environment, climate change and health"), so a
+ * numbered list is split only before each number, and the numbers dropped.
+ */
+function splitTopics(value: string): string[] {
+  const text = value.trim();
+  if (!text) return [];
+  const parts = /^\d+\.\s/.test(text) ? text.split(/[,;]\s*(?=\d+\.\s)/) : text.split(/[,;|]/);
+  return parts.map((p) => p.trim().replace(/^\d+\.\s*/, '').trim()).filter(Boolean);
+}
+
+/** The GHMe SYP form's topic columns: "Priority 1" … "Priority 5 (Optional)" (not the goals' "Priority 1 2"). */
+function topicColumns(row: Record<string, string>): string[] {
+  return Object.keys(row)
+    .filter((k) => /^priority \d+( \(optional\))?$/.test(k))
+    .sort()
+    .flatMap((k) => splitTopics(row[k] ?? ''));
+}
+
 export function processApplicantRows(
   rows: Record<string, string>[],
   role: ApplicantRole,
@@ -252,8 +302,25 @@ export function processApplicantRows(
     const rowNum = index + 1;
     // Flexible header mapping (e.g. "Full Name", "Name", "Email Address", "Email")
     const name =
-      row['name'] || row['full name'] || row[`${role} name`] || row['applicant name'] || row['clinician'] || '';
-    const email = row['email'] || row['email address'] || row['contact email'] || '';
+      row['name'] ||
+      row['full name'] ||
+      row[`${role} name`] ||
+      row['applicant name'] ||
+      row['clinician'] ||
+      joinName(
+        row['firstName'] || row['first name'] || row['first name(s)'],
+        row['middleName'] || row['middle name'],
+        row['lastName'] || row['last name'],
+      );
+    // The first answer that is an email: some applicants typed their address
+    // or surname into "Primary email address", while Google's own "Email
+    // Address" column still holds a real one.
+    const email =
+      [row['email'], row['primary email address'], row['email address'], row['contact email']].find((v) =>
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((v ?? '').trim()),
+      ) ??
+      row['email'] ??
+      '';
     // Defaults for a question the sheet didn't ask are neutral, not invented.
     // They were a hospital's ("Attending Physician", "PGY-1", "Internal
     // Medicine") and, worse, a real institution: every imported person was
@@ -288,12 +355,15 @@ export function processApplicantRows(
       return;
     }
 
-    const interests = typeof interestsRaw === 'string'
-      ? interestsRaw.split(/[,;|]/).map((s) => s.trim()).filter(Boolean)
-      : interestsRaw;
+    const interests = [
+      ...new Set([...splitTopics(typeof interestsRaw === 'string' ? interestsRaw : ''), ...topicColumns(row)]),
+    ];
     const languages = typeof languagesRaw === 'string'
       ? languagesRaw.split(/[,;|]/).map((s) => s.trim()).filter(Boolean)
       : languagesRaw;
+    // A form that asks for an English level is run in English: everyone on
+    // it speaks it, whatever "other languages" they list.
+    if (row['english level'] !== undefined && !languages.some((l) => /^english$/i.test(l))) languages.unshift('English');
 
     const person: Person = {
       id: randomId(`p-${role}-imp`),
@@ -305,7 +375,7 @@ export function processApplicantRows(
       institutionId: institutionId.trim(),
       location: location.trim(),
       languages: languages.length > 0 ? languages : ['English'],
-      interests: interests.length > 0 ? interests : ['Clinical Teaching'],
+      interests: interests.length > 0 ? interests.slice(0, 12) : ['Clinical Teaching'],
       email: email.trim().toLowerCase(),
       programmeId,
       // Capacity/impact tracking only means something for the side of the

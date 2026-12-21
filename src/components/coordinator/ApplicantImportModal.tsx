@@ -19,6 +19,8 @@ interface ImportResponse {
   /** People the database refused — not imported, no invite. */
   notSaved?: { name: string; email: string; error: string }[];
   returningCount: number;
+  /** Accepted here too, but already paired this year in the other programme: left there. */
+  keptElsewhere?: { name: string; email: string; programme: string }[];
   errorCount: number;
   errors: { row: number; error: string }[];
   assignments: { name: string; email: string; assignedCoordinatorName: string }[];
@@ -46,6 +48,9 @@ interface PreviewResponse {
  */
 const MAPPABLE_FIELDS: { key: string; label: string; required?: boolean }[] = [
   { key: 'name', label: 'Full name', required: true },
+  { key: 'firstName', label: 'First name' },
+  { key: 'middleName', label: 'Middle name' },
+  { key: 'lastName', label: 'Last name' },
   { key: 'email', label: 'Email address', required: true },
   { key: 'specialty', label: 'Specialty / focus area' },
   { key: 'title', label: 'Job title' },
@@ -348,6 +353,20 @@ export function ApplicantImportModal({
                     {result.cohort ?? 'this import'} without a new invite.
                   </p>
                 )}
+                {(result.keptElsewhere?.length ?? 0) > 0 && (
+                  <div role="status" className="mt-2 text-label-sm text-on-surface">
+                    <p className="font-semibold">
+                      {result.keptElsewhere!.length} are already paired this year in another programme and were left there:
+                    </p>
+                    <ul className="mt-1 list-disc pl-5 text-on-surface-variant">
+                      {result.keptElsewhere!.map((k) => (
+                        <li key={k.email}>
+                          {k.name} ({k.email}) — {k.programme}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -395,8 +414,9 @@ export function ApplicantImportModal({
             // Rows that would fail, estimated from the sample the server
             // returned. The required fields drive the headline: if either name
             // or email is unmapped, nothing will import, so say so loudly.
+            // A first-name column stands in for a full-name one: the parts are joined.
             const missingRequired = MAPPABLE_FIELDS.filter(
-              (f) => f.required && !mapping[f.key],
+              (f) => f.required && !mapping[f.key] && !(f.key === 'name' && mapping.firstName),
             );
             return (
               <div className="flex flex-col gap-5">

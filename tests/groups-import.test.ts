@@ -193,7 +193,8 @@ describe('POST /api/admin/groups', () => {
     });
     // The pairing records who decided it and why.
     const decision = store.approvedMatches.find((d) => d.menteeId === susan.id)! as unknown as MatchDecision;
-    expect(decision).toMatchObject({ mentorId: thobeka.id, score: 90 });
+    // decidedBy is a person (the database links it to people), not a login account.
+    expect(decision).toMatchObject({ mentorId: thobeka.id, score: 90, decidedBy: store.people.find((p) => p.role === 'admin')!.id });
     expect(decision.overrideReason).toContain('Matched by the WMW team (PF Maria)');
     expect(decision.overrideReason).toContain('Senior mentee');
     // Every pair has a workspace to meet in.
@@ -203,6 +204,32 @@ describe('POST /api/admin/groups', () => {
     const again = await call({ rows, cohort: '2027', category: 'wmw' });
     expect(again.data).toMatchObject({ paired: 0, alreadyPaired: 6, moved: [], mentees: { existing: 6, created: 0 } });
     expect(store.people.length).toBe(people + 5);
+  });
+
+  it('uses the record with a login, and takes in people saved without a programme', async () => {
+    const withLogin = await mentor('Mercy Barka', 'mercybarka@gmail.com');
+    withLogin.cohorts = ['2026'];
+    await createUser({
+      email: 'mercybarka@gmail.com', name: 'Mercy Barka', role: 'mentor', personId: withLogin.id, password: 'CorrectHorse42', preVerified: true,
+    });
+    const duplicate = await mentor('Dr Mercy Barka', 'mercybarka@gmail.com');
+    // Added by an admin who has no programme.
+    const orphan = await createPerson({
+      name: 'Susan Mutua', role: 'mentee', programmeId: '', email: 'nyamburamutua@gmail.com', cohorts: ['2027'], category: 'wmw',
+    });
+    const rows = [row(1, 'Mentor', 'Dr Mercy Barka', 'mercybarka@gmail.com'), row(1, 'Mentee', 'Susan Mutua', 'nyamburamutua@gmail.com')];
+
+    const done = await call({ rows, cohort: '2027', category: 'wmw' });
+    expect(done.data).toMatchObject({
+      paired: 1,
+      failed: [],
+      mentees: { existing: 1, created: 0 },
+      programmeFixed: ['Susan Mutua'],
+      duplicates: [{ email: 'mercybarka@gmail.com', used: `Mercy Barka (${withLogin.id}, has a login)`, others: [`Dr Mercy Barka (${duplicate.id})`] }],
+    });
+    expect(orphan.programmeId).toBe(programme);
+    expect(withLogin.cohorts).toEqual(['2026', '2027']);
+    expect(pairsIn2027().find((m) => m.menteeId === orphan.id)?.mentorId).toBe(withLogin.id);
   });
 
   it('needs an admin, a real year and the key columns', async () => {

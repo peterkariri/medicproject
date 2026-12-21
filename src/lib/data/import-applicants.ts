@@ -4,8 +4,8 @@ import { inviteEmail, sendMail } from '@/lib/auth/mailer';
 import { createInvite } from '@/lib/invites';
 import { inviteLetter, recordInviteSent } from '@/lib/letters';
 import { publicOrigin } from '@/lib/public-origin';
-import { createPerson } from '@/lib/db';
-import { activeCohort, normaliseCohortLabel } from '@/lib/cohorts';
+import { createPerson, homeProgramme } from '@/lib/db';
+import { activeCohort, mentorshipCohort, normaliseCohortLabel } from '@/lib/cohorts';
 import { categoryLabel, categoryOf, parseCategory, type PersonCategory } from '@/lib/categories';
 import { store } from '@/lib/data/store';
 import { persistUpdate } from '@/lib/data/persist';
@@ -78,6 +78,10 @@ export async function importApplicants(
     cohort = activeCohort()?.label ?? null;
   }
 
+  // An admin may belong to no programme (the live admins don't): people go
+  // into the one the platform's mentors and SYPs are in, never into none.
+  const programmeId = homeProgramme(auth.user);
+
   let rawCsv = body?.csvContent ?? '';
 
   if (body?.googleSheetUrl) {
@@ -140,14 +144,14 @@ export async function importApplicants(
   if (body?.preview) {
     // Previewed under the exact mapping the real import will use, so a dry run
     // that looks clean imports clean.
-    const sample = processApplicantRows(parsedRows.slice(0, 10), role, auth.user.programmeId);
-    const all = processApplicantRows(parsedRows, role, auth.user.programmeId);
+    const sample = processApplicantRows(parsedRows.slice(0, 10), role, programmeId);
+    const all = processApplicantRows(parsedRows, role, programmeId);
     return ok({
       preview: true,
       cohort,
       category,
       categoryLabel: categoryLabel(category),
-      returningCount: all.valid.filter((p) => findReturning(p.email, role, auth.user.programmeId)).length,
+      returningCount: all.valid.filter((p) => findReturning(p.email, role, programmeId)).length,
       headers,
       rowCount: parsedRows.length,
       suggestedMapping: mapping,
@@ -161,7 +165,7 @@ export async function importApplicants(
     });
   }
 
-  const { valid, errors } = processApplicantRows(parsedRows, role, auth.user.programmeId);
+  const { valid, errors } = processApplicantRows(parsedRows, role, programmeId);
 
   if (valid.length === 0) {
     return badRequest(
@@ -179,21 +183,39 @@ export async function importApplicants(
   // Creating a second person would split their history in two, and their
   // claim link would fail anyway: an email can hold only one account.
   const returning: { name: string; email: string }[] = [];
+  const keptElsewhere: { name: string; email: string; programme: string }[] = [];
   const fresh: typeof valid = [];
   const seen = new Set<string>();
   for (const row of valid) {
     if (seen.has(row.email)) continue;
     seen.add(row.email);
-    const existing = findReturning(row.email, role, auth.user.programmeId);
+    const existing = findReturning(row.email, role, programmeId);
     if (!existing) {
       fresh.push(row);
       continue;
     }
     // Their latest form decides their category: someone who applied to WMW
-    // this year is matched in WMW, whatever they did before.
-    const patch: { cohorts?: string[]; category?: PersonCategory } = {};
+    // this year is matched in WMW, whatever they did before — unless they are
+    // already paired this year in the other one. Accepted to both, they stay
+    // where their pairing is: switching would quietly pull them out of it.
+    const patch: { cohorts?: string[]; category?: PersonCategory; programmeId?: string } = {};
+    if (!existing.programmeId) patch.programmeId = programmeId;
     if (cohort && !(existing.cohorts ?? []).includes(cohort)) patch.cohorts = [...(existing.cohorts ?? []), cohort];
-    if (categoryOf(existing) !== category) patch.category = category;
+    if (categoryOf(existing) !== category) {
+      const pairedThisYear =
+        !!cohort &&
+        store.mentorships.some(
+          (m) =>
+            m.status === 'active' &&
+            (m.menteeId === existing.id || m.mentorId === existing.id) &&
+            mentorshipCohort(m) === cohort,
+        );
+      if (pairedThisYear) {
+        keptElsewhere.push({ name: existing.name, email: existing.email, programme: categoryLabel(categoryOf(existing)) });
+      } else {
+        patch.category = category;
+      }
+    }
     if (Object.keys(patch).length) {
       await persistUpdate(TABLES.people, { id: existing.id }, patch);
       Object.assign(existing, patch);
@@ -201,7 +223,7 @@ export async function importApplicants(
     returning.push({ name: existing.name, email: existing.email });
   }
 
-  const plan = distributeEqually(fresh, auth.user.programmeId);
+  const plan = distributeEqually(fresh, programmeId);
 
   // One at a time, and each failure kept: a person the database refused is
   // reported as not saved, never counted as imported.
@@ -281,6 +303,7 @@ export async function importApplicants(
     notSaved,
     returningCount: returning.length,
     returning,
+    keptElsewhere,
     errorCount: errors.length,
     errors,
     assignments: plan.filter((p) => !notSaved.some((n) => n.email === p.item.email)).map((p) => ({
@@ -292,10 +315,16 @@ export async function importApplicants(
   });
 }
 
-/** An existing person with this email and role in the programme, from any cohort. */
+/**
+ * An existing person with this email and role in the programme, from any
+ * cohort — or saved with no programme at all, which an admin without one used
+ * to produce. They are the same person; a second record would split their
+ * history and leave them two invites for one login.
+ */
 function findReturning(email: string, role: ApplicantRole, programmeId: string) {
   const address = email.trim().toLowerCase();
-  return store.people.find(
-    (p) => p.role === role && p.programmeId === programmeId && p.email.trim().toLowerCase() === address,
+  const matches = store.people.filter(
+    (p) => p.role === role && (p.programmeId === programmeId || !p.programmeId) && p.email.trim().toLowerCase() === address,
   );
+  return matches.find((p) => p.programmeId === programmeId) ?? matches[0];
 }

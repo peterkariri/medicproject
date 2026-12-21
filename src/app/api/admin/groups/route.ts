@@ -5,7 +5,9 @@ import { LIMITS, rateLimit } from '@/lib/auth/rate-limit';
 import { parseCategory } from '@/lib/categories';
 import { normaliseCohortLabel } from '@/lib/cohorts';
 import { store } from '@/lib/data/store';
-import { groupRows, importGroups, parseGroupRows } from '@/lib/data/import-groups';
+import { groupRows, importGroups, parseGroupRows, programmeOf } from '@/lib/data/import-groups';
+import { homeProgramme } from '@/lib/db';
+import { getUsers } from '@/lib/auth/store';
 
 const MAX_ROWS = 2000;
 
@@ -51,9 +53,16 @@ export const POST = withStore(async (request: Request) => {
     );
   }
 
+  // The mentors' programme: an admin may belong to none, and people saved
+  // under none can't be paired with anyone who has one.
+  const programmeId = programmeOf(groups, homeProgramme(auth.auth.user));
+  if (!programmeId) {
+    return badRequest("These mentors are in more than one programme, so it isn't clear which one the groups belong to.");
+  }
+  const withLogin = new Set((await getUsers()).map((u) => u.personId).filter((id): id is string => !!id));
   const summary = await importGroups(
     groups,
-    { programmeId: auth.auth.user.programmeId, cohort: cohort.label, category, decidedBy: auth.auth.account.id },
+    { programmeId, cohort: cohort.label, category, decidedBy: auth.auth.user.id, withLogin },
     !preview,
   );
   return ok({ preview, cohort: cohort.label, category, rowErrors, ...summary });
