@@ -1,5 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { __resetStore, approveMatch, createPerson, getMentorships, getPeople, getPeopleByRole, ALL_PROGRAMMES } from '@/lib/db';
+import {
+  __resetStore,
+  approveMatch,
+  createPerson,
+  getCurrentMentorshipsForMentee,
+  getCurrentMentorshipsForMentor,
+  getMentorshipsForMentor,
+  getMentorships,
+  getPeople,
+  getPeopleByRole,
+  getPrimaryMentorship,
+  ALL_PROGRAMMES,
+} from '@/lib/db';
 import { closeCohort, cohortOverview, createCohort, setActiveCohort, tagUntagged } from '@/lib/cohort-admin';
 import { normaliseCohortLabel } from '@/lib/cohorts';
 import { store } from '@/lib/data/store';
@@ -146,5 +158,35 @@ describe('importing into a cohort', () => {
       'mentor',
     );
     expect(res.status).toBe(400);
+  });
+});
+
+describe("this year's pairings", () => {
+  it('lists a returning mentor\'s 2027 SYPs only, though last year\'s pairing is still active on record', async () => {
+    await createCohort('2026');
+    await tagUntagged('2026');
+    await createCohort('2027');
+    await setActiveCohort('2027');
+
+    const lastYear = store.mentorships.find((m) => m.status === 'active')!;
+    const mentor = store.people.find((p) => p.id === lastYear.mentorId)!;
+    const oldSyp = store.people.find((p) => p.id === lastYear.menteeId)!;
+    mentor.cohorts = [...(mentor.cohorts ?? []), '2027'];
+    const newSyp = await createPerson({
+      name: 'New SYP', role: 'mentee', programmeId: mentor.programmeId, email: 'new-syp@x.org', cohorts: ['2027'], category: mentor.category,
+    });
+    mentor.capacity = 20;
+    const made = await approveMatch(newSyp.id, mentor.id, 80, { decidedBy: mentor.id });
+    expect(made.ok).toBe(true);
+
+    // Still active on record…
+    expect(getMentorshipsForMentor(mentor.id).some((m) => m.id === lastYear.id)).toBe(true);
+    // …but the dashboard and meeting space list 2027 only.
+    expect(getCurrentMentorshipsForMentor(mentor.id).map((m) => m.menteeId)).toEqual([newSyp.id]);
+    expect(getCurrentMentorshipsForMentee(oldSyp.id)).toEqual([]);
+    expect(getPrimaryMentorship(oldSyp.id)).toBeUndefined();
+    expect(getPrimaryMentorship(newSyp.id)?.mentorId).toBe(mentor.id);
+    // Staff see the same year.
+    expect(getMentorships(ALL_PROGRAMMES).every((m) => m.cohort === '2027' || store.people.find((p) => p.id === m.menteeId)?.cohorts?.at(-1) === '2027')).toBe(true);
   });
 });

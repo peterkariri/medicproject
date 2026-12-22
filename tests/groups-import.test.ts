@@ -232,6 +232,18 @@ describe('POST /api/admin/groups', () => {
     expect(pairsIn2027().find((m) => m.menteeId === orphan.id)?.mentorId).toBe(withLogin.id);
   });
 
+  it("gives last year's SYP who mentors this year a mentor record, and pairs their group", async () => {
+    const chloe = await createPerson({
+      name: 'Chloe Guinaudie', role: 'mentee', programmeId: programme, email: 'chloe.guinaudie@gmail.com', cohorts: ['2026'], category: 'wmw',
+    });
+    const rows = [row(1, 'Mentor', 'Chloe Guinaudie', 'chloe.guinaudie@gmail.com'), row(1, 'Mentee', 'New SYP', 'new.syp@x.org')];
+    const done = await call({ rows, cohort: '2027', category: 'wmw' });
+    expect(done.data).toMatchObject({ conflicts: [], paired: 1, mentors: { existing: 0, created: 1 } });
+    const asMentor = store.people.find((p) => p.role === 'mentor' && p.email === 'chloe.guinaudie@gmail.com')!;
+    expect(asMentor.id).not.toBe(chloe.id);
+    expect(pairsIn2027().filter((m) => m.mentorId === asMentor.id)).toHaveLength(1);
+  });
+
   it('needs an admin, a real year and the key columns', async () => {
     expect((await call({ rows: [row(1, 'Mentor', 'A', 'a@x.org')], cohort: '1999', category: 'wmw' })).status).toBe(400);
     const noCols = await call({ rows: [{ Name: 'A' }], cohort: '2027', category: 'wmw' });

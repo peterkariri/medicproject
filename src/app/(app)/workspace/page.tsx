@@ -8,14 +8,15 @@ import { EmptyState } from '@/components/ui/Feedback';
 import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import {
-  getMentorship,
-  getMentorshipsForMentee,
-  getMentorshipsForMentor,
+  getCurrentMentorshipsForMentee,
+  getCurrentMentorshipsForMentor,
+  getMentorships,
   getPerson,
   getUpcomingMeetings,
-  getWorkspaces,
+  scopeOf,
 } from '@/lib/db';
 import { formatDateTime, relativeTime } from '@/lib/format';
+import { UNTAGGED, cohortView } from '@/lib/cohorts';
 import { computeHealth } from '@/lib/health';
 import { getSession } from '@/lib/session';
 import type { Mentorship, Role } from '@/lib/types';
@@ -23,19 +24,17 @@ import type { Mentorship, Role } from '@/lib/types';
 export const metadata: Metadata = { title: 'Meeting Workspace' };
 
 /**
- * Which pairings this persona can open. Participants see their own; programme
- * staff see every pairing that has a workspace behind it.
+ * Which pairings this persona can open: this year's active ones only (the
+ * year staff pick in the cohort menu, the current year for everyone else).
+ * Last year's pairings stay on record, and their workspaces still open from
+ * a link, but they are not listed. Participants see their own; staff see
+ * every pairing in their scope — with or without a workspace yet, since one
+ * opens on first visit.
  */
-function visibleMentorships(role: Role, userId: string): Mentorship[] {
-  // A participant's own pairings are always listed: the workspace opens on
-  // first visit, so pairings from the matching engine (which have none yet)
-  // must not be hidden.
-  if (role === 'mentee') return getMentorshipsForMentee(userId);
-  if (role === 'mentor') return getMentorshipsForMentor(userId);
-
-  return getWorkspaces()
-    .map((w) => getMentorship(w.mentorshipId))
-    .filter((m): m is Mentorship => Boolean(m));
+function visibleMentorships(role: Role, userId: string, programmeId: string): Mentorship[] {
+  if (role === 'mentee') return getCurrentMentorshipsForMentee(userId);
+  if (role === 'mentor') return getCurrentMentorshipsForMentor(userId);
+  return getMentorships(scopeOf({ role, programmeId })).filter((m) => m.status === 'active');
 }
 
 /**
@@ -52,7 +51,9 @@ export default async function WorkspaceIndexPage({
   searchParams: Promise<{ page?: string }>;
 }) {
   const { role, user } = await getSession();
-  const rows = visibleMentorships(role, user.id);
+  const rows = visibleMentorships(role, user.id, user.programmeId);
+  const view = cohortView();
+  const year = view && view !== UNTAGGED ? view : null;
 
   if (rows.length === 1) redirect(`/workspace/${rows[0]!.id}`);
 
@@ -69,8 +70,8 @@ export default async function WorkspaceIndexPage({
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        title="Meeting Workspace"
-        description="Shared agendas, notes, action items and AI session synthesis for every pairing."
+        title={year ? `Meeting Workspace · ${year}` : 'Meeting Workspace'}
+        description={`Shared agendas, notes, action items and session summaries for every ${year ? `${year} ` : ''}pairing.`}
       />
 
       {rows.length === 0 ? (
@@ -78,7 +79,7 @@ export default async function WorkspaceIndexPage({
           <EmptyState
             icon="video_chat"
             title="No workspaces yet"
-            description="Your workspace appears here once you have been matched."
+            description={`Your workspace appears here once you have been matched${year ? ` for ${year}` : ''}.`}
             action={
               role === 'coordinator' || role === 'admin' ? (
                 <LinkButton href="/matching">Open matching engine</LinkButton>

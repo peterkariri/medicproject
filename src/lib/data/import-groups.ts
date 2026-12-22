@@ -291,7 +291,10 @@ export async function importGroups(groups: GroupPlan[], opts: ImportOptions, app
         others: sameRole.slice(1).map((p) => `${p.name} (${p.id})`),
       });
     }
-    const other = matches.find((p) => p.role !== row.role);
+    // Someone in the other role *this year* is a real clash (one email, one
+    // login). Last year's SYP who mentors this year is not: like a form
+    // upload, they get a mentor record of their own.
+    const other = matches.find((p) => p.role !== row.role && (p.cohorts ?? []).includes(opts.cohort));
     const counter = row.role === 'mentor' ? summary.mentors : summary.mentees;
     const coordinator = pfCoordinator.get(pf);
 

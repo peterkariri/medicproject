@@ -12,7 +12,7 @@ import { ScheduleCard } from './ScheduleCard';
 import { COHORT } from '@/lib/calendar';
 import {
   mentorHoursSeries,
-  getMentorshipsForMentor,
+  getCurrentMentorshipsForMentor,
   getPendingGoalsForMentor,
   getPerson,
   getPublications,
@@ -29,7 +29,8 @@ import type { Person } from '@/lib/types';
  * collaborations.
  */
 export function MentorDashboard({ user }: { user: Person }) {
-  const mentorships = getMentorshipsForMentor(user.id);
+  // This year's SYPs only: last year's pairings stay on record but aren't listed.
+  const mentorships = getCurrentMentorshipsForMentor(user.id);
   const roster = mentorships.map((m) => ({
     mentorship: m,
     mentee: getPerson(m.menteeId),

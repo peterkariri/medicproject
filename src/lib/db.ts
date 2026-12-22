@@ -307,9 +307,19 @@ export function getCurrentMentorshipForMentee(menteeId: string): Mentorship | un
     .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())[0];
 }
 
-/** The mentee's primary (most recently started) active mentorship. */
+/**
+ * Active pairings in the year being shown (the current one, unless staff
+ * picked another). Last year's pairings stay active in the records but are
+ * not what a mentor's dashboard or the meeting space should list.
+ */
+export const getCurrentMentorshipsForMentor = (mentorId: string) =>
+  getMentorshipsForMentor(mentorId).filter((m) => mentorshipInCohort(m));
+export const getCurrentMentorshipsForMentee = (menteeId: string) =>
+  getMentorshipsForMentee(menteeId).filter((m) => mentorshipInCohort(m));
+
+/** The mentee's primary (most recently started) active mentorship in the year being shown. */
 export function getPrimaryMentorship(menteeId: string): Mentorship | undefined {
-  return getMentorshipsForMentee(menteeId).sort(
+  return getCurrentMentorshipsForMentee(menteeId).sort(
     (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
   )[0];
 }
