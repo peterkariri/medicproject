@@ -714,3 +714,29 @@ export interface LmsProgress {
   unlockedBy: string | null;
   updatedAt: string;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Broadcasts (under Messages)                                                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * One message from one sender to a group: admin to mentors, SYPs and/or
+ * coordinators; a coordinator to their programme's mentors; a mentor to their
+ * own SYPs. Recipients are fixed when it is sent. Nobody replies to it.
+ */
+export interface Broadcast {
+  id: string;
+  authorId: string | null;
+  authorRole: Role;
+  audience: Role[];
+  /** Admins may narrow to one form's people; null for everyone. */
+  category: 'general' | 'wmw' | null;
+  title: string;
+  body: string;
+  recipientIds: string[];
+  readBy: string[];
+  /** The sender asked for an email copy too; `emailedIds` is who has had it. */
+  emailWanted: boolean;
+  emailedIds: string[];
+  createdAt: string;
+}

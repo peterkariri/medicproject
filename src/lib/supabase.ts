@@ -92,6 +92,7 @@ export const TABLES = {
   lmsModules: 'lms_modules',
   lmsResources: 'lms_resources',
   lmsProgress: 'lms_progress',
+  broadcasts: 'broadcasts',
 } as const;
 
 /** Private storage bucket for learning-module PDFs. */

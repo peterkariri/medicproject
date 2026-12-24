@@ -118,6 +118,7 @@ const LOADERS: Partial<Record<keyof Store, Loader>> = {
   lmsModules: { key: 'lmsModules', table: TABLES.lmsModules, order: 'position', limit: 5_000 },
   lmsResources: { key: 'lmsResources', table: TABLES.lmsResources, order: 'position', limit: 10_000 },
   lmsProgress: { key: 'lmsProgress', table: TABLES.lmsProgress, limit: 20_000 },
+  broadcasts: { key: 'broadcasts', table: TABLES.broadcasts, order: 'createdAt', descending: true, limit: 500 },
 };
 
 export type Collection = keyof Store;
@@ -163,6 +164,9 @@ export const SETS = {
     'lmsResources',
     'lmsProgress',
   ] as Collection[],
+
+  /** Broadcasts: who may receive them, and the pairings that decide a mentor's SYPs. */
+  broadcasts: ['people', 'mentorships', 'cohorts', 'broadcasts'] as Collection[],
 
   /** Everything. Consoles that render cross-cutting dashboards use this. */
   full: ALL_COLLECTIONS,

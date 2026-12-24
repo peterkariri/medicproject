@@ -5,6 +5,7 @@ import * as seed from '../seed';
 import { wmwInstitution, wmwMentorships, wmwPeople, wmwProgramme, wmwWorkspaces } from './wmw-seed';
 import type {
   Application,
+  Broadcast,
   ArchiveEntry,
   CallSession,
   Cohort,
@@ -101,6 +102,8 @@ export interface Store {
   lmsModules: LmsModule[];
   lmsResources: LmsResource[];
   lmsProgress: LmsProgress[];
+  /** One-to-many messages under Messages — see `@/lib/broadcasts`. */
+  broadcasts: Broadcast[];
 }
 
 export function createStore(): Store {
@@ -150,6 +153,7 @@ export function createStore(): Store {
     lmsModules: [],
     lmsResources: [],
     lmsProgress: [],
+    broadcasts: [],
   };
 }
 
@@ -207,6 +211,7 @@ function emptyStore(): Store {
     lmsModules: [],
     lmsResources: [],
     lmsProgress: [],
+    broadcasts: [],
   };
 }
 

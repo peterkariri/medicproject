@@ -29,7 +29,9 @@ export type Permission =
   /** Follow one's own mentees through their track: open or sign off a stage. */
   | 'lms.guide'
   /** Per-mentor module completion and attendance. */
-  | 'lms.stats';
+  | 'lms.stats'
+  /** Send a broadcast to the roles below one's own (see `@/lib/broadcasts`). */
+  | 'broadcast.send';
 
 const PERMISSIONS: Record<Role, Permission[]> = {
   // Matching is a coordinator activity done *to* a mentee, not *by* one — a
@@ -38,7 +40,7 @@ const PERMISSIONS: Record<Role, Permission[]> = {
   mentee: ['roadmap.edit', 'goals.submit', 'workspace.participate', 'research.manage', 'lms.learn'],
   // Mentors don't do the matching either — they're matched. Same reasoning
   // as mentee: no `matching.view`.
-  mentor: ['goals.decide', 'workspace.participate', 'research.manage', 'roadmap.edit', 'lms.guide'],
+  mentor: ['goals.decide', 'workspace.participate', 'research.manage', 'roadmap.edit', 'lms.guide', 'broadcast.send'],
   coordinator: [
     'programme.view',
     'programme.intervene',
@@ -47,6 +49,7 @@ const PERMISSIONS: Record<Role, Permission[]> = {
     'roster.import',
     'workspace.participate',
     'lms.stats',
+    'broadcast.send',
   ],
   // Institutions oversee outcomes, not the matching mechanics.
   institution: ['institution.view', 'programme.view'],
@@ -65,6 +68,7 @@ const PERMISSIONS: Record<Role, Permission[]> = {
     'impersonate',
     'lms.stats',
     'lms.author',
+    'broadcast.send',
   ],
 };
 

@@ -5,7 +5,10 @@ import { LinkButton } from '@/components/ui/Button';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/Feedback';
+import { BroadcastInbox, BroadcastSender } from '@/components/messages/Broadcasts';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { can } from '@/lib/auth/policy';
+import { composerFor, inboxFor, sentBy } from '@/lib/broadcasts';
 import { getThreadsFor } from '@/lib/db';
 import { relativeTime } from '@/lib/format';
 import { getSession } from '@/lib/session';
@@ -13,15 +16,25 @@ import { getSession } from '@/lib/session';
 export const metadata: Metadata = { title: 'Messages' };
 
 export default async function MessagesPage() {
-  const { user } = await getSession();
+  const { user, role, impersonating } = await getSession();
   const threads = getThreadsFor(user.id);
+  const inbox = inboxFor(user.id);
+  const sender = can(role, 'broadcast.send');
 
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Messages"
-        description="Every conversation is attached to a mentorship — sending one lifts that pairing's engagement score."
+        description={
+          sender
+            ? 'Announcements go to a whole group at once. Each conversation below is attached to a mentorship.'
+            : 'Announcements from your programme, and one conversation for each of your mentorships.'
+        }
       />
+
+      <BroadcastInbox items={inbox} readOnly={impersonating} />
+
+      {sender && <BroadcastSender composer={composerFor(user)} sent={sentBy(user.id)} readOnly={impersonating} />}
 
       <Card>
         <CardHeader
