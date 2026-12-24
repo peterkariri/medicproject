@@ -46,13 +46,13 @@ export function Sidebar({
         </p>
       </div>
 
-      <nav aria-label="Primary" className="flex flex-1 flex-col gap-2">
+      <nav aria-label="Primary" className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1">
         {items.map((item) => (
           <SidebarLink key={item.href} item={item} active={isActive(item, pathname)} />
         ))}
       </nav>
 
-      <div className="mt-auto flex flex-col gap-4">
+      <div className="mt-auto flex shrink-0 flex-col gap-4 pt-2">
         <button
           type="button"
           onClick={onOpenCoach}

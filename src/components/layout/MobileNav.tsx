@@ -62,7 +62,7 @@ export function MobileNav({
             role="dialog"
             aria-modal="true"
             aria-label="More navigation"
-            className="glass-panel absolute inset-x-0 bottom-0 animate-slide-up rounded-t-3xl p-gutter pb-28 shadow-ambient-lg"
+            className="glass-panel absolute inset-x-0 bottom-0 max-h-[90vh] animate-slide-up overflow-y-auto rounded-t-3xl p-gutter pb-28 shadow-ambient-lg"
           >
             <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-outline-variant" aria-hidden />
             <nav aria-label="More" className="flex flex-col gap-1">
