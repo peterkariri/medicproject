@@ -1,3 +1,5 @@
+import { NextResponse } from 'next/server';
+import { isPreviewing } from './auth/session';
 import { runWithStore } from './data/store';
 
 /**
@@ -22,5 +24,25 @@ import { runWithStore } from './data/store';
 export function withStore<A extends unknown[]>(
   handler: (...args: A) => Promise<Response>,
 ): (...args: A) => Promise<Response> {
-  return (...args: A) => runWithStore(() => handler(...args));
+  return (...args: A) =>
+    runWithStore(async () => (await refusedInPreview(args[0])) ?? handler(...args));
+}
+
+/** Reads, plus the two things an admin must still do while previewing: leave the preview, and sign out. */
+const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const ALLOWED_IN_PREVIEW = ['/api/session', '/api/auth/'];
+
+/**
+ * An admin previewing someone's console sees exactly what they see, but may
+ * not act as them: every write is refused, here, for every route at once.
+ */
+async function refusedInPreview(request: unknown): Promise<Response | null> {
+  if (!(request instanceof Request) || READS.has(request.method)) return null;
+  const path = new URL(request.url).pathname;
+  if (ALLOWED_IN_PREVIEW.some((p) => path.startsWith(p))) return null;
+  if (!(await isPreviewing())) return null;
+  return NextResponse.json(
+    { error: "You're previewing someone else's view, so nothing can be saved. Return to your own console to make changes." },
+    { status: 403 },
+  );
 }

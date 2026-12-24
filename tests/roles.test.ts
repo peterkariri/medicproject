@@ -346,4 +346,23 @@ describe('admin only', () => {
     await signInAs('coordinator');
     expect((await sessionRoute.PUT(req('PUT', '/api/session', { role: 'mentee' }))).status).toBe(403);
   });
+
+  it("an admin sees exactly the chosen person's view, and can save nothing while there", async () => {
+    const { mentorshipId, mentorId } = pairing();
+    const admin = await signInAs('admin');
+    const adminRes = await sessionRoute.PUT(req('PUT', '/api/session', { personId: admin.person.id }));
+    expect(adminRes.status).toBe(400); // not another admin
+    expect((await sessionRoute.PUT(req('PUT', '/api/session', { personId: mentorId }))).status).toBe(200);
+
+    const me = (await json(await sessionRoute.GET())).data;
+    expect(me).toMatchObject({ role: 'mentor', impersonating: true, user: { id: mentorId } });
+
+    const sent = await messages.POST(req('POST', '/api/messages', { mentorshipId, body: 'As the mentor' }));
+    expect(sent.status).toBe(403);
+    expect((await json(sent)).error).toMatch(/previewing/);
+
+    // Leaving the preview still works, and then saving does too.
+    expect((await sessionRoute.PUT(req('PUT', '/api/session', { role: null }))).status).toBe(200);
+    expect((await json(await sessionRoute.GET())).data).toMatchObject({ role: 'admin', impersonating: false });
+  });
 });

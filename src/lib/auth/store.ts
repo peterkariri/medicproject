@@ -56,8 +56,12 @@ export interface SessionRecord {
   createdAt: string;
   expiresAt: number;
   userAgent: string | null;
-  /** Admins may view another console; the underlying account never changes. */
-  viewAs: Role | null;
+  /**
+   * Admins may view another console; the underlying account never changes.
+   * Either a role (`mentor`: that role's first person) or one person
+   * (`mentor:p-123`). Read it with `parseViewAs` in session.ts.
+   */
+  viewAs: string | null;
 }
 
 interface AuthStore {
@@ -483,18 +487,18 @@ export async function revokeSessionsForUser(userId: string): Promise<void> {
   assertOk('sessions', error);
 }
 
-export async function setViewAs(sessionId: string, role: Role | null): Promise<SessionRecord | null> {
+export async function setViewAs(sessionId: string, viewAs: string | null): Promise<SessionRecord | null> {
   const session = await getSessionRecord(sessionId);
   if (!session) return null;
 
   if (!supabase) {
-    session.viewAs = role;
+    session.viewAs = viewAs;
     return session;
   }
 
   const { data, error } = await supabase
     .from(TABLES.sessions)
-    .update({ viewAs: role })
+    .update({ viewAs })
     .eq('id', sessionId)
     .select()
     .maybeSingle();

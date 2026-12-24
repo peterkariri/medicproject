@@ -9,7 +9,7 @@ import { ROLE_HOME, ROLE_LABELS } from '@/lib/roles';
 import type { Role } from '@/lib/types';
 
 /** Always-visible reminder that an admin is previewing someone else's console. */
-export function ImpersonationBanner({ role }: { role: Role }) {
+export function ImpersonationBanner({ role, name }: { role: Role; name: string }) {
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   const { push } = useToast();
@@ -31,8 +31,8 @@ export function ImpersonationBanner({ role }: { role: Role }) {
     <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-risk/30 bg-risk-container/60 px-4 py-3 text-label-md text-on-risk-container">
       <Icon name="switch_account" size={18} />
       <span className="flex-1">
-        You are previewing the <strong>{ROLE_LABELS[role]}</strong> console as an administrator.
-        Actions you take here affect real programme data.
+        You are viewing <strong>{name}</strong>&rsquo;s {ROLE_LABELS[role]} console as an administrator.
+        Read only: nothing you do here is saved.
       </span>
       <button
         type="button"

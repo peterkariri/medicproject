@@ -8,7 +8,7 @@ import { SearchInput, Select } from '@/components/ui/Field';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api-client';
 import { categoryShort } from '@/lib/categories';
-import { ROLE_LABELS } from '@/lib/roles';
+import { ROLE_HOME, ROLE_LABELS } from '@/lib/roles';
 import type { AccountState, PersonRow } from '@/lib/people-admin';
 
 type Action = 'invite' | 'block' | 'unblock' | 'delete';
@@ -137,6 +137,20 @@ export function PeopleManager({ people, years, selfId }: { people: PersonRow[]; 
     }
   }
 
+  /** Opens this person's own console, as they see it, with every save refused. */
+  async function viewAs(p: PersonRow) {
+    setBusy('view');
+    try {
+      await api.put('/api/session', { personId: p.id });
+      push(`Viewing as ${p.name}. Nothing can be saved until you return to your own console.`);
+      router.push(ROLE_HOME[p.role]);
+      router.refresh();
+    } catch (err) {
+      push(err instanceof Error ? err.message : 'Could not open their view', 'error');
+      setBusy(null);
+    }
+  }
+
   const options = (pairs: [string, string][]) => pairs.map(([value, label]) => ({ value, label }));
 
   return (
@@ -254,6 +268,11 @@ export function PeopleManager({ people, years, selfId }: { people: PersonRow[]; 
                 </span>
               </label>
               <div className="flex shrink-0 flex-wrap gap-2 pl-7 sm:pl-0">
+                {p.role !== 'admin' && (
+                  <Button size="sm" variant="ghost" className="whitespace-nowrap" disabled={!!busy} onClick={() => viewAs(p)}>
+                    View as
+                  </Button>
+                )}
                 {canInvite && (
                   <Button size="sm" variant="outline" className="whitespace-nowrap" disabled={!!busy} onClick={() => run('invite', [p])}>
                     {p.account === 'invited' ? 'Resend invite' : 'Send invite'}

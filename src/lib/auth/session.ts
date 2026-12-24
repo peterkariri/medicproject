@@ -4,6 +4,7 @@ import { getIdentityFor, getPerson } from '../db';
 import { hydrate } from '../data/hydrate';
 import { supabase, TABLES } from '../supabase';
 import type { Person, Role } from '../types';
+import { isRole } from '../roles';
 import { sign, unsign } from './crypto';
 import { homeFor } from './policy';
 import { SESSION_COOKIE, SIGNED_IN_HINT_COOKIE } from './constants';
@@ -113,6 +114,35 @@ export async function resolvePerson(id: string): Promise<Person | undefined> {
  * navigation. `fetchPersonDirect` gets one more, cheaper chance to resolve it
  * before this gives up and surfaces an error the caller can retry.
  */
+/** A session's preview: a role, and optionally the one person in it being viewed. */
+export function parseViewAs(value: string | null | undefined): { role: Role; personId: string | null } | null {
+  if (!value) return null;
+  const [role, personId] = value.split(':');
+  if (!isRole(role)) return null;
+  return { role, personId: personId || null };
+}
+
+/** The person a preview shows: the one chosen, if they still hold that role, else the role's first person. */
+async function previewedPerson(view: { role: Role; personId: string | null }): Promise<Person> {
+  const chosen = view.personId ? await resolvePerson(view.personId) : undefined;
+  return chosen && chosen.role === view.role ? chosen : getIdentityFor(view.role);
+}
+
+/**
+ * True when this request comes from an admin previewing someone else's
+ * console. Cheap (no domain data): `withStore` asks it before every write, and
+ * refuses the write, so nothing is ever saved in the previewed person's name.
+ */
+export async function isPreviewing(): Promise<boolean> {
+  const store = await cookies();
+  const payload = unsign<CookiePayload>(store.get(SESSION_COOKIE)?.value);
+  if (!payload) return false;
+  const session = await getSessionRecord(payload.sid);
+  if (!session?.viewAs || session.userId !== payload.uid) return false;
+  const account = await getUser(session.userId);
+  return account?.role === 'admin';
+}
+
 export async function readAuth(): Promise<AuthContext | null> {
   const store = await cookies();
   const payload = unsign<CookiePayload>(store.get(SESSION_COOKIE)?.value);
@@ -124,9 +154,10 @@ export async function readAuth(): Promise<AuthContext | null> {
   const account = await getUser(session.userId);
   if (!account || account.status !== 'active') return null;
 
-  const impersonating = account.role === 'admin' && session.viewAs !== null;
-  const role: Role = impersonating ? session.viewAs! : account.role;
-  const person = impersonating ? getIdentityFor(role) : await resolvePerson(account.personId);
+  const view = account.role === 'admin' ? parseViewAs(session.viewAs) : null;
+  const impersonating = view !== null;
+  const role: Role = view ? view.role : account.role;
+  const person = view ? await previewedPerson(view) : await resolvePerson(account.personId);
   if (!person) {
     throw new Error(
       `Signed in as ${account.email}, but their profile (${account.personId}) didn't load — likely a transient database hiccup, not a real missing account. Refreshing usually resolves this.`,

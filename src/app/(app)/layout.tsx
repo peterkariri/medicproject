@@ -53,7 +53,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       unread={notifications.filter((n) => !n.read).length}
       nudge={nudgeFor(user, role)}
     >
-      {impersonating && <ImpersonationBanner role={role} />}
+      {impersonating && <ImpersonationBanner role={role} name={user.name} />}
       {children}
     </AppChrome>
   );

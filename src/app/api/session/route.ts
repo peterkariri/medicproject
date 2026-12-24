@@ -1,7 +1,9 @@
 import { badRequest, ok, readJson } from '@/lib/api';
-import { guard } from '@/lib/api-auth';
+import { forbidden, guard } from '@/lib/api-auth';
+import { can } from '@/lib/auth/policy';
+import { parseViewAs } from '@/lib/auth/session';
 import { setViewAs } from '@/lib/auth/store';
-import { roleHasPeople } from '@/lib/db';
+import { getPerson, roleHasPeople } from '@/lib/db';
 import { isRole, ROLE_LABELS } from '@/lib/roles';
 import { withStore } from '@/lib/api-scope';
 
@@ -29,30 +31,43 @@ export const GET = withStore(async () => {
 /**
  * PUT /api/session — admin-only console preview.
  *
- * This replaces the old open role switcher: only an admin may view another
- * console, the underlying account never changes, and `{ role: null }` returns
- * the admin to their own console.
+ *   `{ role }`      that role's console, as its first person
+ *   `{ personId }`  exactly that person's console
+ *   `{ role: null }` back to the admin's own console
+ *
+ * The underlying account never changes, and while previewing nothing can be
+ * saved (see `withStore`).
  */
 export const PUT = withStore(async (request: Request) => {
-  const auth = await guard('impersonate');
+  // The account's own role, not the previewed one: an admin viewing a
+  // mentor's console must still be able to switch, or come back.
+  const auth = await guard();
   if (!auth.ok) return auth.response;
+  if (!can(auth.auth.account.role, 'impersonate')) return forbidden();
 
-  const body = await readJson<{ role?: unknown }>(request);
-  const next = body?.role;
+  const body = await readJson<{ role?: unknown; personId?: unknown }>(request);
 
-  if (next !== null && !isRole(next)) {
-    return badRequest('Provide a valid role, or null to return to your own console.');
+  let viewAs: string | null;
+  if (typeof body?.personId === 'string') {
+    const person = getPerson(body.personId);
+    if (!person || person.role === 'admin') return badRequest('Choose someone who is not an admin.');
+    viewAs = `${person.role}:${person.id}`;
+  } else {
+    const next = body?.role;
+    if (next !== null && !isRole(next)) {
+      return badRequest('Provide a valid role or person, or null to return to your own console.');
+    }
+    // A role preview shows a real person holding it: with none, there is
+    // nothing to preview, so refuse here rather than let the next page crash.
+    if (next !== null && !roleHasPeople(next)) {
+      return badRequest(`There's no one with the ${ROLE_LABELS[next]} role yet to preview.`);
+    }
+    viewAs = next;
   }
 
-  // Impersonation previews a real person holding that role — `getIdentityFor`
-  // has to find one. With none, there is nothing to preview: refuse here,
-  // server-side, rather than let the next page load discover it by crashing.
-  if (next !== null && !roleHasPeople(next)) {
-    return badRequest(`There's no one with the ${ROLE_LABELS[next]} role yet to preview.`);
-  }
-
-  const session = await setViewAs(auth.auth.session.id, next === null ? null : next);
+  const session = await setViewAs(auth.auth.session.id, viewAs);
   if (!session) return badRequest('That session has expired. Sign in again.');
 
-  return ok({ role: session.viewAs ?? auth.auth.account.role, viewAs: session.viewAs });
+  const view = parseViewAs(session.viewAs);
+  return ok({ role: view?.role ?? auth.auth.account.role, viewAs: session.viewAs });
 });
