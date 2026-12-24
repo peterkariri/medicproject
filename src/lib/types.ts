@@ -658,3 +658,57 @@ export interface MatchDecision {
   overrideReason: string | null;
   createdAt: string;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Learning modules (two tracks, under Career Roadmap)                         */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * One stage of a track. Admins build two tracks, General and WMW; every SYP
+ * works through the track of the form they came through, in `position` order,
+ * each stage opening once the one before it is complete.
+ */
+export interface LmsModule {
+  id: string;
+  track: 'general' | 'wmw';
+  title: string;
+  description: string;
+  position: number;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * A PDF an admin uploaded (kept in storage) or a link to a video or page
+ * elsewhere. Videos are never stored, only linked.
+ */
+export interface LmsResource {
+  id: string;
+  moduleId: string;
+  kind: 'pdf' | 'link';
+  title: string;
+  /** Links only. */
+  url: string | null;
+  /** PDFs only: the object's path in the `lms-files` bucket. */
+  filePath: string | null;
+  fileName: string | null;
+  fileSize: number | null;
+  position: number;
+  createdAt: string;
+}
+
+/** One mentee's progress through one module. */
+export interface LmsProgress {
+  id: string;
+  moduleId: string;
+  menteeId: string;
+  completedResourceIds: string[];
+  completedAt: string | null;
+  /** Who marked it complete: the SYP, or their mentor. */
+  completedBy: string | null;
+  /** Set when the mentor opened the module by hand, ahead of the one before. */
+  unlockedAt: string | null;
+  unlockedBy: string | null;
+  updatedAt: string;
+}

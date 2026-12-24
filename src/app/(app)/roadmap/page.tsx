@@ -7,7 +7,9 @@ import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ProgressBar, ProgressRing } from '@/components/ui/ProgressRing';
 import { StatTile } from '@/components/ui/StatTile';
+import { LinkButton } from '@/components/ui/Button';
 import { can } from '@/lib/auth/policy';
+import { menteeView, mentorView } from '@/lib/lms';
 import {
   getCompetencies,
   getGoalsForMentee,
@@ -55,6 +57,52 @@ function resolveSubject(
   );
 }
 
+/** A pointer to the learning track, for the SYP who takes it or the mentor who follows them. */
+function LearningCard({ role, userId }: { role: Role; userId: string }) {
+  if (role === 'mentee') {
+    const { modules, label } = menteeView(userId);
+    const done = modules.filter((m) => m.state === 'completed').length;
+    const next = modules.find((m) => m.state === 'open');
+    return (
+      <Card className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Icon name="school" size={28} className="text-primary" />
+          <div>
+            <p className="text-body-lg font-semibold text-primary">Learning path · {label}</p>
+            <p className="text-label-md text-on-surface-variant">
+              {modules.length === 0
+                ? 'The modules of your track will appear here.'
+                : `${done} of ${modules.length} modules complete${next ? ` · next: ${next.title}` : ''}`}
+            </p>
+          </div>
+        </div>
+        <LinkButton href="/roadmap/learning" size="sm">Open learning path</LinkButton>
+      </Card>
+    );
+  }
+  if (role === 'mentor') {
+    const view = mentorView(userId);
+    const count = view.modules.length;
+    return (
+      <Card className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Icon name="school" size={28} className="text-primary" />
+          <div>
+            <p className="text-body-lg font-semibold text-primary">Learning track · {view.label}</p>
+            <p className="text-label-md text-on-surface-variant">
+              {count === 0
+                ? 'The modules of your SYPs\' track will appear here.'
+                : `${count} module${count === 1 ? '' : 's'} · see where each of your SYPs is.`}
+            </p>
+          </div>
+        </div>
+        <LinkButton href="/roadmap/learning" size="sm">Open track</LinkButton>
+      </Card>
+    );
+  }
+  return null;
+}
+
 export default async function RoadmapPage({
   searchParams,
 }: {
@@ -66,6 +114,8 @@ export default async function RoadmapPage({
 
   if (!subject) {
     return (
+      <div className="flex flex-col gap-6">
+      <LearningCard role={role} userId={user.id} />
       <Card>
         <EmptyState
           icon="map"
@@ -73,6 +123,7 @@ export default async function RoadmapPage({
           description="Career milestones appear here once a mentorship track is underway."
         />
       </Card>
+      </div>
     );
   }
 
@@ -103,6 +154,8 @@ export default async function RoadmapPage({
           </>
         }
       />
+
+      <LearningCard role={role} userId={user.id} />
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile

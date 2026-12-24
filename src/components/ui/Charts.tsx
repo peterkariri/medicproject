@@ -278,3 +278,180 @@ export function Sparkline({
     </svg>
   );
 }
+
+export interface DonutSlice {
+  label: string;
+  value: number;
+  /** A theme colour token, e.g. `primary`, `secondary`, `outline-variant`. */
+  tone: 'primary' | 'secondary' | 'info' | 'outline-variant' | 'error' | 'risk';
+}
+
+/**
+ * A ring split into a few states (done / open / locked; held / missed). Slices
+ * are separated by a surface-coloured gap, every slice is named with its count
+ * in the legend beside it, and hovering a slice names it — colour is never the
+ * only way to tell them apart.
+ */
+export function DonutChart({
+  slices,
+  center,
+  centerCaption,
+  ariaLabel,
+  size = 148,
+  className,
+}: {
+  slices: DonutSlice[];
+  center: string;
+  centerCaption?: string;
+  ariaLabel: string;
+  size?: number;
+  className?: string;
+}) {
+  const total = slices.reduce((t, s) => t + s.value, 0);
+  const radius = 40;
+  const circumference = 2 * Math.PI * radius;
+  const gap = slices.filter((s) => s.value > 0).length > 1 ? 1.6 : 0;
+  let offset = 0;
+
+  return (
+    <figure className={cn('flex flex-wrap items-center gap-6', className)} aria-label={ariaLabel}>
+      <div className="relative shrink-0" style={{ width: size, height: size }}>
+        <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
+          <circle cx="50" cy="50" r={radius} fill="none" strokeWidth="12" className="stroke-surface-container" />
+          {total > 0 &&
+            slices.map((s) => {
+              if (s.value <= 0) return null;
+              const length = (s.value / total) * circumference;
+              const dash = Math.max(0, length - gap);
+              const el = (
+                <circle
+                  key={s.label}
+                  cx="50"
+                  cy="50"
+                  r={radius}
+                  fill="none"
+                  strokeWidth="12"
+                  strokeDasharray={`${dash} ${circumference - dash}`}
+                  strokeDashoffset={-offset}
+                  style={{ stroke: `rgb(var(--${s.tone}))` }}
+                  className="transition-[stroke-width] hover:[stroke-width:14]"
+                >
+                  <title>{`${s.label}: ${s.value} (${Math.round((s.value / total) * 100)}%)`}</title>
+                </circle>
+              );
+              offset += length;
+              return el;
+            })}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span className="text-headline-md font-semibold text-primary">{center}</span>
+          {centerCaption && <span className="text-[11px] text-on-surface-variant">{centerCaption}</span>}
+        </div>
+      </div>
+      <ul className="flex min-w-[9rem] flex-col gap-2 text-label-sm">
+        {slices.map((s) => (
+          <li key={s.label} className="flex items-center gap-2">
+            <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: `rgb(var(--${s.tone}))` }} aria-hidden />
+            <span className="text-on-surface-variant">{s.label}</span>
+            <span className="ml-auto pl-3 font-semibold tabular-nums text-on-surface">{s.value}</span>
+          </li>
+        ))}
+      </ul>
+      <figcaption className="sr-only">
+        {slices.map((s) => `${s.label}: ${s.value}`).join(', ')} of {total}
+      </figcaption>
+    </figure>
+  );
+}
+
+export interface HBarRow {
+  label: string;
+  value: number;
+  /** Shown at the end of the bar instead of the raw value. */
+  display?: string;
+  /** Second, stacked part of the bar (e.g. missed after held). */
+  secondary?: number;
+}
+
+/**
+ * Horizontal bars with the name on the left and the value at the end — for a
+ * list of mentors, whose names would never fit under vertical columns. With
+ * `secondary`, each bar is two stacked parts (first part `primary`, then
+ * `error`), separated by a 2px gap.
+ */
+export function HBarChart({
+  rows,
+  max,
+  ariaLabel,
+  primaryLabel,
+  secondaryLabel,
+  className,
+}: {
+  rows: HBarRow[];
+  /** Scale end; defaults to the largest total. */
+  max?: number;
+  ariaLabel: string;
+  primaryLabel: string;
+  secondaryLabel?: string;
+  className?: string;
+}) {
+  const top = max ?? (Math.max(...rows.map((r) => r.value + (r.secondary ?? 0))) || 1);
+  return (
+    <figure className={cn('flex flex-col gap-3', className)} aria-label={ariaLabel}>
+      {secondaryLabel && (
+        <div className="flex gap-4 text-[11px] text-on-surface-variant">
+          <span className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-sm bg-primary" aria-hidden />
+            {primaryLabel}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-sm bg-error" aria-hidden />
+            {secondaryLabel}
+          </span>
+        </div>
+      )}
+      <ul className="flex flex-col gap-2.5">
+        {rows.map((r) => {
+          const a = (r.value / top) * 100;
+          const b = ((r.secondary ?? 0) / top) * 100;
+          return (
+            <li
+              key={r.label}
+              className="grid grid-cols-[minmax(0,38%)_minmax(5rem,1fr)_auto] items-center gap-3 text-label-sm"
+              title={`${r.label} — ${primaryLabel}: ${r.display ?? r.value}${
+                r.secondary !== undefined ? `, ${secondaryLabel}: ${r.secondary}` : ''
+              }`}
+            >
+              <span className="truncate text-on-surface">{r.label}</span>
+              <span className="flex h-3 items-center gap-[2px] rounded-full bg-surface-container">
+                {a > 0 && (
+                  <span
+                    className="h-full rounded-full bg-primary transition-[width] duration-700"
+                    style={{ width: `${a}%` }}
+                  />
+                )}
+                {b > 0 && (
+                  <span
+                    className="h-full rounded-full bg-error transition-[width] duration-700"
+                    style={{ width: `${b}%` }}
+                  />
+                )}
+              </span>
+              <span className="min-w-[3rem] text-right font-semibold tabular-nums text-on-surface">
+                {r.display ?? r.value}
+                {r.secondary !== undefined && (
+                  <span className="font-normal text-on-surface-variant"> / {r.secondary}</span>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <figcaption className="sr-only">
+        {rows
+          .map((r) => `${r.label}: ${primaryLabel} ${r.display ?? r.value}${r.secondary !== undefined ? `, ${secondaryLabel} ${r.secondary}` : ''}`)
+          .join('. ')}
+      </figcaption>
+    </figure>
+  );
+}

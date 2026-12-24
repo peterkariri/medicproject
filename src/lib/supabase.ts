@@ -89,7 +89,13 @@ export const TABLES = {
   cohorts: 'cohorts',
   siteSettings: 'site_settings',
   mailLog: 'mail_log',
+  lmsModules: 'lms_modules',
+  lmsResources: 'lms_resources',
+  lmsProgress: 'lms_progress',
 } as const;
+
+/** Private storage bucket for learning-module PDFs. */
+export const LMS_BUCKET = 'lms-files';
 
 export type TableName = (typeof TABLES)[keyof typeof TABLES];
 

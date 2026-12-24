@@ -21,16 +21,24 @@ export type Permission =
   | 'workspace.participate'
   | 'research.manage'
   | 'roster.import'
-  | 'impersonate';
+  | 'impersonate'
+  /** Build the General and WMW learning tracks. */
+  | 'lms.author'
+  /** Work through one's own track. */
+  | 'lms.learn'
+  /** Follow one's own mentees through their track: open or sign off a stage. */
+  | 'lms.guide'
+  /** Per-mentor module completion and attendance. */
+  | 'lms.stats';
 
 const PERMISSIONS: Record<Role, Permission[]> = {
   // Matching is a coordinator activity done *to* a mentee, not *by* one — a
   // mentee doesn't rank or choose their own mentor, so they get no view into
   // the engine, only into whichever pairing a coordinator has approved.
-  mentee: ['roadmap.edit', 'goals.submit', 'workspace.participate', 'research.manage'],
+  mentee: ['roadmap.edit', 'goals.submit', 'workspace.participate', 'research.manage', 'lms.learn'],
   // Mentors don't do the matching either — they're matched. Same reasoning
   // as mentee: no `matching.view`.
-  mentor: ['goals.decide', 'workspace.participate', 'research.manage', 'roadmap.edit'],
+  mentor: ['goals.decide', 'workspace.participate', 'research.manage', 'roadmap.edit', 'lms.guide'],
   coordinator: [
     'programme.view',
     'programme.intervene',
@@ -38,6 +46,7 @@ const PERMISSIONS: Record<Role, Permission[]> = {
     'matching.approve',
     'roster.import',
     'workspace.participate',
+    'lms.stats',
   ],
   // Institutions oversee outcomes, not the matching mechanics.
   institution: ['institution.view', 'programme.view'],
@@ -54,6 +63,8 @@ const PERMISSIONS: Record<Role, Permission[]> = {
     'goals.decide',
     'roster.import',
     'impersonate',
+    'lms.stats',
+    'lms.author',
   ],
 };
 
@@ -72,6 +83,10 @@ const ROUTE_RULES: { prefix: string; roles: Role[] }[] = [
   // and mentees see the pairing it produces, on their own dashboard, once a
   // coordinator has approved it — never the console that makes it.
   { prefix: '/matching', roles: ['coordinator', 'admin'] },
+  // Learning tracks: admins build them, SYPs work through them, mentors follow
+  // their own SYPs, and programme staff see how every group is getting on.
+  { prefix: '/roadmap/learning', roles: ['mentor', 'mentee', 'admin'] },
+  { prefix: '/roadmap/stats', roles: ['coordinator', 'admin'] },
 ];
 
 export function canOpen(role: Role, pathname: string): boolean {

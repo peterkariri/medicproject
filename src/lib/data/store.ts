@@ -17,6 +17,9 @@ import type {
   Insight,
   Institution,
   Invite,
+  LmsModule,
+  LmsProgress,
+  LmsResource,
   Meeting,
   Mentorship,
   Message,
@@ -94,6 +97,10 @@ export interface Store {
   campaigns: Campaign[];
   tickets: SupportTicket[];
   calls: CallSession[];
+  /** Learning modules mentors build for their mentees — see `@/lib/lms`. */
+  lmsModules: LmsModule[];
+  lmsResources: LmsResource[];
+  lmsProgress: LmsProgress[];
 }
 
 export function createStore(): Store {
@@ -140,6 +147,9 @@ export function createStore(): Store {
     campaigns: [],
     tickets: [],
     calls: [],
+    lmsModules: [],
+    lmsResources: [],
+    lmsProgress: [],
   };
 }
 
@@ -194,6 +204,9 @@ function emptyStore(): Store {
     campaigns: [],
     tickets: [],
     calls: [],
+    lmsModules: [],
+    lmsResources: [],
+    lmsProgress: [],
   };
 }
 
