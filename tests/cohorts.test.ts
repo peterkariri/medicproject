@@ -149,6 +149,36 @@ describe('importing into a cohort', () => {
     expect(store.people.find((p) => p.email === 'brand.new@example.org')!.cohorts).toEqual(['2027']);
   });
 
+  it("moves a returning SYP's login to their new mentor record instead of sending a claim link that would fail", async () => {
+    const { importApplicants } = await import('@/lib/data/import-applicants');
+    const { createUser, getUserByEmail } = await import('@/lib/auth/store');
+    await createCohort('2026');
+    await createCohort('2027');
+    const syp = await createPerson({
+      name: 'Former SYP', role: 'mentee', programmeId: DEMO_PROGRAMME_ID, email: 'former.syp@example.org', cohorts: ['2026'],
+    });
+    await createUser({ email: 'former.syp@example.org', name: syp.name, role: 'mentee', personId: syp.id, password: 'CorrectHorse42', preVerified: true });
+    const admin = store.people.find((p) => p.role === 'admin')!;
+    const auth = { account: { id: 'u-admin' }, user: { ...admin, programmeId: DEMO_PROGRAMME_ID } } as unknown as Parameters<
+      typeof importApplicants
+    >[1];
+
+    const res = await importApplicants(
+      new Request('https://ghmp.test/api/mentors/import', {
+        method: 'POST',
+        body: JSON.stringify({ csvContent: 'name,email\nFormer SYP,former.syp@example.org\n', cohort: '2027' }),
+      }),
+      auth,
+      'mentor',
+    );
+    const { data } = (await res.json()) as { data: { importedCount: number; loginsMoved: unknown[]; invites: { hasLogin?: boolean }[] } };
+    const asMentor = store.people.find((p) => p.role === 'mentor' && p.email === 'former.syp@example.org')!;
+    expect(data.importedCount).toBe(1);
+    expect(data.loginsMoved).toEqual([{ name: 'Former SYP', email: 'former.syp@example.org' }]);
+    expect(data.invites).toEqual([expect.objectContaining({ hasLogin: true })]);
+    expect(await getUserByEmail('former.syp@example.org')).toMatchObject({ role: 'mentor', personId: asMentor.id });
+  });
+
   it('refuses a cohort that does not exist', async () => {
     const { importApplicants } = await import('@/lib/data/import-applicants');
     const auth = { account: { id: 'u' }, user: store.people[0] } as unknown as Parameters<typeof importApplicants>[1];

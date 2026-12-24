@@ -210,7 +210,7 @@ export async function createUser(input: {
   return user;
 }
 
-async function patchUser(id: string, patch: Partial<User>): Promise<User | null> {
+export async function patchUser(id: string, patch: Partial<User>): Promise<User | null> {
   if (!supabase) {
     const user = store.users.find((u) => u.id === id);
     if (!user) return null;

@@ -2,6 +2,7 @@ import { badRequest, ok, readJson } from '@/lib/api';
 import type { AuthContext } from '@/lib/auth/session';
 import { inviteEmail, sendMail } from '@/lib/auth/mailer';
 import { createInvite } from '@/lib/invites';
+import { moveLoginToYear } from '@/lib/auth/relink';
 import { inviteLetter, recordInviteSent } from '@/lib/letters';
 import { publicOrigin } from '@/lib/public-origin';
 import { createPerson, homeProgramme } from '@/lib/db';
@@ -185,6 +186,8 @@ export async function importApplicants(
   const returning: { name: string; email: string }[] = [];
   const keptElsewhere: { name: string; email: string; programme: string }[] = [];
   const fresh: typeof valid = [];
+  /** People whose one login now opens the record made or found here (see relink.ts). */
+  const loginsMoved: { name: string; email: string }[] = [];
   const seen = new Set<string>();
   for (const row of valid) {
     if (seen.has(row.email)) continue;
@@ -220,6 +223,7 @@ export async function importApplicants(
       await persistUpdate(TABLES.people, { id: existing.id }, patch);
       Object.assign(existing, patch);
     }
+    if ((await moveLoginToYear(existing, cohort)).moved) loginsMoved.push({ name: existing.name, email: existing.email });
     returning.push({ name: existing.name, email: existing.email });
   }
 
@@ -255,6 +259,13 @@ export async function importApplicants(
   const origin = publicOrigin(request);
   const invites = await Promise.all(
     createdPeople.map(async (person) => {
+      // Already signed up in another role in an earlier year: their login now
+      // opens this record, and a claim link would only fail ("an account
+      // already exists"), so they sign in with the password they have.
+      if ((await moveLoginToYear(person, cohort)).moved) {
+        loginsMoved.push({ name: person.name, email: person.email });
+        return { name: person.name, email: person.email, delivered: false, hasLogin: true, error: undefined };
+      }
       const { invite, persisted, error: inviteError } = await createInvite({
         personId: person.id,
         programmeId: person.programmeId,
@@ -303,6 +314,7 @@ export async function importApplicants(
     notSaved,
     returningCount: returning.length,
     returning,
+    loginsMoved,
     keptElsewhere,
     errorCount: errors.length,
     errors,

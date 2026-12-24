@@ -24,7 +24,9 @@ interface ImportResponse {
   errorCount: number;
   errors: { row: number; error: string }[];
   assignments: { name: string; email: string; assignedCoordinatorName: string }[];
-  invites: { name: string; email: string; delivered: boolean; error?: string }[];
+  invites: { name: string; email: string; delivered: boolean; hasLogin?: boolean; error?: string }[];
+  /** Already had a login from another role in an earlier year: it now opens the new record. */
+  loginsMoved?: { name: string; email: string }[];
 }
 
 interface PreviewResponse {
@@ -392,10 +394,15 @@ export function ApplicantImportModal({
                     <li key={idx} className="flex flex-col gap-0.5 border-b border-outline-variant/10 pb-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium text-primary">{invite.name}</span>
-                        <span className={invite.delivered ? 'text-success' : 'text-error'}>
-                          {invite.delivered ? 'Sent' : 'Not sent'}
+                        <span className={invite.delivered || invite.hasLogin ? 'text-success' : 'text-error'}>
+                          {invite.hasLogin ? 'Already has a login' : invite.delivered ? 'Sent' : 'Not sent'}
                         </span>
                       </div>
+                      {invite.hasLogin && (
+                        <span className="text-label-sm text-on-surface-variant">
+                          Signed up before in another role: their login now opens this profile, with the same password.
+                        </span>
+                      )}
                       {invite.error && (
                         <span className="text-label-sm text-on-surface-variant">{invite.error}</span>
                       )}

@@ -20,7 +20,7 @@ vi.mock('next/headers', () => ({
 import * as adminCohorts from '@/app/api/admin/cohorts/route';
 import * as groupsRoute from '@/app/api/admin/groups/route';
 import { SESSION_COOKIE, sessionCookieValue } from '@/lib/auth/session';
-import { __resetAuthStore, createSession, createUser } from '@/lib/auth/store';
+import { __resetAuthStore, createSession, createUser, getUserByEmail } from '@/lib/auth/store';
 import { __resetRateLimits } from '@/lib/auth/rate-limit';
 import { mentorshipCohort } from '@/lib/cohorts';
 import { store } from '@/lib/data/store';
@@ -242,6 +242,46 @@ describe('POST /api/admin/groups', () => {
     const asMentor = store.people.find((p) => p.role === 'mentor' && p.email === 'chloe.guinaudie@gmail.com')!;
     expect(asMentor.id).not.toBe(chloe.id);
     expect(pairsIn2027().filter((m) => m.mentorId === asMentor.id)).toHaveLength(1);
+  });
+
+  it("moves last year's SYP's login to their new mentor record, so they sign in as a mentor", async () => {
+    const soumya = await createPerson({
+      name: 'Soumya Chippagiri', role: 'mentee', programmeId: programme, email: 'drsoumya@x.org', cohorts: ['2026'], category: 'wmw',
+    });
+    await createUser({ email: 'drsoumya@x.org', name: soumya.name, role: 'mentee', personId: soumya.id, password: 'CorrectHorse42', preVerified: true });
+    const rows = [row(1, 'Mentor', 'Soumya Chippagiri', 'drsoumya@x.org'), row(1, 'Mentee', 'New SYP', 'new.syp2@x.org')];
+
+    const preview = await call({ rows, cohort: '2027', category: 'wmw', preview: true });
+    expect(preview.data.loginsMoved).toEqual([]);
+    expect((await getUserByEmail('drsoumya@x.org'))!.personId).toBe(soumya.id);
+
+    const done = await call({ rows, cohort: '2027', category: 'wmw' });
+    const asMentor = store.people.find((p) => p.role === 'mentor' && p.email === 'drsoumya@x.org')!;
+    expect(done.data.loginsMoved).toEqual([{ name: 'Soumya Chippagiri', email: 'drsoumya@x.org', from: 'SYP', to: 'mentor' }]);
+    expect(await getUserByEmail('drsoumya@x.org')).toMatchObject({ role: 'mentor', personId: asMentor.id });
+
+    // A second upload finds the login already there and changes nothing.
+    const again = await call({ rows, cohort: '2027', category: 'wmw' });
+    expect(again.data.loginsMoved).toEqual([]);
+  });
+
+  it("leaves a login alone when its record is in this year too, or belongs to staff", async () => {
+    const pf = await createPerson({ name: 'Leah PF', role: 'coordinator', programmeId: programme, email: 'leah.pf@x.org' });
+    await createUser({ email: 'leah.pf@x.org', name: pf.name, role: 'coordinator', personId: pf.id, password: 'CorrectHorse42', preVerified: true });
+    const syp = await createPerson({
+      name: 'This Year SYP', role: 'mentee', programmeId: programme, email: 'thisyear@x.org', cohorts: ['2027'], category: 'wmw',
+    });
+    await createUser({ email: 'thisyear@x.org', name: syp.name, role: 'mentee', personId: syp.id, password: 'CorrectHorse42', preVerified: true });
+    const rows = [
+      row(1, 'Mentor', 'Leah PF', 'leah.pf@x.org'),
+      row(1, 'Mentee', 'New SYP', 'new.syp3@x.org'),
+      row(2, 'Mentor', 'This Year SYP', 'thisyear@x.org'),
+      row(2, 'Mentee', 'Another SYP', 'new.syp4@x.org'),
+    ];
+    const done = await call({ rows, cohort: '2027', category: 'wmw' });
+    expect(done.data.loginsMoved).toEqual([]);
+    expect(await getUserByEmail('leah.pf@x.org')).toMatchObject({ role: 'coordinator', personId: pf.id });
+    expect(await getUserByEmail('thisyear@x.org')).toMatchObject({ role: 'mentee', personId: syp.id });
   });
 
   it('needs an admin, a real year and the key columns', async () => {

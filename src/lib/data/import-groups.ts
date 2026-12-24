@@ -6,6 +6,7 @@ import { persistUpdate } from '@/lib/data/persist';
 import { TABLES } from '@/lib/supabase';
 import { activeLoad } from '@/lib/matching';
 import { firstName } from '@/lib/format';
+import { moveLoginToYear } from '@/lib/auth/relink';
 import type { Mentorship, Person } from '@/lib/types';
 
 /**
@@ -195,6 +196,11 @@ export interface ImportSummary {
   programmeFixed: string[];
   /** An email with more than one record in the same role: which one was used, and the others left alone. */
   duplicates: { email: string; used: string; others: string[] }[];
+  /**
+   * Last year's SYPs (or mentors) in the other role this year whose login was
+   * moved to this year's record, so signing in opens it.
+   */
+  loginsMoved: { name: string; email: string; from: string; to: string }[];
   sample: { group: string; pf: string; mentor: string; mentees: string[] }[];
 }
 
@@ -261,6 +267,7 @@ export async function importGroups(groups: GroupPlan[], opts: ImportOptions, app
     failed: [],
     programmeFixed: [],
     duplicates: [],
+    loginsMoved: [],
     sample: groups.slice(0, 6).map((g) => ({
       group: g.group,
       pf: g.pf,
@@ -275,8 +282,25 @@ export async function importGroups(groups: GroupPlan[], opts: ImportOptions, app
 
   const inYear = (m: Mentorship) => mentorshipCohort(m) === opts.cohort;
 
-  /** The person for this row — found, created, or (in a preview) to be created. */
+  /** The person for this row, with their login opening this year's record. */
   async function resolve(row: GroupRow, pf: string): Promise<Person | null | 'new'> {
+    const person = await findOrCreate(row, pf);
+    if (apply && person && person !== 'new') {
+      const { moved, from } = await moveLoginToYear(person, opts.cohort);
+      if (moved) {
+        summary.loginsMoved.push({
+          name: person.name,
+          email: person.email,
+          from: from ? roleLabel(from.role) : 'a missing profile',
+          to: roleLabel(person.role),
+        });
+      }
+    }
+    return person;
+  }
+
+  /** The person for this row — found, created, or (in a preview) to be created. */
+  async function findOrCreate(row: GroupRow, pf: string): Promise<Person | null | 'new'> {
     const matches = findPerson(row.email, opts.programmeId);
     // With two records for one email, the one they can sign in to, then the
     // one already in this year, then one with a programme.
@@ -420,6 +444,10 @@ export async function importGroups(groups: GroupPlan[], opts: ImportOptions, app
 
 function menteeEmail(m: Mentorship) {
   return store.people.find((p) => p.id === m.menteeId)?.email.trim().toLowerCase();
+}
+
+function roleLabel(role: Person['role']): string {
+  return role === 'mentee' ? 'SYP' : role;
 }
 
 function refusal(reason: string): string {

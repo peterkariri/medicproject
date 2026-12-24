@@ -176,6 +176,15 @@ export function GroupsImportDrawer({
                 ))}
               </Section>
             )}
+            {(shown.loginsMoved ?? []).length > 0 && (
+              <Section title={`${shown.loginsMoved.length} signed up before in the other role — their login now opens this year's profile`}>
+                {shown.loginsMoved.map((m) => (
+                  <li key={m.email}>
+                    {m.name}: {m.from} → {m.to} (same email and password)
+                  </li>
+                ))}
+              </Section>
+            )}
             {shown.duplicates.length > 0 && (
               <Section title={`${shown.duplicates.length} people have two records — the first is used`} tone="warn">
                 {shown.duplicates.map((d) => (
