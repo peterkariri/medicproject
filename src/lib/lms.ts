@@ -38,6 +38,7 @@ export const LIMITS = {
   title: 160,
   description: 2_000,
   url: 2_000,
+  note: 500,
   modulesPerTrack: 60,
   resourcesPerModule: 40,
 } as const;
@@ -296,12 +297,21 @@ function nextResourcePosition(moduleId: string): Outcome<number> {
   return { ok: true, value: list.reduce((max, r) => Math.max(max, r.position), -1) + 1 };
 }
 
+/** An optional note: '' when none is given, null when it is too long. */
+function cleanNote(value: unknown): string | null {
+  if (value === undefined || value === null || value === '') return '';
+  return cleanText(value, LIMITS.note);
+}
+const noteTooLong = () => fail(400, `Keep the note under ${LIMITS.note} characters.`);
+
 export async function addLinkResource(
   mod: LmsModule,
-  input: { title?: unknown; url?: unknown },
+  input: { title?: unknown; url?: unknown; note?: unknown },
 ): Promise<Outcome<LmsResource>> {
   const url = safeResourceUrl(input.url);
   if (!url) return fail(400, 'Paste a full web link (https://…).');
+  const note = cleanNote(input.note);
+  if (note === null) return noteTooLong();
   const title = cleanText(input.title, LIMITS.title) ?? (input.title ? null : new URL(url).hostname);
   if (!title) return fail(400, `Keep the title under ${LIMITS.title} characters.`);
   const position = nextResourcePosition(mod.id);
@@ -311,6 +321,7 @@ export async function addLinkResource(
     moduleId: mod.id,
     kind: 'link',
     title,
+    note,
     url,
     filePath: null,
     fileName: null,
@@ -327,8 +338,10 @@ export async function addLinkResource(
 /** Stores the bytes, then records the resource. Bytes must already be checked as a PDF. */
 export async function addPdfResource(
   mod: LmsModule,
-  input: { title?: unknown; fileName: string; bytes: Uint8Array },
+  input: { title?: unknown; note?: unknown; fileName: string; bytes: Uint8Array },
 ): Promise<Outcome<LmsResource>> {
+  const note = cleanNote(input.note);
+  if (note === null) return noteTooLong();
   const fileName = (input.fileName || 'document.pdf').replace(/[\\/\u0000-\u001f]/g, '_').slice(0, 200);
   const title =
     cleanText(input.title, LIMITS.title) ??
@@ -345,6 +358,7 @@ export async function addPdfResource(
     moduleId: mod.id,
     kind: 'pdf',
     title,
+    note,
     url: null,
     filePath,
     fileName,
@@ -361,6 +375,29 @@ export async function addPdfResource(
     throw error;
   }
   await touch(mod);
+  return { ok: true, value: resource };
+}
+
+/** Changes a resource's title or note. */
+export async function updateResource(
+  resource: LmsResource,
+  input: { title?: unknown; note?: unknown },
+): Promise<Outcome<LmsResource>> {
+  const patch: Partial<LmsResource> = {};
+  if (input.title !== undefined) {
+    const title = cleanText(input.title, LIMITS.title);
+    if (!title) return fail(400, `Give it a title (up to ${LIMITS.title} characters).`);
+    patch.title = title;
+  }
+  if (input.note !== undefined) {
+    const note = cleanNote(input.note);
+    if (note === null) return noteTooLong();
+    patch.note = note;
+  }
+  Object.assign(resource, patch);
+  await persistUpdate(TABLES.lmsResources, { id: resource.id }, patch);
+  const mod = getModule(resource.moduleId);
+  if (mod) await touch(mod);
   return { ok: true, value: resource };
 }
 
@@ -690,6 +727,7 @@ export function resourceView(r: LmsResource) {
     id: r.id,
     kind: r.kind,
     title: r.title,
+    note: r.note ?? '',
     url: r.kind === 'link' ? r.url : `/api/lms/resources/${r.id}/file`,
     provider: r.kind === 'link' ? linkProvider(r.url) : 'pdf',
     fileName: r.fileName,

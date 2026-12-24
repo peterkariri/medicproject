@@ -7,9 +7,9 @@ import { guardTrackModule, outcome } from '@/lib/lms-api';
 /**
  * POST /api/lms/modules/:id/resources
  *
- *   JSON `{ kind: 'link', title?, url }` — a link to a video or page. Videos
+ *   JSON `{ kind: 'link', title?, url, note? }` — a link to a video or page. Videos
  *   are never uploaded, only linked.
- *   multipart form `file` (+ `title`) — a PDF, up to 15 MB, checked by its
+ *   multipart form `file` (+ `title`, `note`) — a PDF, up to 15 MB, checked by its
  *   bytes rather than the type the browser claims.
  */
 export const POST = withStore(async (request: Request, ctx: RouteContext<{ id: string }>) => {
@@ -38,9 +38,11 @@ export const POST = withStore(async (request: Request, ctx: RouteContext<{ id: s
       return badRequest('Only PDF files can be uploaded. For a video, add a link instead.');
     }
     const title = form.get('title');
+    const note = form.get('note');
     return outcome(
       await addPdfResource(mod, {
         title: typeof title === 'string' && title.trim() ? title : undefined,
+        note: typeof note === 'string' ? note : undefined,
         fileName: file.name,
         bytes,
       }),
@@ -48,13 +50,13 @@ export const POST = withStore(async (request: Request, ctx: RouteContext<{ id: s
     );
   }
 
-  const body = await readJson<{ kind?: string; title?: unknown; url?: unknown }>(request);
+  const body = await readJson<{ kind?: string; title?: unknown; url?: unknown; note?: unknown }>(request);
   if (!body) return badRequest('Send a link as JSON, or a PDF as a form upload.');
   if (body.kind !== undefined && body.kind !== 'link') {
     return badRequest('Upload PDFs as a file; everything else is added as a link.');
   }
   return outcome(
-    await addLinkResource(mod, { title: body.title || undefined, url: body.url }),
+    await addLinkResource(mod, { title: body.title || undefined, url: body.url, note: body.note }),
     (r) => created(resourceView(r)),
   );
 });

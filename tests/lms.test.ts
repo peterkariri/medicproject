@@ -302,6 +302,38 @@ describe('who may do what', () => {
     expect(data.modules[0].progress.find((p: any) => p.menteeId === MENTEE).state).toBe('open');
   });
 
+  it('lets PFs read both tracks with their notes, but change nothing', async () => {
+    const one = await asAdminCreate('One');
+    const link = await addLink(one.id);
+    await signInAs('coordinator', 'p-priya-raman');
+    const { data } = await json(await lmsRoute.GET());
+    expect(data.role).toBe('coordinator');
+    expect(data.tracks.map((t: any) => [t.track, t.modules.length])).toEqual([['general', 1], ['wmw', 0]]);
+    expect((await modulesRoute.POST(req('POST', '/api/lms/modules', { title: 'x', track: 'general' }))).status).toBe(403);
+    expect((await resourceRoute.PATCH(req('PATCH', '', { note: 'x' }), ctx(link.id))).status).toBe(403);
+  });
+
+  it('keeps a note with each resource, which the admin can change and everyone on the track sees', async () => {
+    const one = await asAdminCreate('One');
+    const res = await resourcesRoute.POST(
+      req('POST', '', { kind: 'link', url: 'https://www.youtube.com/watch?v=abc', note: 'Watch up to 12:00.' }),
+      ctx(one.id),
+    );
+    const link = (await json(res)).data;
+    expect(link.note).toBe('Watch up to 12:00.');
+    expect((await resourceRoute.PATCH(req('PATCH', '', { note: 'x'.repeat(501) }), ctx(link.id))).status).toBe(400);
+    const changed = await resourceRoute.PATCH(req('PATCH', '', { title: 'Intro video', note: 'Watch all of it.' }), ctx(link.id));
+    expect((await json(changed)).data).toMatchObject({ title: 'Intro video', note: 'Watch all of it.' });
+
+    await signInAs('mentee', MENTEE);
+    const step = (await json(await lmsRoute.GET())).data.modules[0];
+    expect(step.resources[0]).toMatchObject({ title: 'Intro video', note: 'Watch all of it.' });
+
+    await signInAs('mentor', MENTOR);
+    expect((await json(await lmsRoute.GET())).data.modules[0].resources[0].note).toBe('Watch all of it.');
+    expect((await resourceRoute.PATCH(req('PATCH', '', { note: 'Mine now' }), ctx(link.id))).status).toBe(403);
+  });
+
   it('lets coordinators and admins read stats, and nobody else', async () => {
     expect((await statsRoute.GET()).status).toBe(401);
     for (const [role, id] of [['mentee', MENTEE], ['mentor', MENTOR]] as const) {

@@ -104,6 +104,7 @@ function AddResource({ moduleId }: { moduleId: string }) {
   const [mode, setMode] = useState<'link' | 'pdf' | null>(null);
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
+  const [note, setNote] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const { busy, run } = useMutate();
 
@@ -111,11 +112,12 @@ function AddResource({ moduleId }: { moduleId: string }) {
     setMode(null);
     setTitle('');
     setUrl('');
+    setNote('');
   };
 
   async function submitLink(event: FormEvent) {
     event.preventDefault();
-    if (await run(() => api.post(`/api/lms/modules/${moduleId}/resources`, { kind: 'link', title, url }), 'Link added')) {
+    if (await run(() => api.post(`/api/lms/modules/${moduleId}/resources`, { kind: 'link', title, url, note }), 'Link added')) {
       reset();
     }
   }
@@ -127,6 +129,7 @@ function AddResource({ moduleId }: { moduleId: string }) {
     const form = new FormData();
     form.set('file', file);
     if (title.trim()) form.set('title', title.trim());
+    if (note.trim()) form.set('note', note.trim());
     const ok = await run(async () => {
       const res = await fetch(`/api/lms/modules/${moduleId}/resources`, { method: 'POST', body: form });
       if (!res.ok) {
@@ -202,6 +205,7 @@ function AddResource({ moduleId }: { moduleId: string }) {
           />
         </>
       )}
+      <NoteField value={note} onChange={setNote} />
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={busy}>
           {busy ? 'Saving…' : mode === 'link' ? 'Add link' : 'Upload'}
@@ -228,6 +232,7 @@ function ModuleCard({
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(module.title);
   const [description, setDescription] = useState(module.description);
+  const [editingResource, setEditingResource] = useState<string | null>(null);
   const { busy, run } = useMutate();
 
   const patch = (body: unknown, message?: string) => run(() => api.patch(`/api/lms/modules/${module.id}`, body), message);
@@ -299,15 +304,19 @@ function ModuleCard({
         ) : (
           <ul className="flex flex-col divide-y divide-outline-variant/30">
             {module.resources.map((r) => (
-              <li key={r.id} className="flex items-center gap-3 py-2">
+              <li key={r.id} className="flex items-start gap-3 py-2">
                 <ResourceIcon resource={r} />
-                <div className="min-w-0 flex-1">
-                  <a href={r.url ?? '#'} target="_blank" rel="noopener noreferrer" className="block truncate text-label-md font-semibold text-primary hover:underline">
-                    {r.title}
-                  </a>
-                  <p className="text-label-sm text-on-surface-variant">{resourceMeta(r)}</p>
-                </div>
-                {!readOnly && (
+                {editingResource === r.id ? (
+                  <ResourceEditForm resource={r} onDone={() => setEditingResource(null)} />
+                ) : (
+                  <ResourceText resource={r} />
+                )}
+                {!readOnly && editingResource !== r.id && (
+                  <Button size="sm" variant="ghost" aria-label={`Edit ${r.title}`} disabled={busy} onClick={() => setEditingResource(r.id)}>
+                    <Icon name="edit" size={18} />
+                  </Button>
+                )}
+                {!readOnly && editingResource !== r.id && (
                   <Button
                     size="sm"
                     variant="ghost"
@@ -333,6 +342,55 @@ function ModuleCard({
   );
 }
 
+function NoteField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <Textarea
+      label="Note (optional) — shown with the resource to PFs, mentors and SYPs"
+      showLabel
+      rows={2}
+      placeholder="e.g. Watch up to 12:00, then read pages 3–7 before your session."
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      maxLength={500}
+    />
+  );
+}
+
+/** A resource's linked title, kind and note, as every view shows it. */
+function ResourceText({ resource: r }: { resource: Module['resources'][number] }) {
+  return (
+    <div className="min-w-0 flex-1">
+      <a href={r.url ?? '#'} target="_blank" rel="noopener noreferrer" className="block truncate text-label-md font-semibold text-primary hover:underline">
+        {r.title}
+      </a>
+      <p className="text-label-sm text-on-surface-variant">{resourceMeta(r)}</p>
+      {r.note && <p className="mt-1 whitespace-pre-line text-body-md text-on-surface">{r.note}</p>}
+    </div>
+  );
+}
+
+function ResourceEditForm({ resource, onDone }: { resource: Module['resources'][number]; onDone: () => void }) {
+  const [title, setTitle] = useState(resource.title);
+  const [note, setNote] = useState(resource.note);
+  const { busy, run } = useMutate();
+  return (
+    <form
+      className="flex min-w-0 flex-1 flex-col gap-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (await run(() => api.patch(`/api/lms/resources/${resource.id}`, { title, note }), 'Resource saved')) onDone();
+      }}
+    >
+      <Input label="Title" showLabel value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} required />
+      <NoteField value={note} onChange={setNote} />
+      <div className="flex gap-2">
+        <Button size="sm" type="submit" disabled={busy}>Save</Button>
+        <Button size="sm" type="button" variant="ghost" onClick={onDone}>Cancel</Button>
+      </div>
+    </form>
+  );
+}
+
 /** Header block shared by the module cards: stage number, title, description. */
 function StageHeading({ module, index }: { module: { title: string; description: string }; index: number }) {
   return (
@@ -351,24 +409,35 @@ function StageHeading({ module, index }: { module: { title: string; description:
   );
 }
 
-function ReadOnlyNote() {
+function ReadOnlyNote({ children = 'Console preview: read only.' }: { children?: string }) {
   return (
     <p className="flex items-center gap-2 text-label-md text-on-surface-variant">
       <Icon name="visibility" size={18} />
-      Console preview: read only.
+      {children}
     </p>
   );
 }
 
-/** The admin's builder: one tab per track; create, order and fill its modules. */
-export function TrackBuilder({ view, readOnly = false }: { view: AdminView; readOnly?: boolean }) {
+/**
+ * Both tracks, one tab each. Admins create, order and fill the modules; PFs
+ * get the same view read only (`readOnlyNote` says why).
+ */
+export function TrackBuilder({
+  view,
+  readOnly = false,
+  readOnlyNote,
+}: {
+  view: AdminView;
+  readOnly?: boolean;
+  readOnlyNote?: string;
+}) {
   const [active, setActive] = useState(view.tracks[0]!.track);
   const [creating, setCreating] = useState(false);
   const track = view.tracks.find((t) => t.track === active) ?? view.tracks[0]!;
 
   return (
     <div className="flex flex-col gap-6">
-      {readOnly && <ReadOnlyNote />}
+      {readOnly && <ReadOnlyNote>{readOnlyNote}</ReadOnlyNote>}
       <div role="tablist" aria-label="Learning tracks" className="flex flex-wrap gap-2">
         {view.tracks.map((t) => (
           <button
@@ -445,14 +514,9 @@ function GuidedModuleCard({
       {module.resources.length > 0 && (
         <ul className="flex flex-col divide-y divide-outline-variant/30">
           {module.resources.map((r) => (
-            <li key={r.id} className="flex items-center gap-3 py-2">
+            <li key={r.id} className="flex items-start gap-3 py-2">
               <ResourceIcon resource={r} />
-              <div className="min-w-0 flex-1">
-                <a href={r.url ?? '#'} target="_blank" rel="noopener noreferrer" className="block truncate text-label-md font-semibold text-primary hover:underline">
-                  {r.title}
-                </a>
-                <p className="text-label-sm text-on-surface-variant">{resourceMeta(r)}</p>
-              </div>
+              <ResourceText resource={r} />
             </li>
           ))}
         </ul>

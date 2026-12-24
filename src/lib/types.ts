@@ -688,6 +688,8 @@ export interface LmsResource {
   moduleId: string;
   kind: 'pdf' | 'link';
   title: string;
+  /** What to do with it, in a line or two; '' for none. */
+  note: string;
   /** Links only. */
   url: string | null;
   /** PDFs only: the object's path in the `lms-files` bucket. */

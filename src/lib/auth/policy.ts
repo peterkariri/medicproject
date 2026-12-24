@@ -83,9 +83,10 @@ const ROUTE_RULES: { prefix: string; roles: Role[] }[] = [
   // and mentees see the pairing it produces, on their own dashboard, once a
   // coordinator has approved it — never the console that makes it.
   { prefix: '/matching', roles: ['coordinator', 'admin'] },
-  // Learning tracks: admins build them, SYPs work through them, mentors follow
-  // their own SYPs, and programme staff see how every group is getting on.
-  { prefix: '/roadmap/learning', roles: ['mentor', 'mentee', 'admin'] },
+  // Learning tracks: admins build them, PFs read them, SYPs work through them,
+  // mentors follow their own SYPs, and programme staff see how every group is
+  // getting on.
+  { prefix: '/roadmap/learning', roles: ['mentor', 'mentee', 'coordinator', 'admin'] },
   { prefix: '/roadmap/stats', roles: ['coordinator', 'admin'] },
 ];
 

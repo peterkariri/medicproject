@@ -13,7 +13,9 @@ export function RoadmapTabs({ role }: { role: Role }) {
     { href: '/roadmap', label: 'Roadmap', icon: 'map' },
   ];
   if (role === 'mentor') tabs.push({ href: '/roadmap/learning', label: 'Learning track', icon: 'school' });
-  if (role === 'admin') tabs.push({ href: '/roadmap/learning', label: 'Learning tracks', icon: 'school' });
+  if (role === 'admin' || role === 'coordinator') {
+    tabs.push({ href: '/roadmap/learning', label: 'Learning tracks', icon: 'school' });
+  }
   if (role === 'mentee') tabs.push({ href: '/roadmap/learning', label: 'Learning path', icon: 'school' });
   if (role === 'coordinator' || role === 'admin') {
     tabs.push({ href: '/roadmap/stats', label: 'Mentor stats', icon: 'bar_chart' });

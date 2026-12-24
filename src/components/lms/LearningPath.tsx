@@ -81,7 +81,7 @@ function StepCard({ step, index, readOnly }: { step: Step; index: number; readOn
                 {step.resources.map((r) => {
                   const isDone = ticked.has(r.id);
                   return (
-                    <li key={r.id} className="flex items-center gap-3 py-2.5">
+                    <li key={r.id} className="flex items-start gap-3 py-2.5">
                       <button
                         type="button"
                         role="checkbox"
@@ -102,6 +102,7 @@ function StepCard({ step, index, readOnly }: { step: Step; index: number; readOn
                           {r.title}
                         </p>
                         <p className="text-label-sm text-on-surface-variant">{resourceMeta(r)}</p>
+                        {r.note && <p className="mt-1 whitespace-pre-line text-body-md text-on-surface">{r.note}</p>}
                       </div>
                       <a
                         href={r.url ?? '#'}

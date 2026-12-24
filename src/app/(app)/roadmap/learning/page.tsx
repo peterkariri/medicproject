@@ -9,12 +9,12 @@ export const metadata: Metadata = { title: 'Learning tracks' };
 
 /**
  * Learning tracks, under Career Roadmap: two of them, General and WMW. Admins
- * build them, mentors follow their own SYPs through theirs, and an SYP works
+ * build them, PFs read them, mentors follow their own SYPs through theirs, and an SYP works
  * through the track of the form they came through. Everything shown is the
  * caller's own; there is no id in the URL to change.
  */
 export default async function LearningPage() {
-  const auth = await requireRole(['mentor', 'mentee', 'admin']);
+  const auth = await requireRole(['mentor', 'mentee', 'coordinator', 'admin']);
   const readOnly = auth.impersonating;
 
   if (auth.role === 'admin') {
@@ -25,6 +25,18 @@ export default async function LearningPage() {
           description="Two tracks, General mentorship and WMW. Build each one in modules of PDFs and links to videos or pages. SYPs work through their own track in order."
         />
         <TrackBuilder view={adminView()} readOnly={readOnly} />
+      </div>
+    );
+  }
+
+  if (auth.role === 'coordinator') {
+    return (
+      <div className="flex flex-col gap-8">
+        <PageHeader
+          title="Learning tracks"
+          description="The modules every SYP works through, General mentorship and WMW, with each resource and its note. Mentor stats shows how far each group has got."
+        />
+        <TrackBuilder view={adminView()} readOnly readOnlyNote="Read only: the programme admins build the tracks." />
       </div>
     );
   }
